@@ -1,0 +1,49 @@
+import { projeOzeti, pcAcikMi } from '../model.js';
+import { raporIste, RAPOR_ISTEGI } from '../veri.js';
+import { $$, h, toast, zamanMetni } from '../ui.js';
+import { ikon } from '../ikon.js';
+
+// Tüm CEO durum raporları, proje proje. Rapor yoksa "Durum sor".
+function kart(p, bekliyor) {
+  return `
+    <article class="rapor-kart" data-id="${h(p.id)}">
+      <a class="rapor-kart-bas" href="#/proje/${h(p.id)}">
+        <span class="kadro-ikon">${ikon(p.id)}</span>
+        <span class="kadro-ad">${h(p.ad)}${p.ceo !== p.ad ? `<small>${h(p.ceo)}</small>` : ''}</span>
+        <span class="not-zaman">${p.raporZaman ? h(zamanMetni(p.raporZaman)) : ''}</span>
+      </a>
+      ${p.rapor ? `<p class="rapor-metin">${h(p.rapor)}</p>` : '<p class="bos">Henüz rapor yok.</p>'}
+      ${bekliyor
+        ? `<p class="not-calisan">${h(p.ceo)} raporu hazırlıyor…</p>`
+        : `<button type="button" class="btn-ikincil" data-is="rapor-iste">${p.rapor ? 'Raporu güncelle' : 'Durum sor'}</button>`}
+    </article>`;
+}
+
+function html(d) {
+  const bekleyen = new Set(d.notlar.filter((n) => n.durum !== 'bitti' && n.metin === RAPOR_ISTEGI).map((n) => n.projeId));
+  const ms = (p) => p.raporZaman?.toMillis?.() ?? 0;
+  const liste = projeOzeti(d.projeler, d.notlar).sort((a, b) => ms(b) - ms(a));
+  return `
+    <section class="proje-bas">
+      <div>
+        <h1 class="proje-ad">Raporlar</h1>
+        <p class="proje-ceo">Her CEO projesinin durumunu buraya yazar. En yeni rapor en üstte.</p>
+      </div>
+    </section>
+    <section class="blok raporlar">${liste.map((p) => kart(p, bekleyen.has(p.id))).join('')}</section>`;
+}
+
+function bagla(d) {
+  $$('.rapor-kart [data-is=rapor-iste]').forEach((b) => {
+    const id = b.closest('.rapor-kart').dataset.id;
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        await raporIste(id);
+        toast(pcAcikMi(d.pc) ? "CEO'ya soruldu, rapor birazdan burada" : 'PC açılınca CEO raporu yazacak');
+      } catch { b.disabled = false; toast('Gönderilemedi, tekrar dene'); }
+    };
+  });
+}
+
+export const raporlarEkrani = { html, bagla };

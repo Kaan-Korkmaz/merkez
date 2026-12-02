@@ -1,7 +1,7 @@
 import {
   onAuthStateChanged, signInWithEmailAndPassword, signOut,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
-import { auth, abone, baslat, durdur, tohumla, gorunumKaydet } from './veri.js';
+import { auth, abone, baslat, durdur, tohumla } from './veri.js';
 import { sahipMi } from './sahip.js';
 import { pcAcikMi } from './model.js';
 import { $, $$, h, tarihBasligi, toast } from './ui.js';
@@ -9,20 +9,21 @@ import { panoHTML } from './ekran/pano.js';
 import { projelerHTML } from './ekran/projeler.js';
 import { projeEkrani } from './ekran/proje.js';
 import { ileriEkrani } from './ekran/ileride.js';
+import { raporlarEkrani } from './ekran/raporlar.js';
 
-export const SURUM = '1.3.0';
+export const SURUM = '1.4.0';
 const app = () => $('#app');
 let son = null; // son veri anlık görüntüsü
-const ekranlar = { proje: projeEkrani, ileride: ileriEkrani };
+const ekranlar = { proje: projeEkrani, ileride: ileriEkrani, raporlar: raporlarEkrani };
+// Her açılışta Projeler gelir; Pano'ya geçiş yalnızca o oturum için.
+let oturumGorunum = 'projeler';
 
 function rota() {
   const [, ad, id] = (location.hash || '#/').split('/');
   return { ad: ad || '', id: id ? decodeURIComponent(id) : null };
 }
 
-function gorunum() {
-  try { return son?.ayar?.gorunum || localStorage.getItem('merkez-gorunum') || 'pano'; } catch { return 'pano'; }
-}
+function gorunum() { return oturumGorunum; }
 
 function girisHTML(hata = '') {
   return `
@@ -63,10 +64,10 @@ function kabukHTML(icerik, altSayfa) {
         ? `<a class="geri" href="#/" aria-label="Ana ekrana dön">‹ Merkez</a>`
         : `<div class="tarih"><span class="selam">${h(selam)}, ${h(gun)} · <span class="pc-durum ${pcAcikMi(son?.pc) ? 'acik' : ''}">${pcAcikMi(son?.pc) ? 'PC açık' : 'PC kapalı'}</span></span><span class="gun">${h(tarih)}</span></div>
            <div class="ust-sag">
-             <a class="ileride-link" href="#/ileride">İleride bakılacaklar</a>
+             <span class="ust-linkler"><a class="ileride-link" href="#/raporlar">Raporlar</a><a class="ileride-link" href="#/ileride">İleride bakılacaklar</a></span>
              <div class="segment" role="tablist" aria-label="Görünüm">
-               <button role="tab" data-g="pano" aria-selected="${g === 'pano'}">Pano</button>
                <button role="tab" data-g="projeler" aria-selected="${g === 'projeler'}">Projeler</button>
+               <button role="tab" data-g="pano" aria-selected="${g === 'pano'}">Pano</button>
              </div>
            </div>`}
     </header>
@@ -104,12 +105,7 @@ function ciz() {
   } else {
     app().innerHTML = kabukHTML(gorunum() === 'projeler' ? projelerHTML(son) : panoHTML(son), false);
     $$('.segment button').forEach((b) => {
-      b.onclick = () => {
-        try { localStorage.setItem('merkez-gorunum', b.dataset.g); } catch {}
-        son.ayar = { ...son.ayar, gorunum: b.dataset.g };
-        ciz();
-        gorunumKaydet(b.dataset.g).catch(() => toast('Görünüm kaydedilemedi'));
-      };
+      b.onclick = () => { oturumGorunum = b.dataset.g; ciz(); };
     });
   }
 }

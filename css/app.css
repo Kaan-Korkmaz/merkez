@@ -210,3 +210,10 @@ textarea::placeholder, input::placeholder { color: var(--soluk); }
 .rapor-bas .blok-baslik { margin-bottom: 12px; }
 .rapor-metin { margin: 0 0 14px; padding: 14px 16px; border-radius: 12px; background: var(--yuzey-2); border-left: 2px solid var(--vurgu); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; color: var(--metin); }
 .kadro-rapor { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ust-linkler { display: flex; gap: 16px; flex-wrap: wrap; }
+.raporlar { display: flex; flex-direction: column; gap: 14px; }
+.rapor-kart { border: 1px solid var(--cizgi); border-radius: 14px; padding: 14px 16px; background: var(--yuzey); }
+.rapor-kart-bas { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; color: inherit; text-decoration: none; }
+.rapor-kart-bas .kadro-ad { flex: 1; }
+.rapor-kart .rapor-metin { margin-bottom: 12px; }
+.rapor-kart .bos { margin: 0 0 12px; }
