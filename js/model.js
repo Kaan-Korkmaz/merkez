@@ -1,0 +1,65 @@
+// Saf fonksiyonlar — Firestore'a ve DOM'a dokunmaz (testlenebilir).
+
+const D = 'C:\\Users\\xxx\\Desktop\\';
+const k = (ad, yol) => ({ ad, yol });
+
+const PROJELER = [
+  ['korkmazgider', 'Korkmazgider', '💰', 'Finansçı', '#34d399', [k('Uygulama', D + 'korkmazgider')]],
+  ['bpt', 'BPT', '💪', 'Kişisel Trainer', '#f97316', [k('Uygulama', D + 'bpt')]],
+  ['wtiffy', 'WTiffy', '🎬', 'Kanal Yöneticisi', '#facc15', [k('Videolar', D + 'whatif'), k('Paylaşılacak', D + 'whatif\\paylaşılacakwhatif')]],
+  ['awkward', 'Awkward History', '😬', 'Kanal Yöneticisi', '#a78bfa', [k('Videolar', D + 'Awkward History'), k('Üretim (OpenCode)', D + 'openai')]],
+  ['eticaret', 'E-ticaret', '🛒', 'E-ticaret Müdürü', '#38bdf8', [k('Reklam / mağaza', D + 'reklam')]],
+  ['mailer', 'Mailer', '📧', 'Mailer Sorumlusu', '#f472b6', [k('Uygulama', D + 'mailer')]],
+  ['oyun', 'Oyun Stüdyosu', '🎮', 'Oyun Stüdyosu', '#fb7185', []],
+  ['sistem', 'Sistem', '🖥', 'Sistem Yöneticisi', '#94a3b8', [k('Ajan ofisi', D + 'ajan-ofisi'), k('Merkez', D + 'merkez')]],
+  ['gm', 'Genel Müdür', '👔', 'Genel Müdür', '#e5c07b', []],
+];
+
+export function varsayilanProjeler() {
+  return PROJELER.map(([id, ad, ikon, ceo, renk, klasorler], sira) => ({
+    id, ad, ikon, ceo, renk, sira, klasorler,
+  }));
+}
+
+export function projeOzeti(projeler, notlar) {
+  return [...projeler]
+    .sort((a, b) => (a.sira ?? 99) - (b.sira ?? 99) || a.ad.localeCompare(b.ad, 'tr'))
+    .map((p) => {
+      const pn = notlar.filter((n) => n.projeId === p.id);
+      return {
+        ...p,
+        acik: pn.filter((n) => n.durum === 'acik').length,
+        yapiliyor: pn.filter((n) => n.durum === 'yapiliyor').length,
+      };
+    });
+}
+
+export function bugunBekleyen(notlar, ileride, projeler) {
+  const sonuc = [];
+  for (const n of notlar.filter((x) => x.durum === 'yapiliyor')) {
+    sonuc.push({ tur: 'yapiliyor', baslik: notOzet(n.metin, 80), projeId: n.projeId, id: n.id });
+  }
+  for (const p of projeOzeti(projeler, notlar)) {
+    if (p.acik > 0) {
+      sonuc.push({ tur: 'acik', baslik: `${p.ad}: ${p.acik} açık not`, projeId: p.id, id: 'acik-' + p.id });
+    }
+  }
+  for (const i of ileride.filter((x) => x.kaynak === 'gm' && x.durum === 'acik')) {
+    sonuc.push({ tur: 'oneri', baslik: notOzet(i.metin, 100), projeId: i.projeId ?? null, id: i.id });
+  }
+  return sonuc;
+}
+
+export function notOzet(metin, max = 140) {
+  const s = String(metin ?? '').trim();
+  const satir = s.indexOf('\n');
+  if (satir !== -1 && satir <= max) return s.slice(0, satir).trimEnd() + '…';
+  const harf = [...s];
+  if (harf.length <= max) return s;
+  return harf.slice(0, max).join('') + '…';
+}
+
+const DONGU = { acik: 'yapiliyor', yapiliyor: 'bitti', bitti: 'acik' };
+export function sonrakiDurum(d) {
+  return DONGU[d] ?? 'acik';
+}
