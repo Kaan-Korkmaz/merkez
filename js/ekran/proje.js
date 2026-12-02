@@ -1,5 +1,5 @@
 import { notOzet, pcAcikMi } from '../model.js';
-import { notEkle, notDurum, notSil, baslatIstegi } from '../veri.js';
+import { notEkle, notDurum, notSil, baslatIstegi, raporIste, RAPOR_ISTEGI } from '../veri.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
 
@@ -46,6 +46,19 @@ function html(d, id) {
       ${ikon('klasor')}<span><strong>${h(k.ad)}</strong><small>${h(k.yol)}</small></span><span class="ok" aria-hidden="true">›</span>
     </a></li>`).join('');
 
+  const raporBekliyor = notlar.some((n) => n.metin === RAPOR_ISTEGI);
+  const rapor = `
+    <section class="blok rapor">
+      <div class="rapor-bas">
+        <h2 class="blok-baslik">Durum</h2>
+        ${p.raporZaman ? `<span class="not-zaman">${h(zamanMetni(p.raporZaman))}</span>` : ''}
+      </div>
+      ${p.rapor ? `<p class="rapor-metin">${h(p.rapor)}</p>` : `<p class="bos">${h(p.ceo)} henüz durum raporu yazmadı.</p>`}
+      ${raporBekliyor
+        ? `<p class="not-calisan">${h(p.ceo)} raporu hazırlıyor…</p>`
+        : `<button type="button" class="btn-ikincil" data-is="rapor-iste">${p.rapor ? 'Raporu güncelle' : 'Durum sor'}</button>`}
+    </section>`;
+
   return `
     <section class="proje-bas">
       <span class="proje-ikon">${ikon(p.id)}</span>
@@ -61,6 +74,7 @@ function html(d, id) {
         <span class="ok" aria-hidden="true">›</span>
       </a>
     </section>
+    ${rapor}
     <section class="blok">
       <h2 class="blok-baslik">Notlar</h2>
       ${gruplar || '<p class="bos">Bekleyen not yok. Aşağıya yaz; "notları yap" dediğinde Genel Müdür ele alır.</p>'}
@@ -74,6 +88,14 @@ function html(d, id) {
 }
 
 function bagla(d, id) {
+  const ri = $('[data-is=rapor-iste]');
+  if (ri) ri.onclick = async () => {
+    ri.disabled = true;
+    try {
+      await raporIste(id);
+      toast(pcAcikMi(d.pc) ? "CEO'ya soruldu, rapor birazdan burada" : 'PC açılınca CEO raporu yazacak');
+    } catch { ri.disabled = false; toast('Gönderilemedi, tekrar dene'); }
+  };
   const form = $('#not-form');
   if (!form) return;
   const ta = $('textarea', form);

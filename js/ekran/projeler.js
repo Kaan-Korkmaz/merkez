@@ -1,4 +1,4 @@
-import { projeOzeti } from '../model.js';
+import { projeOzeti, notOzet } from '../model.js';
 import { h } from '../ui.js';
 import { ikon } from '../ikon.js';
 
@@ -14,7 +14,7 @@ export function projeListesi(d) {
     <li>
       <a class="kadro-satir" href="#/proje/${h(p.id)}">
         <span class="kadro-ikon">${ikon(p.id)}</span>
-        <span class="kadro-ad">${h(p.ad)}${p.ceo !== p.ad ? `<small>${h(p.ceo)}</small>` : ''}</span>
+        <span class="kadro-ad">${h(p.ad)}${p.rapor ? `<small class="kadro-rapor">${h(notOzet(p.rapor, 70))}</small>` : p.ceo !== p.ad ? `<small>${h(p.ceo)}</small>` : ''}</span>
         <span class="kadro-sag">${durumMetni(p)}<span class="ok" aria-hidden="true">›</span></span>
       </a>
     </li>`).join('')}</ul>`;

@@ -10,7 +10,7 @@ import { projelerHTML } from './ekran/projeler.js';
 import { projeEkrani } from './ekran/proje.js';
 import { ileriEkrani } from './ekran/ileride.js';
 
-export const SURUM = '1.2.0';
+export const SURUM = '1.3.0';
 const app = () => $('#app');
 let son = null; // son veri anlık görüntüsü
 const ekranlar = { proje: projeEkrani, ileride: ileriEkrani };

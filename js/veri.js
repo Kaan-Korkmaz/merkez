@@ -66,6 +66,14 @@ export function baslatIstegi(notId, projeId) {
   return addDoc(kol('istekler'), { tur: 'baslat', notId, projeId, durum: 'bekliyor', olusturma: serverTimestamp() });
 }
 
+// "Durum sor": CEO'ya rapor işi açar ve PC'de başlatır; CEO raporu projenin kartına yazar.
+export const RAPOR_ISTEGI = "Durum raporu: projenin şu anki durumunu çıkar ve Merkez'deki durum kartına yaz (merkez.mjs rapor). Hangi iş ne aşamada, ne zaman biter, ne yarıda kaldı, ne eksik (kapak vb.), sayılar.";
+export async function raporIste(projeId) {
+  const ref = await notEkle(projeId, RAPOR_ISTEGI);
+  await baslatIstegi(ref.id, projeId);
+  return ref;
+}
+
 export function durdur() {
   kapat.forEach((f) => f());
   kapat = [];

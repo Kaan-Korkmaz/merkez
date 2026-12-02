@@ -204,3 +204,9 @@ textarea::placeholder, input::placeholder { color: var(--soluk); }
 .not-calisan { margin: -6px 16px 12px 37px; color: var(--vurgu); font-size: 13.5px; }
 .not[open] .not-calisan { margin-top: 6px; }
 .not-dugmeler { flex-wrap: wrap; }
+
+/* Durum raporu (CEO yazar) */
+.rapor-bas { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.rapor-bas .blok-baslik { margin-bottom: 12px; }
+.rapor-metin { margin: 0 0 14px; padding: 14px 16px; border-radius: 12px; background: var(--yuzey-2); border-left: 2px solid var(--vurgu); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; color: var(--metin); }
+.kadro-rapor { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
