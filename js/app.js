@@ -13,7 +13,7 @@ import { projeEkrani } from './ekran/proje.js';
 import { ileriEkrani } from './ekran/ileride.js';
 import { raporlarEkrani } from './ekran/raporlar.js';
 
-export const SURUM = '1.5.2';
+export const SURUM = '1.5.3';
 const app = () => $('#app');
 let son = null; // son veri anlık görüntüsü
 // Ana sayfa (#/) = Projeler. Diğer sekmeler üst bardan her sayfada erişilir.
@@ -157,7 +157,25 @@ function basla() {
     cozme = abone(veriGeldi);
     tohumla().catch((e) => console.error('[merkez] tohum', e));
   });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) swKur();
+}
+
+// Otomatik güncelleme: uygulama arka plandan dönünce / 5 dk'da bir yeni sürüm var mı bakar,
+// yeni service worker devralınca sayfayı bir kez yeniler (açık kalan PWA eski sürümde takılmasın).
+function swKur() {
+  const eskiVardi = !!navigator.serviceWorker.controller;
+  let yenilendi = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!eskiVardi || yenilendi) return;
+    yenilendi = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+    const bak = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bak(); });
+    window.addEventListener('focus', bak);
+    setInterval(bak, 5 * 60 * 1000);
+  }).catch(() => {});
 }
 
 if (typeof document !== 'undefined') {
