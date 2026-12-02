@@ -1,0 +1,102 @@
+// Firestore veri katmanı: merkez/{uid}/...
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js';
+import {
+  initializeAuth, indexedDBLocalPersistence, browserLocalPersistence,
+} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
+import {
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
+import { firebaseConfig } from './firebase-config.js';
+import { varsayilanProjeler } from './model.js';
+
+export const fb = initializeApp(firebaseConfig);
+export const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+const db = initializeFirestore(fb, {
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+});
+
+let UID = null;
+const durum = { projeler: [], notlar: [], ileride: [], ayar: {}, yuklendi: false };
+const aboneler = new Set();
+let kapat = [];
+
+const kol = (ad) => collection(db, 'merkez', UID, ad);
+const zaman = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : 0);
+
+function yay() { for (const fn of aboneler) fn(durum); }
+
+export function abone(fn) {
+  aboneler.add(fn);
+  if (durum.yuklendi) fn(durum);
+  return () => aboneler.delete(fn);
+}
+
+export function baslat(uid) {
+  durdur();
+  UID = uid;
+  const gelen = new Set();
+  const dinle = (ad, isle) => onSnapshot(kol(ad), (snap) => {
+    isle(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    gelen.add(ad);
+    durum.yuklendi = gelen.size >= 3;
+    yay();
+  }, (e) => console.error('[merkez]', ad, e));
+  kapat = [
+    dinle('projeler', (l) => { durum.projeler = l; }),
+    dinle('notlar', (l) => { durum.notlar = l.sort((a, b) => zaman(b.olusturma) - zaman(a.olusturma)); }),
+    dinle('ileride', (l) => { durum.ileride = l.sort((a, b) => zaman(b.olusturma) - zaman(a.olusturma)); }),
+    onSnapshot(doc(db, 'merkez', uid, 'ayar', 'genel'), (d) => { durum.ayar = d.data() ?? {}; yay(); }),
+  ];
+}
+
+export function durdur() {
+  kapat.forEach((f) => f());
+  kapat = [];
+  Object.assign(durum, { projeler: [], notlar: [], ileride: [], ayar: {}, yuklendi: false });
+}
+
+// Proje listesi boşsa varsayılanları sabit kimlikle yazar (iki cihaz aynı anda açsa da çift olmaz).
+export async function tohumla() {
+  const mevcut = await getDocs(kol('projeler'));
+  if (!mevcut.empty) return;
+  await Promise.all(varsayilanProjeler().map((p) => {
+    const { id, ...veri } = p;
+    return setDoc(doc(db, 'merkez', UID, 'projeler', id), veri, { merge: true });
+  }));
+}
+
+export function notEkle(projeId, metin) {
+  return addDoc(kol('notlar'), {
+    projeId, metin: metin.trim(), durum: 'acik', sonuc: null,
+    olusturma: serverTimestamp(), guncelleme: serverTimestamp(),
+  });
+}
+
+export function notDurum(notId, yeni, sonuc) {
+  const veri = { durum: yeni, guncelleme: serverTimestamp() };
+  if (sonuc !== undefined) veri.sonuc = sonuc;
+  return updateDoc(doc(db, 'merkez', UID, 'notlar', notId), veri);
+}
+
+export function notSil(notId) {
+  return deleteDoc(doc(db, 'merkez', UID, 'notlar', notId));
+}
+
+export function ileriEkle(metin, kaynak = 'ben', projeId = null) {
+  return addDoc(kol('ileride'), {
+    metin: metin.trim(), kaynak, projeId, durum: 'acik', olusturma: serverTimestamp(),
+  });
+}
+
+export function ileriDurum(id, yeni) {
+  return updateDoc(doc(db, 'merkez', UID, 'ileride', id), { durum: yeni });
+}
+
+export function ileriSil(id) {
+  return deleteDoc(doc(db, 'merkez', UID, 'ileride', id));
+}
+
+export function gorunumKaydet(g) {
+  return setDoc(doc(db, 'merkez', UID, 'ayar', 'genel'), { gorunum: g }, { merge: true });
+}
