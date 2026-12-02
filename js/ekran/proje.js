@@ -80,7 +80,7 @@ function bagla(d, id) {
     const metin = ta.value.trim();
     if (!metin) return;
     ta.value = ''; boyut(); ta.blur();
-    try { await notEkle(id, metin); toast('Not eklendi'); } catch { ta.value = metin; toast('Not eklenemedi, tekrar dene'); }
+    try { await notEkle(id, metin); toast('Not eklendi'); } catch { const g = $('#not-form textarea'); if (g) g.value = metin; toast('Not eklenemedi, tekrar dene'); }
   };
 
   $$('.not').forEach((el) => {

@@ -44,7 +44,7 @@ function bagla(d) {
     const metin = ta.value.trim();
     if (!metin) return;
     ta.value = ''; ta.blur();
-    try { await ileriEkle(metin, 'ben'); toast('Not alındı'); } catch { ta.value = metin; toast('Kaydedilemedi'); }
+    try { await ileriEkle(metin, 'ben'); toast('Not alındı'); } catch { const g = $('#ileri-form textarea'); if (g) g.value = metin; toast('Kaydedilemedi'); }
   };
   $$('.ileri').forEach((el) => {
     const i = d.ileride.find((x) => x.id === el.dataset.id);

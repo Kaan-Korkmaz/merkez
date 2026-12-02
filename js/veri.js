@@ -24,11 +24,11 @@ let kapat = [];
 const kol = (ad) => collection(db, 'merkez', UID, ad);
 const zaman = (v) => (v && typeof v.toMillis === 'function' ? v.toMillis() : 0);
 
-function yay() { for (const fn of aboneler) fn(durum); }
+function yay() { if (!durum.yuklendi && !durum.hata) return; for (const fn of aboneler) fn(durum); }
 
 export function abone(fn) {
   aboneler.add(fn);
-  if (durum.yuklendi) fn(durum);
+  if (durum.yuklendi || durum.hata) fn(durum);
   return () => aboneler.delete(fn);
 }
 
@@ -37,11 +37,17 @@ export function baslat(uid) {
   UID = uid;
   const gelen = new Set();
   const dinle = (ad, isle) => onSnapshot(kol(ad), (snap) => {
-    isle(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    isle(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })));
     gelen.add(ad);
     durum.yuklendi = gelen.size >= 3;
     yay();
-  }, (e) => console.error('[merkez]', ad, e));
+  }, (e) => {
+    console.error('[merkez]', ad, e);
+    durum.hata = e.code === 'permission-denied'
+      ? 'Erişim izni yok. Firestore kuralı henüz yayınlanmamış olabilir.'
+      : 'Bağlantı hatası: ' + (e.code || e.message);
+    yay();
+  });
   kapat = [
     dinle('projeler', (l) => { durum.projeler = l; }),
     dinle('notlar', (l) => { durum.notlar = l.sort((a, b) => zaman(b.olusturma) - zaman(a.olusturma)); }),
@@ -53,7 +59,7 @@ export function baslat(uid) {
 export function durdur() {
   kapat.forEach((f) => f());
   kapat = [];
-  Object.assign(durum, { projeler: [], notlar: [], ileride: [], ayar: {}, yuklendi: false });
+  Object.assign(durum, { projeler: [], notlar: [], ileride: [], ayar: {}, yuklendi: false, hata: null });
 }
 
 // Proje listesi boşsa varsayılanları sabit kimlikle yazar (iki cihaz aynı anda açsa da çift olmaz).

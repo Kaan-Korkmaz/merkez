@@ -1,5 +1,5 @@
 // Merkez service worker — kabuk önbelleği (veri Firestore'un kendi çevrimdışı önbelleğinde)
-const SURUM = '1.0.0';
+const SURUM = '1.0.1';
 const ONBELLEK = 'merkez-' + SURUM;
 const KABUK = [
   './', 'index.html', 'manifest.json', 'css/app.css',
@@ -8,8 +8,17 @@ const KABUK = [
   'icons/icon-192.png', 'icons/apple-touch-icon.png',
 ];
 
+const FB = 'https://www.gstatic.com/firebasejs/13.3.0/';
+const DIS = [
+  FB + 'firebase-app.js', FB + 'firebase-auth.js', FB + 'firebase-firestore.js',
+  'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap',
+];
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(ONBELLEK).then((c) => c.addAll(KABUK)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(ONBELLEK).then(async (c) => {
+    await c.addAll(KABUK.map((u) => new Request(u, { cache: 'no-cache' })));
+    await Promise.all(DIS.map((u) => c.add(u).catch(() => {})));
+  }).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -27,16 +36,14 @@ self.addEventListener('fetch', (e) => {
     || u.hostname === 'www.gstatic.com';
   if (disKaynak) {
     e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request).then((cevap) => {
-      const kopya = cevap.clone();
-      caches.open(ONBELLEK).then((c) => c.put(e.request, kopya));
+      if (cevap.ok) { const kopya = cevap.clone(); caches.open(ONBELLEK).then((c) => c.put(e.request, kopya)); }
       return cevap;
     })));
     return;
   }
   if (u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((cevap) => {
-    const kopya = cevap.clone();
-    caches.open(ONBELLEK).then((c) => c.put(e.request, kopya));
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((cevap) => {
+    if (cevap.ok) { const kopya = cevap.clone(); caches.open(ONBELLEK).then((c) => c.put(e.request, kopya)); }
     return cevap;
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });
