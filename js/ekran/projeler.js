@@ -43,13 +43,7 @@ export function selamSatiri() {
 }
 
 function html(d) {
-  return `
-    <section class="blok ana-ust">
-      ${selamSatiri()}
-      ${gmKarti(d)}
-      ${topluDugmeHTML(d)}
-    </section>
-    <section class="blok"><h2 class="blok-baslik">Projeler</h2>${projeListesi(d)}</section>`;
+  return `<section class="blok"><h2 class="blok-baslik">Tüm projeler</h2>${projeListesi(d, true)}${topluDugmeHTML(d)}</section>`;
 }
 
 export const projelerEkrani = { html, bagla: topluBagla };
