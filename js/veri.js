@@ -55,10 +55,15 @@ export function baslat(uid) {
     onSnapshot(doc(db, 'merkez', uid, 'ayar', 'genel'), (d) => { durum.ayar = d.data() ?? {}; yay(); }),
     onSnapshot(doc(db, 'merkez', uid, 'ayar', 'pc'), (d) => {
       const v = d.data({ serverTimestamps: 'estimate' });
-      durum.pc = v ? { sonGorulmeMs: zaman(v.sonGorulme) || null, ad: v.ad } : null;
+      durum.pc = v ? { sonGorulmeMs: zaman(v.sonGorulme) || null, ad: v.ad, gmTerminal: v.gmTerminal ?? 0 } : null;
       yay();
     }, () => {}),
   ];
+}
+
+// "Terminali kapat": köprü PC'deki Genel Müdür görev penceresini kapatır (diğer CEO'lara dokunmaz).
+export function gmKapatIstegi() {
+  return addDoc(kol('istekler'), { tur: 'kapat', projeId: 'gm', durum: 'bekliyor', olusturma: serverTimestamp() });
 }
 
 // "PC'de başlat": köprü bu isteği görünce ilgili CEO'yu PC'de işle başlatır.

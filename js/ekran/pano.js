@@ -2,7 +2,7 @@ import { bugunBekleyen } from '../model.js';
 import { h, tarihBasligi } from '../ui.js';
 import { ikon } from '../ikon.js';
 import { projeListesi } from './projeler.js';
-import { topluDugmeHTML, topluBagla } from './ortak.js';
+import { topluDugmeHTML, gmKapatDugmeHTML, anaBagla } from './ortak.js';
 
 const BOLUM = [
   ['yapiliyor', 'Şu an yapılıyor', 'Genel Müdür ya da bir CEO bu işin üzerinde.'],
@@ -40,8 +40,9 @@ function html(d) {
     <section class="blok" aria-labelledby="b-proje">
       <h2 id="b-proje" class="blok-baslik">Projeler</h2>
       ${projeListesi(d, true)}
+      ${gmKapatDugmeHTML(d)}
       ${topluDugmeHTML(d)}
     </section>`;
 }
 
-export const panoEkrani = { html, bagla: topluBagla };
+export const panoEkrani = { html, bagla: anaBagla };

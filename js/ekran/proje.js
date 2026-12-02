@@ -1,6 +1,6 @@
 import { notOzet, pcAcikMi } from '../model.js';
 import { notEkle, notDurum, notSil, baslatIstegi, RAPOR_ISTEGI } from '../veri.js';
-import { pcKapaliUyar } from './ortak.js';
+import { pcKapaliUyar, gmKapatDugmeHTML, gmKapatBagla } from './ortak.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
 
@@ -79,6 +79,7 @@ function html(d, id) {
         <span><strong>${h(p.ceo)} ile konuş</strong><small>Yeni bir terminalde açılır, önceki konuşmadan devam eder.</small></span>
         <span class="ok" aria-hidden="true">›</span>
       </a>
+      ${p.id === 'gm' ? gmKapatDugmeHTML(d) : ''}
     </section>
     ${rapor}
     <section class="blok">
@@ -93,6 +94,7 @@ function html(d, id) {
 }
 
 function bagla(d, id) {
+  gmKapatBagla(d);
   const form = $('#not-form');
   if (!form) return;
   const ta = $('textarea', form);

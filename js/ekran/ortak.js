@@ -1,6 +1,6 @@
 // Sayfalar arası ortak parçalar: klavye takibi, zoom engeli, "Tüm notları işleme al" düğmesi.
 import { pcAcikMi, islenecekSayisi } from '../model.js';
-import { tumunuIsle } from '../veri.js';
+import { tumunuIsle, gmKapatIstegi } from '../veri.js';
 import { $, h, toast } from '../ui.js';
 import { ikon } from '../ikon.js';
 
@@ -54,5 +54,30 @@ export function topluBagla(d) {
     } catch { b.disabled = false; toast('Gönderilemedi, tekrar dene'); }
   };
 }
+
+// Genel Müdür görev penceresi iş bitince açık kalır; bu tuş PC'de onu kapatır.
+export function gmKapatDugmeHTML(d) {
+  const n = d.pc?.gmTerminal ?? 0;
+  if (!n || !pcAcikMi(d.pc)) return '';
+  return `
+    <button type="button" class="toplu-dugme gm-kapat" data-is="gm-kapat">
+      ${ikon('terminal')}<span><strong>Terminali kapat</strong><small>PC'deki Genel Müdür penceresi${n > 1 ? `leri (${n})` : ''} · diğerleri devam eder</small></span>
+    </button>`;
+}
+
+export function gmKapatBagla(d) {
+  const b = $('[data-is=gm-kapat]');
+  if (!b) return;
+  b.onclick = async () => {
+    if (!pcAcikMi(d.pc)) { pcKapaliUyar(); return; }
+    b.disabled = true;
+    try {
+      await gmKapatIstegi();
+      toast('Genel Müdür terminali kapatılıyor');
+    } catch { b.disabled = false; toast('Gönderilemedi, tekrar dene'); }
+  };
+}
+
+export function anaBagla(d) { topluBagla(d); gmKapatBagla(d); }
 
 export { h };

@@ -273,3 +273,9 @@ textarea::placeholder, input::placeholder { color: var(--soluk); }
 .rapor-kart-bas .kadro-ad { flex: 1; }
 .rapor-kart .rapor-metin { margin-bottom: 12px; }
 .rapor-kart .bos { margin: 0 0 12px; }
+
+/* Genel Müdür "Terminali kapat" tuşu */
+.gm-kapat .ikon { color: #e06c75; }
+.ceo-kart + .gm-kapat, .kadro + .gm-kapat { margin-top: 12px; }
+.gm-kapat + .toplu-dugme { margin-top: 10px; }
+.ana-ust .gm-kapat + .toplu-dugme { margin-top: 0; }
