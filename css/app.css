@@ -281,3 +281,18 @@ textarea::placeholder, input::placeholder { color: var(--soluk); }
 .ceo-kart + .gm-kapat, .kadro + .gm-kapat { margin-top: 12px; }
 .gm-kapat + .toplu-dugme { margin-top: 10px; }
 .ana-ust .gm-kapat + .toplu-dugme { margin-top: 0; }
+
+/* Sana sorular: CEO raporlarındaki ❓ kararlar, ana sayfanın en üstünde */
+.sorular { margin-bottom: 14px; padding: 16px; border-radius: 18px; background: var(--yuzey); border: 1px solid rgba(210, 183, 127, 0.5); }
+.sorular-baslik { display: flex; align-items: center; gap: 8px; font: 600 16px var(--disp); margin: 0 0 10px; }
+.sorular-baslik .sayi { background: var(--vurgu); color: var(--vurgu-metin); border-radius: 999px; padding: 1px 9px; font-size: 13px; }
+.sorular ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.soru { padding-top: 12px; border-top: 1px solid var(--cizgi); }
+.soru:first-child { padding-top: 0; border-top: 0; }
+.soru small { color: var(--vurgu); font-size: 12.5px; font-weight: 600; }
+.soru p { margin: 2px 0 10px; font-size: 15.5px; line-height: 1.35; }
+.soru-dugmeler { display: flex; gap: 8px; flex-wrap: wrap; }
+.soru-dugmeler .btn-ikincil { padding: 9px 16px; }
+.soru-form { display: flex; gap: 8px; margin-top: 10px; }
+.soru-form input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--cizgi-guclu); background: var(--yuzey-2); color: var(--metin); font: inherit; }
+.soru-form[hidden] { display: none; }

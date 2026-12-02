@@ -2,6 +2,7 @@ import { projeOzeti, notOzet } from '../model.js';
 import { h, tarihBasligi } from '../ui.js';
 import { ikon } from '../ikon.js';
 import { topluDugmeHTML, gmKapatDugmeHTML, anaBagla } from './ortak.js';
+import { sorularHTML, sorularBagla } from './sorular.js';
 
 function durumMetni(p) {
   const parca = [];
@@ -46,6 +47,7 @@ function html(d) {
   return `
     <section class="blok ana-ust">
       ${selamSatiri()}
+      ${sorularHTML(d)}
       ${gmKarti(d)}
       ${gmKapatDugmeHTML(d)}
       ${topluDugmeHTML(d)}
@@ -53,4 +55,4 @@ function html(d) {
     <section class="blok"><h2 class="blok-baslik">Projeler</h2>${projeListesi(d)}</section>`;
 }
 
-export const projelerEkrani = { html, bagla: anaBagla };
+export const projelerEkrani = { html, bagla: (d) => { anaBagla(d); sorularBagla(d); } };

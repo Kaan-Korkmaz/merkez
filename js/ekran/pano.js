@@ -1,8 +1,9 @@
-import { bugunBekleyen } from '../model.js';
+import { bugunBekleyen, bekleyenSorular } from '../model.js';
 import { h, tarihBasligi } from '../ui.js';
 import { ikon } from '../ikon.js';
 import { projeListesi } from './projeler.js';
 import { topluDugmeHTML, gmKapatDugmeHTML, anaBagla } from './ortak.js';
+import { sorularHTML, sorularBagla } from './sorular.js';
 
 const BOLUM = [
   ['yapiliyor', 'Şu an yapılıyor', 'Genel Müdür ya da bir CEO bu işin üzerinde.'],
@@ -33,6 +34,7 @@ function html(d) {
   const { gun, tarih, selam } = tarihBasligi();
   return `
     <div class="pano-tarih"><span class="selam">${h(selam)}, ${h(gun)}</span><span class="gun">${h(tarih)}</span></div>
+    ${bekleyenSorular(d.projeler).length ? `<section class="blok">${sorularHTML(d)}</section>` : ''}
     <section class="blok" aria-labelledby="b-bugun">
       <h2 id="b-bugun" class="blok-baslik">Bugün ne bekliyor</h2>
       ${bolumler || '<p class="bos">Bekleyen bir şey yok. Bir projeye not yazarak başlayabilirsin.</p>'}
@@ -45,4 +47,4 @@ function html(d) {
     </section>`;
 }
 
-export const panoEkrani = { html, bagla: anaBagla };
+export const panoEkrani = { html, bagla: (d) => { anaBagla(d); sorularBagla(d); } };

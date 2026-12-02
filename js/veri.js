@@ -5,10 +5,10 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp,
+  collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp, arrayUnion,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
-import { varsayilanProjeler } from './model.js';
+import { varsayilanProjeler, cevapNotu } from './model.js';
 
 export const fb = initializeApp(firebaseConfig);
 export const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
@@ -137,6 +137,14 @@ export function ileriDurum(id, yeni) {
 
 export function ileriSil(id) {
   return deleteDoc(doc(db, 'merkez', UID, 'ileride', id));
+}
+
+// "Sana sorular" cevabı: CEO'ya not + soru listeden kalkar; PC açıksa CEO hemen başlatılır.
+export async function soruCevapla(projeId, soru, cevap, pcAcik) {
+  const ref = await notEkle(projeId, cevapNotu(soru, cevap));
+  await updateDoc(doc(db, 'merkez', UID, 'projeler', projeId), { cevaplanan: arrayUnion(soru) });
+  if (pcAcik) await baslatIstegi(ref.id, projeId);
+  return ref;
 }
 
 export function gorunumKaydet(g) {

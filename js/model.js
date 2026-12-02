@@ -82,3 +82,22 @@ export function sonrakiDurum(d) {
 export function raporMaddeleri(metin) {
   return String(metin ?? '').split(/\r?\n/).map((s) => s.trim().replace(/^[-•*]\s*/, '')).filter(Boolean);
 }
+
+// CEO raporlarındaki "❓" satırları = Kaan'dan beklenen kararlar. Cevaplananlar (proje.cevaplanan) gizlenir.
+export function bekleyenSorular(projeler) {
+  const sonuc = [];
+  for (const p of projeOzeti(projeler, [])) {
+    const cevaplanan = new Set(p.cevaplanan ?? []);
+    for (const m of raporMaddeleri(p.rapor)) {
+      if (!m.startsWith('❓')) continue;
+      const soru = m.replace(/^❓\s*/, '').trim();
+      if (soru && !cevaplanan.has(soru)) sonuc.push({ projeId: p.id, projeAd: p.ad, soru });
+    }
+  }
+  return sonuc;
+}
+
+// Cevap, CEO'ya iş notu olarak gider.
+export function cevapNotu(soru, cevap) {
+  return `Kaan'ın cevabı (Merkez sorusu)\nSoru: ${soru}\nCevap: ${cevap}\n\nBuna göre işi yap; sonra raporu güncelle (bu ❓ satırını kaldır).`;
+}

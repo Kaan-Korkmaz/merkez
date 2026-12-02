@@ -109,3 +109,16 @@ test('raporMaddeleri: satırları maddeye böler, boşları ve imleri atar', () 
   assert.deepEqual(raporMaddeleri('✅ Bitti: X\n\n- ⏳ Devam: Y\n  • Z  '), ['✅ Bitti: X', '⏳ Devam: Y', 'Z']);
   assert.deepEqual(raporMaddeleri(undefined), []);
 });
+
+test('bekleyenSorular: ❓ satırlarını toplar, cevaplananı gizler', async () => {
+  const { bekleyenSorular, cevapNotu } = await import('../js/model.js');
+  const projeler = [
+    { id: 'awkward', ad: 'Awkward History', sira: 3, rapor: '✅ iş bitti\n❓ Yedekteki 3 eski video kullanılsın mı', cevaplanan: [] },
+    { id: 'wtiffy', ad: 'WTiffy', sira: 2, rapor: '❓ Kopya silinsin mi\n- ❓ Yeni konu onayı', cevaplanan: ['Kopya silinsin mi'] },
+    { id: 'bpt', ad: 'BPT', sira: 1 },
+  ];
+  const l = bekleyenSorular(projeler);
+  assert.deepEqual(l.map((s) => s.soru), ['Yeni konu onayı', 'Yedekteki 3 eski video kullanılsın mı']);
+  assert.equal(l[1].projeId, 'awkward');
+  assert.match(cevapNotu('S', 'Evet'), /Soru: S\nCevap: Evet/);
+});
