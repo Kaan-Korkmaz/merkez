@@ -1,0 +1,20 @@
+// Tek renkli çizgi ikonlar (currentColor) — proje kimliğine göre.
+const yol = {
+  korkmazgider: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M16 14.5h2"/><path d="M6 6l9-3 1.5 3"/>',
+  bpt: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+  wtiffy: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 8l2.5-4h13L21 8"/><path d="M8 4l-2 4M13 4l-2 4M18 4l-2 4"/>',
+  awkward: '<path d="M6 3h11a2 2 0 0 1 2 2v13"/><path d="M6 3a2 2 0 0 0-2 2v1h3"/><path d="M7 6v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-1H10"/><path d="M10 9h6M10 12.5h6"/>',
+  eticaret: '<path d="M3 4h2.5l2.2 10.5h10.3L20 7H6.6"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/>',
+  mailer: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+  oyun: '<path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 3.4a2.5 2.5 0 0 1-4.3 1.2L14.5 15h-5l-1.6 2.1a2.5 2.5 0 0 1-4.3-1.2L3 12.5A4 4 0 0 1 7 8z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="12" r=".6"/><circle cx="17.2" cy="13.6" r=".6"/>',
+  sistem: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
+  gm: '<rect x="3" y="7.5" width="18" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5"/><path d="M3 12.5h18"/>',
+  klasor: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  terminal: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/>',
+  oneri: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5.9 1.2.9 2V16h5.4v-.2c0-.8.3-1.5.9-2A6 6 0 0 0 12 3z"/>',
+};
+
+export function ikon(ad, sinif = '') {
+  const ic = yol[ad] ?? '<circle cx="12" cy="12" r="8"/>';
+  return `<svg class="ikon ${sinif}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg>`;
+}

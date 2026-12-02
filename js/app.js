@@ -9,7 +9,7 @@ import { projelerHTML } from './ekran/projeler.js';
 import { projeEkrani } from './ekran/proje.js';
 import { ileriEkrani } from './ekran/ileride.js';
 
-export const SURUM = '1.0.0';
+export const SURUM = '1.1.0';
 const app = () => $('#app');
 let son = null; // son veri anlık görüntüsü
 const ekranlar = { proje: projeEkrani, ileride: ileriEkrani };
@@ -94,13 +94,11 @@ function ciz() {
   if (son.hata) { app().innerHTML = `<main class="giris"><div class="giris-kutu"><p class="marka">Merkez</p><h1 class="giris-baslik">Veriye ulaşılamadı.</h1><p class="ipucu">${h(son.hata)}</p><button class="btn-ikincil" type="button" onclick="location.reload()">Yeniden dene</button></div></main>`; return; }
   const taslak = taslakAl();
   const acik = new Set($$('details[open][data-id]').map((x) => x.dataset.id));
-  const bittiAcik = !!$('.grup-bitti[open]');
   const r = rota();
   if (r.ad && ekranlar[r.ad]) {
     app().innerHTML = kabukHTML(ekranlar[r.ad].html(son, r.id), true);
     ekranlar[r.ad].bagla?.(son, r.id);
     $$('details[data-id]').forEach((x) => { if (acik.has(x.dataset.id)) x.open = true; });
-    if (bittiAcik) $$('.grup-bitti').forEach((x) => { x.open = true; });
     taslakKoy(taslak);
   } else {
     app().innerHTML = kabukHTML(gorunum() === 'projeler' ? projelerHTML(son) : panoHTML(son), false);

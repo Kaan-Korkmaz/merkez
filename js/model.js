@@ -41,7 +41,7 @@ export function bugunBekleyen(notlar, ileride, projeler) {
   }
   for (const p of projeOzeti(projeler, notlar)) {
     if (p.acik > 0) {
-      sonuc.push({ tur: 'acik', baslik: `${p.ad}: ${p.acik} açık not`, projeId: p.id, id: 'acik-' + p.id });
+      sonuc.push({ tur: 'acik', baslik: `${p.ad} — ${p.acik} not`, projeId: p.id, id: 'acik-' + p.id });
     }
   }
   for (const i of ileride.filter((x) => x.kaynak === 'gm' && x.durum === 'acik')) {

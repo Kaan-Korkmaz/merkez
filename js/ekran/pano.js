@@ -1,25 +1,38 @@
 import { bugunBekleyen } from '../model.js';
 import { h } from '../ui.js';
+import { ikon } from '../ikon.js';
 import { projeListesi } from './projeler.js';
 
-const ISARET = { yapiliyor: 'Yapılıyor', acik: 'Bekliyor', oneri: 'Öneri' };
+const BOLUM = [
+  ['yapiliyor', 'Şu an yapılıyor', 'Genel Müdür ya da bir CEO bu işin üzerinde.'],
+  ['acik', 'Sırada', 'Yazdığın notlar, "notları yap" demeni bekliyor.'],
+  ['oneri', 'Öneriler', 'Genel Müdür\'ün sonra bakılsın dediği şeyler.'],
+];
 
 export function panoHTML(d) {
   const liste = bugunBekleyen(d.notlar, d.ileride, d.projeler);
-  const renk = Object.fromEntries(d.projeler.map((p) => [p.id, p.renk]));
-  const satirlar = liste.length
-    ? liste.map((x) => `
-      <a class="bekleyen bekleyen-${x.tur}" href="${x.projeId ? `#/proje/${h(x.projeId)}` : '#/ileride'}"
-         style="--p:${h(renk[x.projeId] ?? 'var(--pirinc)')}">
-        <span class="bekleyen-tur">${ISARET[x.tur]}</span>
-        <span class="bekleyen-baslik">${h(x.baslik)}</span>
-      </a>`).join('')
-    : `<p class="bos">Her şey yolunda. Bir projeye not ekleyerek başlayabilirsin.</p>`;
+  const ad = Object.fromEntries(d.projeler.map((p) => [p.id, p.ad]));
+  const bolumler = BOLUM.map(([tur, baslik, aciklama]) => {
+    const l = liste.filter((x) => x.tur === tur);
+    if (!l.length) return '';
+    return `
+      <div class="bolum bolum-${tur}">
+        <h3 class="bolum-baslik"><span class="durum-nokta durum-${tur}"></span>${baslik}<span class="sayi">${l.length}</span></h3>
+        <p class="bolum-aciklama">${aciklama}</p>
+        <ul class="satirlar">${l.map((x) => `
+          <li><a class="satir" href="${x.projeId ? `#/proje/${h(x.projeId)}` : '#/ileride'}">
+            <span class="satir-metin">${h(x.baslik)}</span>
+            ${x.projeId && tur !== 'acik' ? `<span class="satir-etiket">${h(ad[x.projeId] ?? '')}</span>` : ''}
+            ${tur === 'oneri' ? ikon('oneri', 'satir-ikon') : ''}
+          </a></li>`).join('')}
+        </ul>
+      </div>`;
+  }).join('');
 
   return `
     <section class="blok" aria-labelledby="b-bugun">
       <h2 id="b-bugun" class="blok-baslik">Bugün ne bekliyor</h2>
-      <div class="bekleyenler">${satirlar}</div>
+      ${bolumler || '<p class="bos">Bekleyen bir şey yok. Bir projeye not yazarak başlayabilirsin.</p>'}
     </section>
     <section class="blok" aria-labelledby="b-proje">
       <h2 id="b-proje" class="blok-baslik">Projeler</h2>

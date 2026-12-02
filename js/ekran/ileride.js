@@ -1,33 +1,33 @@
 import { ileriEkle, ileriDurum, ileriSil } from '../veri.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
+import { ikon } from '../ikon.js';
 
 function satir(i, adlar) {
   return `
-    <li class="ileri ileri-${h(i.durum)}" data-id="${h(i.id)}">
-      <button type="button" class="ileri-tik" aria-label="${i.durum === 'bitti' ? 'Yeniden aç' : 'Bakıldı olarak işaretle'}"
-        aria-pressed="${i.durum === 'bitti'}"></button>
+    <li class="ileri" data-id="${h(i.id)}">
+      <button type="button" class="ileri-tik" aria-label="Bakıldı, listeden kaldır"></button>
       <div class="ileri-ic">
-        <p class="ileri-metin">${i.kaynak === 'gm' ? '<span class="ileri-gm">💡 Genel Müdür</span>' : ''}${h(i.metin)}</p>
-        <small>${h(zamanMetni(i.olusturma))}${i.projeId && adlar[i.projeId] ? ` · ${h(adlar[i.projeId])}` : ''}</small>
+        <p class="ileri-metin">${h(i.metin)}</p>
+        <small>${i.kaynak === 'gm' ? `${ikon('oneri', 'mini')}Genel Müdür önerisi · ` : ''}${h(zamanMetni(i.olusturma))}${i.projeId && adlar[i.projeId] ? ` · ${h(adlar[i.projeId])}` : ''}</small>
       </div>
       <button type="button" class="ileri-sil" aria-label="Sil">×</button>
     </li>`;
 }
 
+// Bakılanlar listede görünmez.
 function html(d) {
   const adlar = Object.fromEntries(d.projeler.map((p) => [p.id, p.ad]));
   const acik = d.ileride.filter((i) => i.durum !== 'bitti');
-  const bitti = d.ileride.filter((i) => i.durum === 'bitti');
   return `
-    <section class="blok">
-      <h1 class="proje-ad">İleride bakılacaklar</h1>
-      <p class="proje-ceo">Not aldıkların ve Genel Müdür'ün önerileri.</p>
+    <section class="proje-bas">
+      <div>
+        <h1 class="proje-ad">İleride bakılacaklar</h1>
+        <p class="proje-ceo">Not aldıkların ve Genel Müdür'ün önerileri. Yuvarlağa dokun: bakıldı, listeden kalkar.</p>
+      </div>
     </section>
     <section class="blok">
       ${acik.length ? `<ul class="ileriler">${acik.map((i) => satir(i, adlar)).join('')}</ul>`
         : '<p class="bos">Bekleyen bir şey yok. Aklına geleni aşağıya yaz.</p>'}
-      ${bitti.length ? `<details class="grup grup-bitti"><summary class="grup-baslik">Bakıldı <span>${bitti.length}</span></summary>
-        <ul class="ileriler">${bitti.map((i) => satir(i, adlar)).join('')}</ul></details>` : ''}
     </section>
     <form class="yazi-cubugu" id="ileri-form">
       <textarea name="metin" rows="1" placeholder="Not al…" aria-label="Yeni not" required></textarea>
@@ -39,6 +39,9 @@ function bagla(d) {
   const form = $('#ileri-form');
   const ta = $('textarea', form);
   ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 180) + 'px'; });
+  ta.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer: fine)').matches) { e.preventDefault(); form.requestSubmit(); }
+  });
   form.onsubmit = async (e) => {
     e.preventDefault();
     const metin = ta.value.trim();
@@ -49,7 +52,9 @@ function bagla(d) {
   $$('.ileri').forEach((el) => {
     const i = d.ileride.find((x) => x.id === el.dataset.id);
     if (!i) return;
-    $('.ileri-tik', el).onclick = () => ileriDurum(i.id, i.durum === 'bitti' ? 'acik' : 'bitti').catch(() => toast('Güncellenemedi'));
+    $('.ileri-tik', el).onclick = async () => {
+      try { await ileriDurum(i.id, 'bitti'); toast('Bakıldı', () => ileriDurum(i.id, 'acik')); } catch { toast('Güncellenemedi'); }
+    };
     $('.ileri-sil', el).onclick = async () => {
       try { await ileriSil(i.id); toast('Silindi', () => ileriEkle(i.metin, i.kaynak, i.projeId)); } catch { toast('Silinemedi'); }
     };

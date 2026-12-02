@@ -1,20 +1,21 @@
 import { projeOzeti } from '../model.js';
 import { h } from '../ui.js';
+import { ikon } from '../ikon.js';
 
-function rozet(p) {
+function durumMetni(p) {
   const parca = [];
-  if (p.yapiliyor) parca.push(`<span class="rozet rozet-calisiyor">${p.yapiliyor} yapılıyor</span>`);
-  if (p.acik) parca.push(`<span class="rozet">${p.acik} not</span>`);
+  if (p.yapiliyor) parca.push(`<span class="kadro-durum calisiyor"><span class="durum-nokta durum-yapiliyor"></span>${p.yapiliyor} yapılıyor</span>`);
+  if (p.acik) parca.push(`<span class="kadro-durum">${p.acik} sırada</span>`);
   return parca.join('');
 }
 
 export function projeListesi(d) {
   return `<ul class="kadro">${projeOzeti(d.projeler, d.notlar).map((p) => `
     <li>
-      <a class="kadro-satir" href="#/proje/${h(p.id)}" style="--p:${h(p.renk)}">
-        <span class="kadro-ikon" aria-hidden="true">${h(p.ikon)}</span>
-        <span class="kadro-ad">${h(p.ad)}${p.ceo !== p.ad ? `<small>${h(p.ceo)}</small>` : ""}</span>
-        <span class="kadro-rozet">${rozet(p)}</span>
+      <a class="kadro-satir" href="#/proje/${h(p.id)}">
+        <span class="kadro-ikon">${ikon(p.id)}</span>
+        <span class="kadro-ad">${h(p.ad)}${p.ceo !== p.ad ? `<small>${h(p.ceo)}</small>` : ''}</span>
+        <span class="kadro-sag">${durumMetni(p)}<span class="ok" aria-hidden="true">›</span></span>
       </a>
     </li>`).join('')}</ul>`;
 }
