@@ -1,5 +1,5 @@
 import { bugunBekleyen } from '../model.js';
-import { h } from '../ui.js';
+import { h, tarihBasligi } from '../ui.js';
 import { ikon } from '../ikon.js';
 import { projeListesi } from './projeler.js';
 import { topluDugmeHTML, topluBagla } from './ortak.js';
@@ -30,7 +30,9 @@ function html(d) {
       </div>`;
   }).join('');
 
+  const { gun, tarih, selam } = tarihBasligi();
   return `
+    <div class="pano-tarih"><span class="selam">${h(selam)}, ${h(gun)}</span><span class="gun">${h(tarih)}</span></div>
     <section class="blok" aria-labelledby="b-bugun">
       <h2 id="b-bugun" class="blok-baslik">Bugün ne bekliyor</h2>
       ${bolumler || '<p class="bos">Bekleyen bir şey yok. Bir projeye not yazarak başlayabilirsin.</p>'}

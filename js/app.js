@@ -2,21 +2,23 @@ import {
   onAuthStateChanged, signInWithEmailAndPassword, signOut,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
 import { auth, abone, baslat, durdur, tohumla } from './veri.js';
+import { ikon } from './ikon.js';
 import { klavyeTakibi, zoomEngeli } from './ekran/ortak.js';
 import { sahipMi } from './sahip.js';
 import { pcAcikMi } from './model.js';
-import { $, $$, h, tarihBasligi } from './ui.js';
+import { $, $$, h } from './ui.js';
 import { panoEkrani } from './ekran/pano.js';
 import { projelerEkrani } from './ekran/projeler.js';
 import { projeEkrani } from './ekran/proje.js';
 import { ileriEkrani } from './ekran/ileride.js';
 import { raporlarEkrani } from './ekran/raporlar.js';
 
-export const SURUM = '1.5.1';
+export const SURUM = '1.5.2';
 const app = () => $('#app');
 let son = null; // son veri anlık görüntüsü
-// Ana sayfa (#/) = Projeler, #/pano = Pano.
+// Ana sayfa (#/) = Projeler. Diğer sekmeler üst bardan her sayfada erişilir.
 const ekranlar = { '': projelerEkrani, pano: panoEkrani, proje: projeEkrani, ileride: ileriEkrani, raporlar: raporlarEkrani };
+const SEKMELER = [['', 'Projeler'], ['pano', 'Pano'], ['raporlar', 'Raporlar'], ['ileride', 'İleride']];
 
 function rota() {
   const [, ad, id] = (location.hash || '#/').split('/');
@@ -53,24 +55,22 @@ function ozelHTML(uid) {
     </main>`;
 }
 
-// v1.4.0 görünümü: ana ekranda büyük tarih + Projeler/Pano segmenti; alt sayfalarda "‹ Merkez".
+// Sabit üst bar: solda ana sayfa, sonra bulunulan yerin ikonu/adı; altında sekmeler. Kaydırınca da yerinde kalır.
 function kabukHTML(icerik, r) {
   const pc = pcAcikMi(son?.pc);
-  if (r.ad !== '' && r.ad !== 'pano') {
-    return `
-    <header class="ust ust-alt"><a class="geri" href="#/" aria-label="Ana ekrana dön">‹ Merkez</a></header>
-    <main class="icerik">${icerik}</main>`;
-  }
-  const { gun, tarih, selam } = tarihBasligi();
+  const p = r.ad === 'proje' ? son.projeler.find((x) => x.id === r.id) : null;
+  const aktif = r.ad === 'proje' ? '' : r.ad;
+  const kimlik = p ? `${ikon(p.id, 'bar-ikon')}<span>${h(p.ad)}</span>` : `${ikon('gm', 'bar-ikon')}<span>Merkez</span>`;
   return `
-    <header class="ust">
-      <div class="tarih"><span class="selam">${h(selam)}, ${h(gun)} · <span class="pc-durum ${pc ? 'acik' : ''}">${pc ? 'PC açık' : 'PC kapalı'}</span></span><span class="gun">${h(tarih)}</span></div>
-      <div class="ust-sag">
-        <span class="ust-linkler"><a class="ileride-link" href="#/raporlar">Raporlar</a><a class="ileride-link" href="#/ileride">İleride bakılacaklar</a></span>
-        <div class="segment" role="tablist" aria-label="Görünüm">
-          <a role="tab" href="#/" aria-selected="${r.ad === ''}">Projeler</a>
-          <a role="tab" href="#/pano" aria-selected="${r.ad === 'pano'}">Pano</a>
+    <header class="bar">
+      <div class="bar-ic">
+        <div class="bar-ust">
+          <a class="bar-ev" href="#/" aria-label="Ana sayfa">${ikon('ev')}</a>
+          <span class="bar-kimlik">${kimlik}</span>
+          <span class="pc-durum ${pc ? 'acik' : ''}">${pc ? 'PC açık' : 'PC kapalı'}</span>
         </div>
+        <nav class="sekmeler" aria-label="Bölümler">${SEKMELER.map(([ad, etiket]) =>
+          `<a href="#/${ad}" ${ad === aktif ? 'aria-current="page"' : ''}>${etiket}</a>`).join('')}</nav>
       </div>
     </header>
     <main class="icerik">${icerik}</main>`;
