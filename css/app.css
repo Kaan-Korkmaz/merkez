@@ -264,7 +264,9 @@ textarea::placeholder, input::placeholder { color: var(--soluk); }
 /* Durum raporu (CEO yazar) */
 .rapor-bas { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .rapor-bas .blok-baslik { margin-bottom: 12px; }
-.rapor-metin { margin: 0 0 14px; padding: 14px 16px; border-radius: 12px; background: var(--yuzey-2); border-left: 2px solid var(--vurgu); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; color: var(--metin); }
+.rapor-metin { margin: 0 0 14px; padding: 12px 16px; border-radius: 12px; background: var(--yuzey-2); border-left: 2px solid var(--vurgu); list-style: none; overflow-wrap: anywhere; line-height: 1.45; color: var(--metin); }
+.rapor-metin li { padding: 5px 0; }
+.rapor-metin li + li { border-top: 1px solid var(--cizgi); }
 .kadro-rapor { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .ust-linkler { display: flex; gap: 16px; flex-wrap: wrap; }
 .raporlar { display: flex; flex-direction: column; gap: 14px; }

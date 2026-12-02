@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  varsayilanProjeler, projeOzeti, bugunBekleyen, notOzet, sonrakiDurum, pcAcikMi,
+  varsayilanProjeler, projeOzeti, bugunBekleyen, notOzet, sonrakiDurum, pcAcikMi, raporMaddeleri,
 } from '../js/model.js';
 
 const D = 'C:\\Users\\xxx\\Desktop\\';
@@ -103,4 +103,9 @@ test('projeOzeti: Genel Müdür en üstte, Mailer en altta', () => {
   const l = projeOzeti(varsayilanProjeler(), []).map((p) => p.id);
   assert.equal(l[0], 'gm');
   assert.equal(l.at(-1), 'mailer');
+});
+
+test('raporMaddeleri: satırları maddeye böler, boşları ve imleri atar', () => {
+  assert.deepEqual(raporMaddeleri('✅ Bitti: X\n\n- ⏳ Devam: Y\n  • Z  '), ['✅ Bitti: X', '⏳ Devam: Y', 'Z']);
+  assert.deepEqual(raporMaddeleri(undefined), []);
 });

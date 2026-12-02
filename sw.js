@@ -1,5 +1,5 @@
 // Merkez service worker — kabuk önbelleği (veri Firestore'un kendi çevrimdışı önbelleğinde)
-const SURUM = '1.5.4';
+const SURUM = '1.5.5';
 const ONBELLEK = 'merkez-' + SURUM;
 const KABUK = [
   './', 'index.html', 'manifest.json', 'css/app.css',

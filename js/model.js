@@ -77,3 +77,8 @@ const DONGU = { acik: 'yapiliyor', yapiliyor: 'bitti', bitti: 'acik' };
 export function sonrakiDurum(d) {
   return DONGU[d] ?? 'acik';
 }
+
+// Rapor metnini maddelere böler: her dolu satır bir madde, baştaki "-", "•", "*" atılır.
+export function raporMaddeleri(metin) {
+  return String(metin ?? '').split(/\r?\n/).map((s) => s.trim().replace(/^[-•*]\s*/, '')).filter(Boolean);
+}

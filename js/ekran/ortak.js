@@ -1,5 +1,5 @@
 // Sayfalar arası ortak parçalar: klavye takibi, zoom engeli, "Tüm notları işleme al" düğmesi.
-import { pcAcikMi, islenecekSayisi } from '../model.js';
+import { pcAcikMi, islenecekSayisi, raporMaddeleri } from '../model.js';
 import { tumunuIsle, gmKapatIstegi } from '../veri.js';
 import { $, h, toast } from '../ui.js';
 import { ikon } from '../ikon.js';
@@ -81,3 +81,8 @@ export function gmKapatBagla(d) {
 export function anaBagla(d) { topluBagla(d); gmKapatBagla(d); }
 
 export { h };
+
+// Durum raporu: satır satır madde listesi.
+export function raporHTML(metin) {
+  return `<ul class="rapor-metin">${raporMaddeleri(metin).map((m) => `<li>${h(m)}</li>`).join('')}</ul>`;
+}

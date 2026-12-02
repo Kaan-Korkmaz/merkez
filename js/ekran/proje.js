@@ -1,6 +1,6 @@
 import { notOzet, pcAcikMi } from '../model.js';
 import { notEkle, notDurum, notSil, baslatIstegi, RAPOR_ISTEGI } from '../veri.js';
-import { pcKapaliUyar, gmKapatDugmeHTML, gmKapatBagla } from './ortak.js';
+import { pcKapaliUyar, gmKapatDugmeHTML, gmKapatBagla, raporHTML } from './ortak.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
 
@@ -61,7 +61,7 @@ function html(d, id) {
         <h2 class="blok-baslik">Durum</h2>
         ${p.raporZaman ? `<span class="not-zaman">${h(zamanMetni(p.raporZaman))}</span>` : ''}
       </div>
-      ${p.rapor ? `<p class="rapor-metin">${h(p.rapor)}</p>` : `<p class="bos">${h(p.ceo)} henüz durum raporu yazmadı.</p>`}
+      ${p.rapor ? `${raporHTML(p.rapor)}` : `<p class="bos">${h(p.ceo)} henüz durum raporu yazmadı.</p>`}
       ${raporBekliyor ? `<p class="not-calisan">${h(p.ceo)} raporu hazırlıyor…</p>` : ''}
     </section>`;
 

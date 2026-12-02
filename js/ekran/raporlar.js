@@ -2,7 +2,7 @@ import { projeOzeti, pcAcikMi } from '../model.js';
 import { raporIste, RAPOR_ISTEGI } from '../veri.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
-import { pcKapaliUyar } from './ortak.js';
+import { pcKapaliUyar, raporHTML } from './ortak.js';
 
 // Tüm CEO durum raporları, proje proje. Rapor yoksa "Durum sor".
 function kart(p, bekliyor) {
@@ -13,7 +13,7 @@ function kart(p, bekliyor) {
         <span class="kadro-ad">${h(p.ad)}${p.ceo !== p.ad ? `<small>${h(p.ceo)}</small>` : ''}</span>
         <span class="not-zaman">${p.raporZaman ? h(zamanMetni(p.raporZaman)) : ''}</span>
       </a>
-      ${p.rapor ? `<p class="rapor-metin">${h(p.rapor)}</p>` : '<p class="bos">Henüz rapor yok.</p>'}
+      ${p.rapor ? `${raporHTML(p.rapor)}` : '<p class="bos">Henüz rapor yok.</p>'}
       ${bekliyor
         ? `<p class="not-calisan">${h(p.ceo)} raporu hazırlıyor…</p>`
         : `<button type="button" class="btn-ikincil" data-is="rapor-iste">${p.rapor ? 'Raporu güncelle' : 'Durum sor'}</button>`}
