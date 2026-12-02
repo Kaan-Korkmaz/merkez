@@ -37,7 +37,7 @@ export function projeOzeti(projeler, notlar) {
 export function bugunBekleyen(notlar, ileride, projeler) {
   const sonuc = [];
   for (const n of notlar.filter((x) => x.durum === 'yapiliyor')) {
-    sonuc.push({ tur: 'yapiliyor', baslik: notOzet(n.metin, 80), projeId: n.projeId, id: n.id });
+    sonuc.push({ tur: 'yapiliyor', baslik: notOzet(n.metin, 80), projeId: n.projeId, id: n.id, calisan: n.calisan ?? null });
   }
   for (const p of projeOzeti(projeler, notlar)) {
     if (p.acik > 0) {
@@ -48,6 +48,11 @@ export function bugunBekleyen(notlar, ileride, projeler) {
     sonuc.push({ tur: 'oneri', baslik: notOzet(i.metin, 100), projeId: i.projeId ?? null, id: i.id });
   }
   return sonuc;
+}
+
+// PC köprüsü dakikada bir sinyal yazar; 3 dakikadır gelmediyse PC kapalı/uykuda sayılır.
+export function pcAcikMi(pc, simdiMs = Date.now()) {
+  return !!pc && typeof pc.sonGorulmeMs === 'number' && simdiMs - pc.sonGorulmeMs < 3 * 60 * 1000;
 }
 
 export function notOzet(metin, max = 140) {

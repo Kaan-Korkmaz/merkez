@@ -53,13 +53,23 @@ export function baslat(uid) {
     dinle('notlar', (l) => { durum.notlar = l.sort((a, b) => zaman(b.olusturma) - zaman(a.olusturma)); }),
     dinle('ileride', (l) => { durum.ileride = l.sort((a, b) => zaman(b.olusturma) - zaman(a.olusturma)); }),
     onSnapshot(doc(db, 'merkez', uid, 'ayar', 'genel'), (d) => { durum.ayar = d.data() ?? {}; yay(); }),
+    onSnapshot(doc(db, 'merkez', uid, 'ayar', 'pc'), (d) => {
+      const v = d.data({ serverTimestamps: 'estimate' });
+      durum.pc = v ? { sonGorulmeMs: zaman(v.sonGorulme) || null, ad: v.ad } : null;
+      yay();
+    }, () => {}),
   ];
+}
+
+// "PC'de başlat": köprü bu isteği görünce ilgili CEO'yu PC'de işle başlatır.
+export function baslatIstegi(notId, projeId) {
+  return addDoc(kol('istekler'), { tur: 'baslat', notId, projeId, durum: 'bekliyor', olusturma: serverTimestamp() });
 }
 
 export function durdur() {
   kapat.forEach((f) => f());
   kapat = [];
-  Object.assign(durum, { projeler: [], notlar: [], ileride: [], ayar: {}, yuklendi: false, hata: null });
+  Object.assign(durum, { projeler: [], notlar: [], ileride: [], ayar: {}, pc: null, yuklendi: false, hata: null });
 }
 
 // Proje listesi boşsa varsayılanları sabit kimlikle yazar (iki cihaz aynı anda açsa da çift olmaz).

@@ -195,3 +195,12 @@ textarea::placeholder, input::placeholder { color: var(--soluk); }
 .toast-btn { border: 0; background: none; color: #8a6d33; font-weight: 700; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* PC durumu ve çalışan bilgisi */
+.pc-durum { color: var(--soluk); }
+.pc-durum::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; border: 1.5px solid var(--soluk); vertical-align: 1px; }
+.pc-durum.acik { color: var(--ikinci); }
+.pc-durum.acik::before { background: #7fc79a; border-color: #7fc79a; }
+.not-calisan { margin: -6px 16px 12px 37px; color: var(--vurgu); font-size: 13.5px; }
+.not[open] .not-calisan { margin-top: 6px; }
+.not-dugmeler { flex-wrap: wrap; }

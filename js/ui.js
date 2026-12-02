@@ -6,13 +6,13 @@ const KACIS = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#3
 export const h = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => KACIS[c]);
 
 let toastZaman;
-export function toast(metin, geriAl) {
+export function toast(metin, eylem, etiket = 'Geri al') {
   const el = $('#toast');
-  el.innerHTML = `<span>${h(metin)}</span>${geriAl ? '<button type="button" class="toast-btn">Geri al</button>' : ''}`;
+  el.innerHTML = `<span>${h(metin)}</span>${eylem ? `<button type="button" class="toast-btn">${h(etiket)}</button>` : ''}`;
   el.hidden = false;
-  if (geriAl) $('.toast-btn', el).onclick = () => { el.hidden = true; geriAl(); };
+  if (eylem) $('.toast-btn', el).onclick = () => { el.hidden = true; eylem(); };
   clearTimeout(toastZaman);
-  toastZaman = setTimeout(() => { el.hidden = true; }, geriAl ? 5000 : 2600);
+  toastZaman = setTimeout(() => { el.hidden = true; }, eylem ? (etiket === 'Geri al' ? 5000 : 9000) : 2600);
 }
 
 export function tarihBasligi(d = new Date()) {

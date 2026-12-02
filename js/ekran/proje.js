@@ -1,5 +1,5 @@
-import { notOzet } from '../model.js';
-import { notEkle, notDurum, notSil } from '../veri.js';
+import { notOzet, pcAcikMi } from '../model.js';
+import { notEkle, notDurum, notSil, baslatIstegi } from '../veri.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
 
@@ -9,7 +9,8 @@ const GRUP = [
   ['acik', 'Sırada'],
 ];
 
-function notHTML(n) {
+function notHTML(n, pcAcik) {
+  const baslatEtiket = pcAcik ? "PC'de hemen başla" : 'PC açılınca başla';
   return `
     <details class="not" data-id="${h(n.id)}">
       <summary>
@@ -17,10 +18,12 @@ function notHTML(n) {
         <span class="not-ozet">${h(notOzet(n.metin))}</span>
         <span class="not-zaman">${h(zamanMetni(n.olusturma))}</span>
       </summary>
+      ${n.durum === 'yapiliyor' && n.calisan ? `<p class="not-calisan">${h(n.calisan)} bu işi yapıyor · PC'de terminal açık</p>` : ''}
       <div class="not-detay">
         <p class="not-metin">${h(n.metin)}</p>
-        ${n.sonuc ? `<p class="not-sonuc"><strong>Genel Müdür</strong>${h(n.sonuc)}</p>` : ''}
+        ${n.sonuc ? `<p class="not-sonuc"><strong>${h(n.calisan || 'Genel Müdür')}</strong>${h(n.sonuc)}</p>` : ''}
         <div class="not-dugmeler">
+          ${n.durum === 'acik' ? `<button type="button" class="btn-ana" data-is="baslat">${baslatEtiket}</button>` : ''}
           <button type="button" class="btn-ikincil" data-is="bitti">Tamamlandı</button>
           <button type="button" class="btn-sil" data-is="sil">Sil</button>
         </div>
@@ -32,10 +35,11 @@ function html(d, id) {
   const p = d.projeler.find((x) => x.id === id);
   if (!p) return `<p class="bos">Bu proje bulunamadı. <a class="baglanti" href="#/">Ana ekrana dön</a></p>`;
   const notlar = d.notlar.filter((n) => n.projeId === id && n.durum !== 'bitti');
+  const pcAcik = pcAcikMi(d.pc);
   const gruplar = GRUP.map(([durum, ad]) => {
     const liste = notlar.filter((n) => n.durum === durum);
     if (!liste.length) return '';
-    return `<div class="grup"><h3 class="bolum-baslik"><span class="durum-nokta durum-${durum}"></span>${ad}<span class="sayi">${liste.length}</span></h3>${liste.map(notHTML).join('')}</div>`;
+    return `<div class="grup"><h3 class="bolum-baslik"><span class="durum-nokta durum-${durum}"></span>${ad}<span class="sayi">${liste.length}</span></h3>${liste.map((n) => notHTML(n, pcAcik)).join('')}</div>`;
   }).join('');
   const klasorler = (p.klasorler ?? []).map((k, i) => `
     <li><a class="klasor" href="merkez://klasor/${h(p.id)}/${i}" title="${h(k.yol)}">
@@ -85,12 +89,19 @@ function bagla(d, id) {
     const metin = ta.value.trim();
     if (!metin) return;
     ta.value = ''; boyut(); ta.blur();
-    try { await notEkle(id, metin); toast('Not eklendi'); } catch { const g = $('#not-form textarea'); if (g) g.value = metin; toast('Not eklenemedi, tekrar dene'); }
+    try {
+      const ref = await notEkle(id, metin);
+      const acik = pcAcikMi(d.pc);
+      toast(acik ? 'Not eklendi · PC açık' : 'Not eklendi · PC kapalı', () => istekGonder(ref.id, id, acik),
+        acik ? 'Hemen başla' : 'PC açılınca başla');
+    } catch { const g = $('#not-form textarea'); if (g) g.value = metin; toast('Not eklenemedi, tekrar dene'); }
   };
 
   $$('.not').forEach((el) => {
     const n = d.notlar.find((x) => x.id === el.dataset.id);
     if (!n) return;
+    const bas = $('[data-is=baslat]', el);
+    if (bas) bas.onclick = () => { bas.disabled = true; istekGonder(n.id, n.projeId, pcAcikMi(d.pc)); };
     $('[data-is=bitti]', el).onclick = async () => {
       try {
         await notDurum(n.id, 'bitti');
@@ -104,6 +115,13 @@ function bagla(d, id) {
       } catch { toast('Silinemedi'); }
     };
   });
+}
+
+async function istekGonder(notId, projeId, pcAcik) {
+  try {
+    await baslatIstegi(notId, projeId);
+    toast(pcAcik ? "PC'ye gönderildi, CEO başlıyor…" : 'PC açılınca sana sorulacak');
+  } catch { toast('Gönderilemedi, tekrar dene'); }
 }
 
 export const projeEkrani = { html, bagla };

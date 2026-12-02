@@ -22,7 +22,7 @@ export function panoHTML(d) {
         <ul class="satirlar">${l.map((x) => `
           <li><a class="satir" href="${x.projeId ? `#/proje/${h(x.projeId)}` : '#/ileride'}">
             <span class="satir-metin">${h(x.baslik)}</span>
-            ${x.projeId && tur !== 'acik' ? `<span class="satir-etiket">${h(ad[x.projeId] ?? '')}</span>` : ''}
+            ${x.projeId && tur !== 'acik' ? `<span class="satir-etiket">${h(ad[x.projeId] ?? '')}${x.calisan ? ` · ${h(x.calisan)}` : ''}</span>` : ''}
             ${tur === 'oneri' ? ikon('oneri', 'satir-ikon') : ''}
           </a></li>`).join('')}
         </ul>

@@ -3,13 +3,14 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
 import { auth, abone, baslat, durdur, tohumla, gorunumKaydet } from './veri.js';
 import { sahipMi } from './sahip.js';
+import { pcAcikMi } from './model.js';
 import { $, $$, h, tarihBasligi, toast } from './ui.js';
 import { panoHTML } from './ekran/pano.js';
 import { projelerHTML } from './ekran/projeler.js';
 import { projeEkrani } from './ekran/proje.js';
 import { ileriEkrani } from './ekran/ileride.js';
 
-export const SURUM = '1.1.0';
+export const SURUM = '1.2.0';
 const app = () => $('#app');
 let son = null; // son veri anlık görüntüsü
 const ekranlar = { proje: projeEkrani, ileride: ileriEkrani };
@@ -60,7 +61,7 @@ function kabukHTML(icerik, altSayfa) {
     <header class="ust">
       ${altSayfa
         ? `<a class="geri" href="#/" aria-label="Ana ekrana dön">‹ Merkez</a>`
-        : `<div class="tarih"><span class="selam">${h(selam)}, ${h(gun)}</span><span class="gun">${h(tarih)}</span></div>
+        : `<div class="tarih"><span class="selam">${h(selam)}, ${h(gun)} · <span class="pc-durum ${pcAcikMi(son?.pc) ? 'acik' : ''}">${pcAcikMi(son?.pc) ? 'PC açık' : 'PC kapalı'}</span></span><span class="gun">${h(tarih)}</span></div>
            <div class="ust-sag">
              <a class="ileride-link" href="#/ileride">İleride bakılacaklar</a>
              <div class="segment" role="tablist" aria-label="Görünüm">

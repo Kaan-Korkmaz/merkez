@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  varsayilanProjeler, projeOzeti, bugunBekleyen, notOzet, sonrakiDurum,
+  varsayilanProjeler, projeOzeti, bugunBekleyen, notOzet, sonrakiDurum, pcAcikMi,
 } from '../js/model.js';
 
 const D = 'C:\\Users\\xxx\\Desktop\\';
@@ -67,6 +67,18 @@ test('bugunBekleyen: önce yapılıyor, sadece gm önerileri', () => {
   assert.ok(b.some((x) => x.id === 'i2' && x.tur === 'oneri'));
   assert.ok(!b.some((x) => x.id === 'i1'));
   assert.ok(!b.some((x) => x.id === 'i3'));
+});
+
+test('bugunBekleyen: yapılan işte çalışanın adı taşınır', () => {
+  const b = bugunBekleyen([{ id: 'x', projeId: 'a', metin: 'video', durum: 'yapiliyor', calisan: 'Kanal Yöneticisi' }], [], projeler);
+  assert.equal(b[0].calisan, 'Kanal Yöneticisi');
+});
+
+test('pcAcikMi: son 3 dakikada sinyal geldiyse açık', () => {
+  const simdi = 10_000_000;
+  assert.equal(pcAcikMi({ sonGorulmeMs: simdi - 60_000 }, simdi), true);
+  assert.equal(pcAcikMi({ sonGorulmeMs: simdi - 4 * 60_000 }, simdi), false);
+  assert.equal(pcAcikMi(null, simdi), false);
 });
 
 test('notOzet: uzun metin kesilir', () => {
