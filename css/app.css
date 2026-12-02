@@ -154,3 +154,75 @@ input:focus, textarea:focus { border-color: var(--pirinc); outline: none; }
 .toast-btn { border: 0; background: none; color: var(--pirinc-koyu); font-weight: 700; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Proje sayfası */
+.proje-bas { display: flex; align-items: center; gap: 16px; }
+.proje-ikon { width: 64px; height: 64px; font-size: 32px; border-radius: 18px; }
+.proje-ad { font: 700 clamp(34px, 9vw, 52px)/1 var(--disp); letter-spacing: -0.03em; margin: 0; }
+.proje-ceo { color: var(--soluk); margin: 6px 0 0; }
+.grup { display: grid; gap: 8px; margin-bottom: 20px; }
+.grup-baslik { font: 600 14px var(--govde); color: var(--soluk); margin: 0 0 4px; cursor: default; }
+.grup-baslik span { color: var(--metin); margin-left: 4px; }
+.grup-bitti > summary { cursor: pointer; list-style: none; padding: 6px 0; }
+.grup-bitti > summary::before { content: '▸ '; }
+.grup-bitti[open] > summary::before { content: '▾ '; }
+.not { background: var(--zemin-2); border-radius: var(--r-kucuk); border: 1px solid transparent; }
+.not[open] { border-color: var(--cizgi); }
+.not > summary {
+  display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
+  padding: 14px 16px; cursor: pointer; list-style: none;
+}
+.not > summary::-webkit-details-marker { display: none; }
+.not-yapiliyor { box-shadow: inset 3px 0 0 var(--pirinc); }
+.not-bitti .not-ozet { color: var(--soluk); text-decoration: line-through; text-decoration-color: var(--cizgi); }
+.not-ozet { overflow-wrap: anywhere; }
+.not-zaman { color: var(--soluk); font-size: 13px; white-space: nowrap; }
+.not-detay { padding: 0 16px 16px; }
+.not-metin { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 12px; max-width: 70ch; }
+.not-sonuc {
+  margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; white-space: pre-wrap;
+  background: color-mix(in srgb, var(--pirinc) 12%, transparent);
+}
+.not-dugmeler { display: flex; gap: 8px; }
+.btn-sil { border: 0; background: none; color: var(--hata); font-weight: 600; cursor: pointer; padding: 13px 12px; }
+.klasorler { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.klasor {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 12px 14px; background: var(--zemin-2); border-radius: var(--r-kucuk);
+}
+.klasor span { display: flex; flex-direction: column; min-width: 0; }
+.klasor small { color: var(--soluk); font-size: 13px; overflow-wrap: anywhere; }
+.klasor .btn-ikincil { padding: 9px 12px; font-size: 14px; white-space: nowrap; }
+
+/* Alt yazı çubuğu */
+.yazi-cubugu {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  display: flex; gap: 8px; align-items: flex-end;
+  padding: 12px max(16px, calc((100vw - 1080px) / 2 + 16px)) calc(env(safe-area-inset-bottom) + 12px);
+  background: color-mix(in srgb, var(--zemin) 88%, transparent);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--cizgi);
+}
+.yazi-cubugu textarea { resize: none; min-height: 48px; max-height: 180px; line-height: 1.4; }
+.yazi-cubugu .btn-ana { min-height: 48px; }
+
+/* İleride bakılacaklar */
+.ileriler { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ileri {
+  display: grid; grid-template-columns: 28px 1fr 28px; gap: 12px; align-items: start;
+  padding: 14px 12px 14px 14px; background: var(--zemin-2); border-radius: var(--r-kucuk);
+}
+.ileri-tik {
+  width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; cursor: pointer;
+  border: 2px solid var(--cizgi); background: transparent;
+}
+.ileri-tik[aria-pressed="true"] { background: var(--pirinc); border-color: var(--pirinc); }
+.ileri-metin { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ileri-bitti .ileri-metin { color: var(--soluk); }
+.ileri-gm { display: block; color: var(--pirinc); font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.ileri small { color: var(--soluk); font-size: 13px; }
+.ileri-sil { border: 0; background: none; color: var(--soluk); font-size: 22px; line-height: 1; cursor: pointer; }
+.ileri-sil:hover { color: var(--hata); }
+.toast[hidden] { display: none; }
+.not[open] > summary .not-ozet { visibility: hidden; }
+.not[open] > summary { padding-bottom: 0; }

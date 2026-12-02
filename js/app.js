@@ -6,13 +6,13 @@ import { sahipMi } from './sahip.js';
 import { $, $$, h, tarihBasligi, toast } from './ui.js';
 import { panoHTML } from './ekran/pano.js';
 import { projelerHTML } from './ekran/projeler.js';
+import { projeEkrani } from './ekran/proje.js';
+import { ileriEkrani } from './ekran/ileride.js';
 
 export const SURUM = '1.0.0';
 const app = () => $('#app');
 let son = null; // son veri anlık görüntüsü
-const ekranlar = {}; // alt sayfalar (proje, ileride) buraya kaydolur
-
-export function ekranKaydet(ad, fn) { ekranlar[ad] = fn; }
+const ekranlar = { proje: projeEkrani, ileride: ileriEkrani };
 
 function rota() {
   const [, ad, id] = (location.hash || '#/').split('/');
@@ -74,10 +74,14 @@ function kabukHTML(icerik, altSayfa) {
 
 function ciz() {
   if (!son) return;
+  const acik = new Set($$('details[open][data-id]').map((x) => x.dataset.id));
+  const bittiAcik = !!$('.grup-bitti[open]');
   const r = rota();
   if (r.ad && ekranlar[r.ad]) {
     app().innerHTML = kabukHTML(ekranlar[r.ad].html(son, r.id), true);
     ekranlar[r.ad].bagla?.(son, r.id);
+    $$('details[data-id]').forEach((x) => { if (acik.has(x.dataset.id)) x.open = true; });
+    if (bittiAcik) $$('.grup-bitti').forEach((x) => { x.open = true; });
   } else {
     app().innerHTML = kabukHTML(gorunum() === 'projeler' ? projelerHTML(son) : panoHTML(son), false);
     $$('.segment button').forEach((b) => {

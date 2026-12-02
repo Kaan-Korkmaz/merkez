@@ -13,7 +13,7 @@ export function projeListesi(d) {
     <li>
       <a class="kadro-satir" href="#/proje/${h(p.id)}" style="--p:${h(p.renk)}">
         <span class="kadro-ikon" aria-hidden="true">${h(p.ikon)}</span>
-        <span class="kadro-ad">${h(p.ad)}<small>${h(p.ceo)}</small></span>
+        <span class="kadro-ad">${h(p.ad)}${p.ceo !== p.ad ? `<small>${h(p.ceo)}</small>` : ""}</span>
         <span class="kadro-rozet">${rozet(p)}</span>
       </a>
     </li>`).join('')}</ul>`;
