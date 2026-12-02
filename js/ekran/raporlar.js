@@ -1,7 +1,8 @@
 import { projeOzeti, pcAcikMi } from '../model.js';
 import { raporIste, RAPOR_ISTEGI } from '../veri.js';
-import { $$, h, toast, zamanMetni } from '../ui.js';
+import { $, $$, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
+import { pcKapaliUyar } from './ortak.js';
 
 // Tüm CEO durum raporları, proje proje. Rapor yoksa "Durum sor".
 function kart(p, bekliyor) {
@@ -27,16 +28,33 @@ function html(d) {
     <section class="proje-bas">
       <div>
         <h1 class="proje-ad">Raporlar</h1>
-        <p class="proje-ceo">Her CEO projesinin durumunu buraya yazar. En yeni rapor en üstte.</p>
+        <p class="proje-ceo">Her CEO projesinin durumunu buraya yazar. Tek CEO'dan istemek için kartındaki düğmeye bas.</p>
       </div>
+    </section>
+    <section class="blok">
+      <button type="button" class="toplu-dugme ${pcAcikMi(d.pc) ? '' : 'pasif'}" data-is="tum-rapor">
+        ${ikon('hepsi')}<span><strong>Tüm raporları iste</strong><small>Her CEO sırayla raporunu yazar</small></span>
+      </button>
     </section>
     <section class="blok raporlar">${liste.map((p) => kart(p, bekleyen.has(p.id))).join('')}</section>`;
 }
 
 function bagla(d) {
+  const tum = $('[data-is=tum-rapor]');
+  if (tum) tum.onclick = async () => {
+    if (!pcAcikMi(d.pc)) { pcKapaliUyar(); return; }
+    tum.disabled = true;
+    const bekleyen = new Set(d.notlar.filter((n) => n.durum !== 'bitti' && n.metin === RAPOR_ISTEGI).map((n) => n.projeId));
+    try {
+      const l = d.projeler.filter((p) => !bekleyen.has(p.id));
+      await Promise.all(l.map((p) => raporIste(p.id)));
+      toast(`${l.length} CEO'dan rapor istendi, sırayla gelecek`);
+    } catch { tum.disabled = false; toast('Gönderilemedi, tekrar dene'); }
+  };
   $$('.rapor-kart [data-is=rapor-iste]').forEach((b) => {
     const id = b.closest('.rapor-kart').dataset.id;
     b.onclick = async () => {
+      if (!pcAcikMi(d.pc)) { pcKapaliUyar(); return; }
       b.disabled = true;
       try {
         await raporIste(id);

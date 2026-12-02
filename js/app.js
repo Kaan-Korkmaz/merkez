@@ -2,28 +2,28 @@ import {
   onAuthStateChanged, signInWithEmailAndPassword, signOut,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
 import { auth, abone, baslat, durdur, tohumla } from './veri.js';
+import { ikon } from './ikon.js';
+import { klavyeTakibi, zoomEngeli } from './ekran/ortak.js';
 import { sahipMi } from './sahip.js';
 import { pcAcikMi } from './model.js';
-import { $, $$, h, tarihBasligi, toast } from './ui.js';
-import { panoHTML } from './ekran/pano.js';
-import { projelerHTML } from './ekran/projeler.js';
+import { $, $$, h } from './ui.js';
+import { panoEkrani } from './ekran/pano.js';
+import { projelerEkrani } from './ekran/projeler.js';
 import { projeEkrani } from './ekran/proje.js';
 import { ileriEkrani } from './ekran/ileride.js';
 import { raporlarEkrani } from './ekran/raporlar.js';
 
-export const SURUM = '1.4.0';
+export const SURUM = '1.5.0';
 const app = () => $('#app');
 let son = null; // son veri anlık görüntüsü
-const ekranlar = { proje: projeEkrani, ileride: ileriEkrani, raporlar: raporlarEkrani };
-// Her açılışta Projeler gelir; Pano'ya geçiş yalnızca o oturum için.
-let oturumGorunum = 'projeler';
+// Ana sayfa (#/) = Projeler. Diğer sekmeler üst bardan her sayfada erişilir.
+const ekranlar = { '': projelerEkrani, pano: panoEkrani, proje: projeEkrani, ileride: ileriEkrani, raporlar: raporlarEkrani };
+const SEKMELER = [['', 'Projeler'], ['pano', 'Pano'], ['raporlar', 'Raporlar'], ['ileride', 'İleride']];
 
 function rota() {
   const [, ad, id] = (location.hash || '#/').split('/');
   return { ad: ad || '', id: id ? decodeURIComponent(id) : null };
 }
-
-function gorunum() { return oturumGorunum; }
 
 function girisHTML(hata = '') {
   return `
@@ -55,21 +55,23 @@ function ozelHTML(uid) {
     </main>`;
 }
 
-function kabukHTML(icerik, altSayfa) {
-  const { gun, tarih, selam } = tarihBasligi();
-  const g = gorunum();
+// Sabit üst bar: solda ana sayfa, sonra bulunulan yerin ikonu/adı; altında sekmeler. Kaydırınca da yerinde kalır.
+function kabukHTML(icerik, r) {
+  const pc = pcAcikMi(son?.pc);
+  const p = r.ad === 'proje' ? son.projeler.find((x) => x.id === r.id) : null;
+  const aktif = r.ad === 'proje' ? '' : r.ad;
+  const kimlik = p ? `${ikon(p.id, 'bar-ikon')}<span>${h(p.ad)}</span>` : `${ikon('gm', 'bar-ikon')}<span>Merkez</span>`;
   return `
-    <header class="ust">
-      ${altSayfa
-        ? `<a class="geri" href="#/" aria-label="Ana ekrana dön">‹ Merkez</a>`
-        : `<div class="tarih"><span class="selam">${h(selam)}, ${h(gun)} · <span class="pc-durum ${pcAcikMi(son?.pc) ? 'acik' : ''}">${pcAcikMi(son?.pc) ? 'PC açık' : 'PC kapalı'}</span></span><span class="gun">${h(tarih)}</span></div>
-           <div class="ust-sag">
-             <span class="ust-linkler"><a class="ileride-link" href="#/raporlar">Raporlar</a><a class="ileride-link" href="#/ileride">İleride bakılacaklar</a></span>
-             <div class="segment" role="tablist" aria-label="Görünüm">
-               <button role="tab" data-g="projeler" aria-selected="${g === 'projeler'}">Projeler</button>
-               <button role="tab" data-g="pano" aria-selected="${g === 'pano'}">Pano</button>
-             </div>
-           </div>`}
+    <header class="bar">
+      <div class="bar-ic">
+        <div class="bar-ust">
+          <a class="bar-ev" href="#/" aria-label="Ana sayfa">${ikon('ev')}</a>
+          <span class="bar-kimlik">${kimlik}</span>
+          <span class="pc-durum ${pc ? 'acik' : ''}">${pc ? 'PC açık' : 'PC kapalı'}</span>
+        </div>
+        <nav class="sekmeler" aria-label="Bölümler">${SEKMELER.map(([ad, etiket]) =>
+          `<a href="#/${ad}" ${ad === aktif ? 'aria-current="page"' : ''}>${etiket}</a>`).join('')}</nav>
+      </div>
     </header>
     <main class="icerik">${icerik}</main>`;
 }
@@ -96,18 +98,12 @@ function ciz() {
   if (son.hata) { app().innerHTML = `<main class="giris"><div class="giris-kutu"><p class="marka">Merkez</p><h1 class="giris-baslik">Veriye ulaşılamadı.</h1><p class="ipucu">${h(son.hata)}</p><button class="btn-ikincil" type="button" onclick="location.reload()">Yeniden dene</button></div></main>`; return; }
   const taslak = taslakAl();
   const acik = new Set($$('details[open][data-id]').map((x) => x.dataset.id));
-  const r = rota();
-  if (r.ad && ekranlar[r.ad]) {
-    app().innerHTML = kabukHTML(ekranlar[r.ad].html(son, r.id), true);
-    ekranlar[r.ad].bagla?.(son, r.id);
-    $$('details[data-id]').forEach((x) => { if (acik.has(x.dataset.id)) x.open = true; });
-    taslakKoy(taslak);
-  } else {
-    app().innerHTML = kabukHTML(gorunum() === 'projeler' ? projelerHTML(son) : panoHTML(son), false);
-    $$('.segment button').forEach((b) => {
-      b.onclick = () => { oturumGorunum = b.dataset.g; ciz(); };
-    });
-  }
+  let r = rota();
+  if (!ekranlar[r.ad]) r = { ad: '', id: null };
+  app().innerHTML = kabukHTML(ekranlar[r.ad].html(son, r.id), r);
+  ekranlar[r.ad].bagla?.(son, r.id);
+  $$('details[data-id]').forEach((x) => { if (acik.has(x.dataset.id)) x.open = true; });
+  taslakKoy(taslak);
 }
 
 // Odak/yazı kaybolmasın: kullanıcı bir alana yazarken gelen veri yeniden çizimi erteler.
@@ -143,6 +139,8 @@ function girisGoster(hata) {
 }
 
 function basla() {
+  klavyeTakibi();
+  zoomEngeli();
   window.addEventListener('hashchange', () => { ciz(); window.scrollTo(0, 0); });
   let cozme = null;
   onAuthStateChanged(auth, async (u) => {

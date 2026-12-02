@@ -1,7 +1,8 @@
 import { bugunBekleyen } from '../model.js';
 import { h } from '../ui.js';
 import { ikon } from '../ikon.js';
-import { projeListesi } from './projeler.js';
+import { projeListesi, gmKarti, selamSatiri } from './projeler.js';
+import { topluDugmeHTML, topluBagla } from './ortak.js';
 
 const BOLUM = [
   ['yapiliyor', 'Şu an yapılıyor', 'Genel Müdür ya da bir CEO bu işin üzerinde.'],
@@ -9,7 +10,7 @@ const BOLUM = [
   ['oneri', 'Öneriler', 'Genel Müdür\'ün sonra bakılsın dediği şeyler.'],
 ];
 
-export function panoHTML(d) {
+function html(d) {
   const liste = bugunBekleyen(d.notlar, d.ileride, d.projeler);
   const ad = Object.fromEntries(d.projeler.map((p) => [p.id, p.ad]));
   const bolumler = BOLUM.map(([tur, baslik, aciklama]) => {
@@ -30,12 +31,19 @@ export function panoHTML(d) {
   }).join('');
 
   return `
+    <section class="blok ana-ust">
+      ${selamSatiri()}
+      ${topluDugmeHTML(d)}
+    </section>
     <section class="blok" aria-labelledby="b-bugun">
       <h2 id="b-bugun" class="blok-baslik">Bugün ne bekliyor</h2>
       ${bolumler || '<p class="bos">Bekleyen bir şey yok. Bir projeye not yazarak başlayabilirsin.</p>'}
     </section>
     <section class="blok" aria-labelledby="b-proje">
       <h2 id="b-proje" class="blok-baslik">Projeler</h2>
+      ${gmKarti(d)}
       ${projeListesi(d)}
     </section>`;
 }
+
+export const panoEkrani = { html, bagla: topluBagla };

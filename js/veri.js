@@ -62,8 +62,21 @@ export function baslat(uid) {
 }
 
 // "PC'de başlat": köprü bu isteği görünce ilgili CEO'yu PC'de işle başlatır.
-export function baslatIstegi(notId, projeId) {
-  return addDoc(kol('istekler'), { tur: 'baslat', notId, projeId, durum: 'bekliyor', olusturma: serverTimestamp() });
+export async function baslatIstegi(notId, projeId) {
+  const r = await addDoc(kol('istekler'), { tur: 'baslat', notId, projeId, durum: 'bekliyor', olusturma: serverTimestamp() });
+  updateDoc(doc(db, 'merkez', UID, 'notlar', notId), { kuyruk: true }).catch(() => {});
+  return r;
+}
+
+// "Tüm notları işleme al": açık notu olan her proje için tek toplu istek (köprü sırayla, GM önce başlatır).
+export async function tumunuIsle(notlar) {
+  const projeler = [...new Set(notlar.filter((n) => n.durum === 'acik' && !n.kuyruk).map((n) => n.projeId))];
+  await Promise.all(projeler.map((projeId) => addDoc(kol('istekler'), {
+    tur: 'toplu', projeId, durum: 'bekliyor', olusturma: serverTimestamp(),
+  })));
+  await Promise.all(notlar.filter((n) => n.durum === 'acik' && !n.kuyruk)
+    .map((n) => updateDoc(doc(db, 'merkez', UID, 'notlar', n.id), { kuyruk: true }).catch(() => {})));
+  return projeler.length;
 }
 
 // "Durum sor": CEO'ya rapor işi açar ve PC'de başlatır; CEO raporu projenin kartına yazar.

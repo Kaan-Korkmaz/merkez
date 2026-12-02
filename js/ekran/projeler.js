@@ -1,6 +1,7 @@
 import { projeOzeti, notOzet } from '../model.js';
-import { h } from '../ui.js';
+import { h, tarihBasligi } from '../ui.js';
 import { ikon } from '../ikon.js';
+import { topluDugmeHTML, topluBagla } from './ortak.js';
 
 function durumMetni(p) {
   const parca = [];
@@ -9,8 +10,9 @@ function durumMetni(p) {
   return parca.join('');
 }
 
-export function projeListesi(d) {
-  return `<ul class="kadro">${projeOzeti(d.projeler, d.notlar).map((p) => `
+// Genel Müdür ayrı tutulur (ana masa kartı); liste diğer projeler, Mailer en altta.
+export function projeListesi(d, gmDahil = false) {
+  return `<ul class="kadro">${projeOzeti(d.projeler, d.notlar).filter((p) => gmDahil || p.id !== 'gm').map((p) => `
     <li>
       <a class="kadro-satir" href="#/proje/${h(p.id)}">
         <span class="kadro-ikon">${ikon(p.id)}</span>
@@ -20,6 +22,34 @@ export function projeListesi(d) {
     </li>`).join('')}</ul>`;
 }
 
-export function projelerHTML(d) {
-  return `<section class="blok"><h2 class="blok-baslik">Tüm projeler</h2>${projeListesi(d)}</section>`;
+export function gmKarti(d) {
+  const gm = projeOzeti(d.projeler, d.notlar).find((p) => p.id === 'gm');
+  if (!gm) return '';
+  return `
+    <a class="gm-kart" href="#/proje/gm">
+      <span class="gm-ikon">${ikon('gm')}</span>
+      <span class="gm-yazi">
+        <small>Ana masa</small>
+        <strong>Genel Müdür</strong>
+        <span class="gm-durum">${durumMetni(gm) || '<span class="kadro-durum">Bekleyen iş yok</span>'}</span>
+      </span>
+      <span class="ok" aria-hidden="true">›</span>
+    </a>`;
 }
+
+export function selamSatiri() {
+  const { gun, tarih, selam } = tarihBasligi();
+  return `<p class="selam-satiri">${h(selam)} · ${h(gun)}, ${h(tarih)}</p>`;
+}
+
+function html(d) {
+  return `
+    <section class="blok ana-ust">
+      ${selamSatiri()}
+      ${gmKarti(d)}
+      ${topluDugmeHTML(d)}
+    </section>
+    <section class="blok"><h2 class="blok-baslik">Projeler</h2>${projeListesi(d)}</section>`;
+}
+
+export const projelerEkrani = { html, bagla: topluBagla };

@@ -1,5 +1,6 @@
 import { notOzet, pcAcikMi } from '../model.js';
-import { notEkle, notDurum, notSil, baslatIstegi, raporIste, RAPOR_ISTEGI } from '../veri.js';
+import { notEkle, notDurum, notSil, baslatIstegi, RAPOR_ISTEGI } from '../veri.js';
+import { pcKapaliUyar } from './ortak.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
 
@@ -9,21 +10,28 @@ const GRUP = [
   ['acik', 'Sırada'],
 ];
 
+// Açık notun yanında küçük "başlat" düğmesi: PC açıksa tıklanır, kapalıysa silik ve uyarı verir.
+function baslatDugmesi(n, pcAcik) {
+  if (n.durum !== 'acik') return '';
+  if (n.kuyruk) return '<span class="not-kuyruk">PC sırasında</span>';
+  return `<button type="button" class="not-oynat ${pcAcik ? '' : 'pasif'}" data-is="baslat" aria-disabled="${!pcAcik}"
+    aria-label="PC'de hemen başla" title="${pcAcik ? "PC'de hemen başla" : 'PC kapalı'}">${ikon('oynat')}</button>`;
+}
+
 function notHTML(n, pcAcik) {
-  const baslatEtiket = pcAcik ? "PC'de hemen başla" : 'PC açılınca başla';
   return `
     <details class="not" data-id="${h(n.id)}">
       <summary>
         <span class="durum-nokta durum-${h(n.durum)}"></span>
         <span class="not-ozet">${h(notOzet(n.metin))}</span>
         <span class="not-zaman">${h(zamanMetni(n.olusturma))}</span>
+        ${baslatDugmesi(n, pcAcik)}
       </summary>
       ${n.durum === 'yapiliyor' && n.calisan ? `<p class="not-calisan">${h(n.calisan)} bu işi yapıyor · PC'de terminal açık</p>` : ''}
       <div class="not-detay">
         <p class="not-metin">${h(n.metin)}</p>
         ${n.sonuc ? `<p class="not-sonuc"><strong>${h(n.calisan || 'Genel Müdür')}</strong>${h(n.sonuc)}</p>` : ''}
         <div class="not-dugmeler">
-          ${n.durum === 'acik' ? `<button type="button" class="btn-ana" data-is="baslat">${baslatEtiket}</button>` : ''}
           <button type="button" class="btn-ikincil" data-is="bitti">Tamamlandı</button>
           <button type="button" class="btn-sil" data-is="sil">Sil</button>
         </div>
@@ -54,9 +62,7 @@ function html(d, id) {
         ${p.raporZaman ? `<span class="not-zaman">${h(zamanMetni(p.raporZaman))}</span>` : ''}
       </div>
       ${p.rapor ? `<p class="rapor-metin">${h(p.rapor)}</p>` : `<p class="bos">${h(p.ceo)} henüz durum raporu yazmadı.</p>`}
-      ${raporBekliyor
-        ? `<p class="not-calisan">${h(p.ceo)} raporu hazırlıyor…</p>`
-        : `<button type="button" class="btn-ikincil" data-is="rapor-iste">${p.rapor ? 'Raporu güncelle' : 'Durum sor'}</button>`}
+      ${raporBekliyor ? `<p class="not-calisan">${h(p.ceo)} raporu hazırlıyor…</p>` : ''}
     </section>`;
 
   return `
@@ -79,8 +85,7 @@ function html(d, id) {
       <h2 class="blok-baslik">Notlar</h2>
       ${gruplar || '<p class="bos">Bekleyen not yok. Aşağıya yaz; "notları yap" dediğinde Genel Müdür ele alır.</p>'}
     </section>
-    ${klasorler ? `<section class="blok"><h2 class="blok-baslik">Klasörler</h2><ul class="klasorler">${klasorler}</ul></section>` : ''}
-    <p class="tel-notu">Klasörler ve CEO terminali PC'de tek tıkla açılır.</p>
+    ${klasorler ? `<section class="blok pc-yalniz"><h2 class="blok-baslik">Klasörler</h2><ul class="klasorler">${klasorler}</ul></section>` : ''}
     <form class="yazi-cubugu" id="not-form">
       <textarea name="metin" rows="1" placeholder="${h(p.ad)} için not yaz…" aria-label="Yeni not" required></textarea>
       <button class="btn-ana" type="submit">Ekle</button>
@@ -88,14 +93,6 @@ function html(d, id) {
 }
 
 function bagla(d, id) {
-  const ri = $('[data-is=rapor-iste]');
-  if (ri) ri.onclick = async () => {
-    ri.disabled = true;
-    try {
-      await raporIste(id);
-      toast(pcAcikMi(d.pc) ? "CEO'ya soruldu, rapor birazdan burada" : 'PC açılınca CEO raporu yazacak');
-    } catch { ri.disabled = false; toast('Gönderilemedi, tekrar dene'); }
-  };
   const form = $('#not-form');
   if (!form) return;
   const ta = $('textarea', form);
@@ -111,11 +108,13 @@ function bagla(d, id) {
     const metin = ta.value.trim();
     if (!metin) return;
     ta.value = ''; boyut(); ta.blur();
+    const btn = $('button[type=submit]', form);
+    btn.classList.add('eklendi'); btn.textContent = 'Eklendi ✓';
+    navigator.vibrate?.(15);
+    setTimeout(() => { btn.classList.remove('eklendi'); btn.textContent = 'Ekle'; }, 1400);
     try {
-      const ref = await notEkle(id, metin);
-      const acik = pcAcikMi(d.pc);
-      toast(acik ? 'Not eklendi · PC açık' : 'Not eklendi · PC kapalı', () => istekGonder(ref.id, id, acik),
-        acik ? 'Hemen başla' : 'PC açılınca başla');
+      await notEkle(id, metin);
+      toast('Not eklendi');
     } catch { const g = $('#not-form textarea'); if (g) g.value = metin; toast('Not eklenemedi, tekrar dene'); }
   };
 
@@ -123,7 +122,12 @@ function bagla(d, id) {
     const n = d.notlar.find((x) => x.id === el.dataset.id);
     if (!n) return;
     const bas = $('[data-is=baslat]', el);
-    if (bas) bas.onclick = () => { bas.disabled = true; istekGonder(n.id, n.projeId, pcAcikMi(d.pc)); };
+    if (bas) bas.onclick = (e) => {
+      e.preventDefault(); e.stopPropagation(); // details açılıp kapanmasın
+      if (!pcAcikMi(d.pc)) { pcKapaliUyar(); return; }
+      bas.disabled = true;
+      istekGonder(n.id, n.projeId);
+    };
     $('[data-is=bitti]', el).onclick = async () => {
       try {
         await notDurum(n.id, 'bitti');
@@ -139,10 +143,10 @@ function bagla(d, id) {
   });
 }
 
-async function istekGonder(notId, projeId, pcAcik) {
+async function istekGonder(notId, projeId) {
   try {
     await baslatIstegi(notId, projeId);
-    toast(pcAcik ? "PC'ye gönderildi, CEO başlıyor…" : 'PC açılınca sana sorulacak');
+    toast("PC'ye gönderildi; sırası gelince CEO başlar");
   } catch { toast('Gönderilemedi, tekrar dene'); }
 }
 

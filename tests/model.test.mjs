@@ -98,3 +98,9 @@ test('sonrakiDurum döngüsü', () => {
   assert.equal(sonrakiDurum('yapiliyor'), 'bitti');
   assert.equal(sonrakiDurum('bitti'), 'acik');
 });
+
+test('projeOzeti: Genel Müdür en üstte, Mailer en altta', () => {
+  const l = projeOzeti(varsayilanProjeler(), []).map((p) => p.id);
+  assert.equal(l[0], 'gm');
+  assert.equal(l.at(-1), 'mailer');
+});

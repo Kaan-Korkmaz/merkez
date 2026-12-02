@@ -21,14 +21,18 @@ export function varsayilanProjeler() {
   }));
 }
 
+// Genel Müdür her zaman en üstte, Mailer en altta (kullanıcı isteği).
+const ONCELIK = { gm: -100, mailer: 100 };
 export function projeOzeti(projeler, notlar) {
+  const sira = (p) => ONCELIK[p.id] ?? p.sira ?? 99;
   return [...projeler]
-    .sort((a, b) => (a.sira ?? 99) - (b.sira ?? 99) || a.ad.localeCompare(b.ad, 'tr'))
+    .sort((a, b) => sira(a) - sira(b) || a.ad.localeCompare(b.ad, 'tr'))
     .map((p) => {
       const pn = notlar.filter((n) => n.projeId === p.id);
       return {
         ...p,
         acik: pn.filter((n) => n.durum === 'acik').length,
+        kuyrukta: pn.filter((n) => n.durum === 'acik' && n.kuyruk).length,
         yapiliyor: pn.filter((n) => n.durum === 'yapiliyor').length,
       };
     });
@@ -53,6 +57,11 @@ export function bugunBekleyen(notlar, ileride, projeler) {
 // PC köprüsü dakikada bir sinyal yazar; 3 dakikadır gelmediyse PC kapalı/uykuda sayılır.
 export function pcAcikMi(pc, simdiMs = Date.now()) {
   return !!pc && typeof pc.sonGorulmeMs === 'number' && simdiMs - pc.sonGorulmeMs < 3 * 60 * 1000;
+}
+
+// "Tüm notları işleme al" için: henüz sıraya alınmamış açık notlar.
+export function islenecekSayisi(notlar) {
+  return notlar.filter((n) => n.durum === 'acik' && !n.kuyruk).length;
 }
 
 export function notOzet(metin, max = 140) {
