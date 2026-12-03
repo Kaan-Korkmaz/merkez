@@ -66,9 +66,12 @@ export function gmKapatIstegi() {
   return addDoc(kol('istekler'), { tur: 'kapat', projeId: 'gm', durum: 'bekliyor', olusturma: serverTimestamp() });
 }
 
+// İsteği veren cihaz: telefondan gelen işin terminali Remote Control ile açılır, PC'den gelenin açılmaz.
+const cihaz = () => (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ? 'telefon' : 'pc');
+
 // "PC'de başlat": köprü bu isteği görünce ilgili CEO'yu PC'de işle başlatır.
 export async function baslatIstegi(notId, projeId) {
-  const r = await addDoc(kol('istekler'), { tur: 'baslat', notId, projeId, durum: 'bekliyor', olusturma: serverTimestamp() });
+  const r = await addDoc(kol('istekler'), { tur: 'baslat', notId, projeId, cihaz: cihaz(), durum: 'bekliyor', olusturma: serverTimestamp() });
   updateDoc(doc(db, 'merkez', UID, 'notlar', notId), { kuyruk: true }).catch(() => {});
   return r;
 }
@@ -77,7 +80,7 @@ export async function baslatIstegi(notId, projeId) {
 export async function tumunuIsle(notlar) {
   const projeler = [...new Set(notlar.filter((n) => n.durum === 'acik' && !n.kuyruk).map((n) => n.projeId))];
   await Promise.all(projeler.map((projeId) => addDoc(kol('istekler'), {
-    tur: 'toplu', projeId, durum: 'bekliyor', olusturma: serverTimestamp(),
+    tur: 'toplu', projeId, cihaz: cihaz(), durum: 'bekliyor', olusturma: serverTimestamp(),
   })));
   await Promise.all(notlar.filter((n) => n.durum === 'acik' && !n.kuyruk)
     .map((n) => updateDoc(doc(db, 'merkez', UID, 'notlar', n.id), { kuyruk: true }).catch(() => {})));
