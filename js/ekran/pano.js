@@ -2,7 +2,7 @@ import { bugunBekleyen, bekleyenSorular } from '../model.js';
 import { h, tarihBasligi } from '../ui.js';
 import { ikon } from '../ikon.js';
 import { projeListesi } from './projeler.js';
-import { topluDugmeHTML, terminalKapatHTML, anaBagla } from './ortak.js';
+import { topluDugmeHTML, terminallerBlokHTML, anaBagla } from './ortak.js';
 import { sorularHTML, sorularBagla } from './sorular.js';
 
 const BOLUM = [
@@ -34,6 +34,7 @@ function html(d) {
   const { gun, tarih, selam } = tarihBasligi();
   return `
     <div class="pano-tarih"><span class="selam">${h(selam)}, ${h(gun)}</span><span class="gun">${h(tarih)}</span></div>
+    ${terminallerBlokHTML(d)}
     ${bekleyenSorular(d.projeler).length ? `<section class="blok">${sorularHTML(d)}</section>` : ''}
     <section class="blok" aria-labelledby="b-bugun">
       <h2 id="b-bugun" class="blok-baslik">Bugün ne bekliyor</h2>
@@ -42,7 +43,6 @@ function html(d) {
     <section class="blok" aria-labelledby="b-proje">
       <h2 id="b-proje" class="blok-baslik">Projeler</h2>
       ${projeListesi(d, true)}
-      ${terminalKapatHTML(d)}
       ${topluDugmeHTML(d)}
     </section>`;
 }
