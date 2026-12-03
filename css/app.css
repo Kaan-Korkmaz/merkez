@@ -307,3 +307,19 @@ textarea::placeholder, input::placeholder { color: var(--soluk); }
 .son-islem { margin: -4px 0 12px; padding: 8px 2px 0; color: var(--ikinci); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .son-islem span { display: block; color: var(--soluk); font-size: 12px; font-weight: 600; letter-spacing: .02em; margin-bottom: 2px; }
 .yazi-cubugu .btn-ana, .ek-form .btn-ikincil { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+
+/* Onay penceresi */
+.onay { border: 1px solid var(--cizgi-guclu); border-radius: 18px; background: var(--yuzey); color: var(--metin);
+  padding: 22px 20px 16px; width: min(92vw, 380px); box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+.onay::backdrop { background: rgba(5, 7, 12, .6); }
+.onay h2 { margin: 0 0 8px; font: 600 19px/1.3 var(--disp); }
+.onay p { margin: 0 0 18px; color: var(--ikinci); font-size: 15px; }
+.onay-dugmeler { display: flex; gap: 10px; justify-content: flex-end; }
+.onay-dugmeler button { min-height: 44px; padding: 0 18px; border-radius: 12px; font: 600 15px var(--govde); cursor: pointer; border: 1px solid var(--cizgi-guclu); }
+.onay-hayir { background: transparent; color: var(--metin); }
+.onay-evet { background: var(--vurgu); color: var(--vurgu-metin); border-color: transparent !important; }
+.onay-evet.tehlikeli { background: var(--hata); color: #1d0f0d; }
+/* Terminal durumu */
+.t-durum { display: inline-flex; align-items: center; gap: 6px; }
+.t-durum::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--soluk); }
+.t-durum.calisiyor::before { background: #7fd29b; box-shadow: 0 0 0 3px rgba(127, 210, 155, .18); }

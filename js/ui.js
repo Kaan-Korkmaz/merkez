@@ -32,3 +32,23 @@ export function zamanMetni(ts) {
   if (fark < 1440) return `${Math.floor(fark / 60)} sa önce`;
   return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
 }
+
+// Onay penceresi: Promise<boolean>. Sayfa yeniden çizilse de kapanmasın diye body'ye eklenir.
+export function onay({ baslik, metin, evet = 'Evet', hayir = 'Vazgeç', tehlikeli = false }) {
+  return new Promise((coz) => {
+    const d = document.createElement('dialog');
+    d.className = 'onay';
+    d.innerHTML = `<form method="dialog">
+      <h2>${h(baslik)}</h2>
+      ${metin ? `<p>${h(metin)}</p>` : ''}
+      <div class="onay-dugmeler">
+        <button value="hayir" class="onay-hayir">${h(hayir)}</button>
+        <button value="evet" class="onay-evet${tehlikeli ? ' tehlikeli' : ''}">${h(evet)}</button>
+      </div>
+    </form>`;
+    document.body.appendChild(d);
+    d.addEventListener('close', () => { coz(d.returnValue === 'evet'); d.remove(); });
+    d.addEventListener('click', (e) => { if (e.target === d) d.close('hayir'); });
+    d.showModal();
+  });
+}

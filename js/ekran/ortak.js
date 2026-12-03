@@ -1,7 +1,7 @@
 // Sayfalar arası ortak parçalar: klavye takibi, zoom engeli, "Tüm notları işleme al" düğmesi.
 import { pcAcikMi, islenecekSayisi, raporMaddeleri, sonIslem } from '../model.js';
 import { tumunuIsle, terminalKapatIstegi } from '../veri.js';
-import { $, h, toast, zamanMetni } from '../ui.js';
+import { $, h, toast, zamanMetni, onay } from '../ui.js';
 import { ikon } from '../ikon.js';
 
 // Telefonda klavye açılınca yazı çubuğu klavyenin hemen üstünde, üst bar ekranın tepesinde kalsın.
@@ -59,7 +59,8 @@ export function topluBagla(d) {
   };
 }
 
-// PC'de açık görev terminallerinin HEPSİ burada "Terminali kapat" tuşu olur (çalışanlar da; onlarda iki dokunuşla onay).
+// PC'de açık görev terminallerinin HEPSİ burada listelenir; altında çalışıyor mu / işi bitti mi yazar.
+// Dokununca hemen kapanmaz: önce onay penceresi (çalışıyorsa "işleme devam ediyor, emin misin?", bittiyse "işi bitti, kapatılsın mı?").
 // Telefondan verilen CEO işi bitince 25 dk açık kalır (ek isteyebilesin diye), sonra köprü kendisi kapatır.
 // projeId verilirse yalnız o projenin terminalleri.
 export function kapatilabilirTerminaller(d, projeId = null) {
@@ -68,16 +69,20 @@ export function kapatilabilirTerminaller(d, projeId = null) {
     .filter((t) => !projeId || t.projeId === projeId);
 }
 
+const terminalAdi = (d, t) => {
+  const p = (d.projeler ?? []).find((x) => x.id === t.projeId);
+  return t.gm ? 'Genel Müdür' : p ? (p.ceo === p.ad ? p.ad : `${p.ceo} · ${p.ad}`) : 'Görev terminali';
+};
+
 export function terminalKapatHTML(d, projeId = null) {
   return kapatilabilirTerminaller(d, projeId).map((t) => {
-    const p = (d.projeler ?? []).find((x) => x.id === t.projeId);
-    const kim = t.gm ? 'Genel Müdür' : p ? (p.ceo === p.ad ? p.ad : `${p.ceo} · ${p.ad}`) : 'Görev terminali';
     const kalan = t.otoKapanisMs ? Math.max(1, Math.round((t.otoKapanisMs - Date.now()) / 60000)) : null;
-    const alt = !t.bitti ? 'çalışıyor · kapatırsan iş yarıda kalır'
-      : kalan ? `iş bitti · ${kalan} dk sonra kendiliğinden kapanır` : 'iş bitti · sen kapatana kadar açık';
+    const durum = !t.bitti
+      ? '<span class="t-durum calisiyor">Çalışıyor · iş devam ediyor</span>'
+      : `<span class="t-durum">İşi bitti · ${kalan ? `${kalan} dk sonra kendiliğinden kapanır` : 'sen kapatana kadar açık'}</span>`;
     return `
-    <button type="button" class="toplu-dugme gm-kapat" data-is="terminal-kapat" data-gorev="${h(t.gorevId)}" data-proje="${h(t.projeId ?? '')}" data-calisiyor="${t.bitti ? '' : '1'}">
-      ${ikon('terminal')}<span><strong>Terminali kapat — ${h(kim)}</strong><small>${h(alt)}</small></span>
+    <button type="button" class="toplu-dugme gm-kapat" data-is="terminal-kapat" data-gorev="${h(t.gorevId)}" data-proje="${h(t.projeId ?? '')}" data-ad="${h(terminalAdi(d, t))}" data-calisiyor="${t.bitti ? '' : '1'}">
+      ${ikon('terminal')}<span><strong>Terminali kapat — ${h(terminalAdi(d, t))}</strong><small>${durum}</small></span>
     </button>`;
   }).join('');
 }
@@ -86,17 +91,16 @@ export function terminalKapatBagla(d) {
   document.querySelectorAll('[data-is=terminal-kapat]').forEach((b) => {
     b.onclick = async () => {
       if (!pcAcikMi(d.pc)) { pcKapaliUyar(); return; }
-      // Çalışan işi yanlışlıkla kesmemek için: ilk dokunuş sorar, 4 sn içinde ikinci dokunuş kapatır.
-      if (b.dataset.calisiyor && !b.dataset.onay) {
-        b.dataset.onay = '1';
-        b.querySelector('small').textContent = 'İş daha bitmedi. Kapatmak için tekrar dokun';
-        setTimeout(() => { delete b.dataset.onay; }, 4000);
-        return;
-      }
+      const ad = b.dataset.ad;
+      const { gorev, proje, calisiyor } = b.dataset;
+      const tamam = await onay(calisiyor
+        ? { baslik: `${ad} hâlâ çalışıyor`, metin: 'Bu terminal işleme devam ediyor. Kapatırsan iş yarıda kalır. Kapatmak istediğine emin misin?', evet: 'Yine de kapat', tehlikeli: true }
+        : { baslik: `${ad}: işi bitti`, metin: 'Bu terminalin işi bitti. Kapatılsın mı?', evet: 'Kapat' });
+      if (!tamam) return;
       b.disabled = true;
       try {
-        await terminalKapatIstegi(b.dataset.proje || null, b.dataset.gorev);
-        toast('Terminal kapatılıyor');
+        await terminalKapatIstegi(proje || null, gorev);
+        toast(`${ad} terminali kapatılıyor`);
       } catch { b.disabled = false; toast('Gönderilemedi, tekrar dene'); }
     };
   });
