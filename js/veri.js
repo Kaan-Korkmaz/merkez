@@ -55,15 +55,15 @@ export function baslat(uid) {
     onSnapshot(doc(db, 'merkez', uid, 'ayar', 'genel'), (d) => { durum.ayar = d.data() ?? {}; yay(); }),
     onSnapshot(doc(db, 'merkez', uid, 'ayar', 'pc'), (d) => {
       const v = d.data({ serverTimestamps: 'estimate' });
-      durum.pc = v ? { sonGorulmeMs: zaman(v.sonGorulme) || null, ad: v.ad, gmTerminal: v.gmTerminal ?? 0 } : null;
+      durum.pc = v ? { sonGorulmeMs: zaman(v.sonGorulme) || null, ad: v.ad, gmTerminal: v.gmTerminal ?? 0, terminaller: v.terminaller ?? [] } : null;
       yay();
     }, () => {}),
   ];
 }
 
-// "Terminali kapat": köprü PC'deki Genel Müdür görev penceresini kapatır (diğer CEO'lara dokunmaz).
-export function gmKapatIstegi() {
-  return addDoc(kol('istekler'), { tur: 'kapat', projeId: 'gm', durum: 'bekliyor', olusturma: serverTimestamp() });
+// "Terminali kapat": köprü PC'deki o görev penceresini kapatır (diğer terminallere dokunmaz).
+export function terminalKapatIstegi(projeId, gorevId) {
+  return addDoc(kol('istekler'), { tur: 'kapat', projeId: projeId || null, gorevId, durum: 'bekliyor', olusturma: serverTimestamp() });
 }
 
 // İsteği veren cihaz: telefondan gelen işin terminali Remote Control ile açılır, PC'den gelenin açılmaz.

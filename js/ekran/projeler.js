@@ -1,7 +1,7 @@
 import { projeOzeti, notOzet } from '../model.js';
 import { h, tarihBasligi } from '../ui.js';
 import { ikon } from '../ikon.js';
-import { topluDugmeHTML, gmKapatDugmeHTML, anaBagla } from './ortak.js';
+import { topluDugmeHTML, terminalKapatHTML, anaBagla } from './ortak.js';
 import { sorularHTML, sorularBagla } from './sorular.js';
 
 function durumMetni(p) {
@@ -49,7 +49,7 @@ function html(d) {
       ${selamSatiri()}
       ${sorularHTML(d)}
       ${gmKarti(d)}
-      ${gmKapatDugmeHTML(d)}
+      ${terminalKapatHTML(d)}
       ${topluDugmeHTML(d)}
     </section>
     <section class="blok"><h2 class="blok-baslik">Projeler</h2>${projeListesi(d)}</section>`;

@@ -2,7 +2,7 @@ import { bugunBekleyen, bekleyenSorular } from '../model.js';
 import { h, tarihBasligi } from '../ui.js';
 import { ikon } from '../ikon.js';
 import { projeListesi } from './projeler.js';
-import { topluDugmeHTML, gmKapatDugmeHTML, anaBagla } from './ortak.js';
+import { topluDugmeHTML, terminalKapatHTML, anaBagla } from './ortak.js';
 import { sorularHTML, sorularBagla } from './sorular.js';
 
 const BOLUM = [
@@ -42,7 +42,7 @@ function html(d) {
     <section class="blok" aria-labelledby="b-proje">
       <h2 id="b-proje" class="blok-baslik">Projeler</h2>
       ${projeListesi(d, true)}
-      ${gmKapatDugmeHTML(d)}
+      ${terminalKapatHTML(d)}
       ${topluDugmeHTML(d)}
     </section>`;
 }

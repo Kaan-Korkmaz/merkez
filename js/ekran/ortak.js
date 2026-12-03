@@ -1,6 +1,6 @@
 // Sayfalar arası ortak parçalar: klavye takibi, zoom engeli, "Tüm notları işleme al" düğmesi.
 import { pcAcikMi, islenecekSayisi, raporMaddeleri } from '../model.js';
-import { tumunuIsle, gmKapatIstegi } from '../veri.js';
+import { tumunuIsle, terminalKapatIstegi } from '../veri.js';
 import { $, h, toast } from '../ui.js';
 import { ikon } from '../ikon.js';
 
@@ -55,30 +55,43 @@ export function topluBagla(d) {
   };
 }
 
-// Genel Müdür görev penceresi iş bitince açık kalır; bu tuş PC'de onu kapatır.
-export function gmKapatDugmeHTML(d) {
-  const n = d.pc?.gmTerminal ?? 0;
-  if (!n || !pcAcikMi(d.pc)) return '';
-  return `
-    <button type="button" class="toplu-dugme gm-kapat" data-is="gm-kapat">
-      ${ikon('terminal')}<span><strong>Terminali kapat</strong><small>PC'deki Genel Müdür penceresi${n > 1 ? `leri (${n})` : ''} · diğerleri devam eder</small></span>
+// PC'de açık görev terminalleri: işi biten CEO terminalleri ve Genel Müdür pencereleri burada "Terminali kapat" tuşu olur.
+// Telefondan verilen CEO işi bitince 25 dk açık kalır (ek isteyebilesin diye), sonra köprü kendisi kapatır.
+// projeId verilirse yalnız o projenin terminalleri.
+export function kapatilabilirTerminaller(d, projeId = null) {
+  if (!pcAcikMi(d.pc)) return [];
+  return (d.pc?.terminaller ?? [])
+    .filter((t) => (t.gm || t.bitti) && (!projeId || t.projeId === projeId));
+}
+
+export function terminalKapatHTML(d, projeId = null) {
+  return kapatilabilirTerminaller(d, projeId).map((t) => {
+    const p = (d.projeler ?? []).find((x) => x.id === t.projeId);
+    const kim = t.gm ? 'Genel Müdür' : p ? (p.ceo === p.ad ? p.ad : `${p.ceo} · ${p.ad}`) : 'Görev terminali';
+    const kalan = t.otoKapanisMs ? Math.max(1, Math.round((t.otoKapanisMs - Date.now()) / 60000)) : null;
+    const alt = t.gm ? (t.bitti ? 'iş bitti · sen kapatana kadar açık' : 'çalışıyor · sen kapatana kadar açık')
+      : kalan ? `iş bitti · ${kalan} dk sonra kendiliğinden kapanır` : 'iş bitti · sen kapatana kadar açık';
+    return `
+    <button type="button" class="toplu-dugme gm-kapat" data-is="terminal-kapat" data-gorev="${h(t.gorevId)}" data-proje="${h(t.projeId ?? '')}">
+      ${ikon('terminal')}<span><strong>Terminali kapat — ${h(kim)}</strong><small>${h(alt)}</small></span>
     </button>`;
+  }).join('');
 }
 
-export function gmKapatBagla(d) {
-  const b = $('[data-is=gm-kapat]');
-  if (!b) return;
-  b.onclick = async () => {
-    if (!pcAcikMi(d.pc)) { pcKapaliUyar(); return; }
-    b.disabled = true;
-    try {
-      await gmKapatIstegi();
-      toast('Genel Müdür terminali kapatılıyor');
-    } catch { b.disabled = false; toast('Gönderilemedi, tekrar dene'); }
-  };
+export function terminalKapatBagla(d) {
+  document.querySelectorAll('[data-is=terminal-kapat]').forEach((b) => {
+    b.onclick = async () => {
+      if (!pcAcikMi(d.pc)) { pcKapaliUyar(); return; }
+      b.disabled = true;
+      try {
+        await terminalKapatIstegi(b.dataset.proje || null, b.dataset.gorev);
+        toast('Terminal kapatılıyor');
+      } catch { b.disabled = false; toast('Gönderilemedi, tekrar dene'); }
+    };
+  });
 }
 
-export function anaBagla(d) { topluBagla(d); gmKapatBagla(d); }
+export function anaBagla(d) { topluBagla(d); terminalKapatBagla(d); }
 
 export { h };
 
