@@ -1,5 +1,5 @@
 import { notOzet, pcAcikMi } from '../model.js';
-import { notEkle, notDurum, notSil, baslatIstegi, RAPOR_ISTEGI } from '../veri.js';
+import { notEkle, notDurum, notSil, baslatIstegi, notEkYaz, RAPOR_ISTEGI } from '../veri.js';
 import { pcKapaliUyar, gmKapatDugmeHTML, gmKapatBagla, raporHTML } from './ortak.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
@@ -30,7 +30,12 @@ function notHTML(n, pcAcik) {
       ${n.durum === 'yapiliyor' && n.calisan ? `<p class="not-calisan">${h(n.calisan)} bu işi yapıyor · PC'de terminal açık</p>` : ''}
       <div class="not-detay">
         <p class="not-metin">${h(n.metin)}</p>
+        ${(n.ekler ?? []).length ? `<ul class="not-ekler">${n.ekler.map((e) => `<li><strong>Ek · ${h(zamanMetni({ toDate: () => new Date(e.zamanMs) }))}</strong>${h(e.metin)}</li>`).join('')}</ul>` : ''}
         ${n.sonuc ? `<p class="not-sonuc"><strong>${h(n.calisan || 'Genel Müdür')}</strong>${h(n.sonuc)}</p>` : ''}
+        <form class="ek-form">
+          <textarea name="ek" rows="1" placeholder="${n.durum === 'yapiliyor' ? 'Ek yaz: ne durumda, neden durdu…' : 'Bu nota ek yaz…'}" aria-label="Nota ek" required></textarea>
+          <button class="btn-ikincil" type="submit">Ekle</button>
+        </form>
         <div class="not-dugmeler">
           <button type="button" class="btn-ikincil" data-is="bitti">Tamamlandı</button>
           <button type="button" class="btn-sil" data-is="sil">Sil</button>
@@ -129,6 +134,22 @@ function bagla(d, id) {
       if (!pcAcikMi(d.pc)) { pcKapaliUyar(); return; }
       bas.disabled = true;
       istekGonder(n.id, n.projeId);
+    };
+    const ekForm = $('.ek-form', el);
+    const ekTa = $('textarea', ekForm);
+    ekTa.addEventListener('input', () => { ekTa.style.height = 'auto'; ekTa.style.height = Math.min(ekTa.scrollHeight, 160) + 'px'; });
+    ekForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const metin = ekTa.value.trim();
+      if (!metin) return;
+      ekTa.value = ''; ekTa.blur();
+      try {
+        const s = await notEkYaz(n, metin, pcAcikMi(d.pc));
+        navigator.vibrate?.(15);
+        toast({ eklendi: 'Ek kaydedildi; iş başlayınca CEO görür',
+          gonderildi: `Ek ${n.calisan || 'CEO'}'ya gitti; sırası gelince cevaplar`,
+          bekliyor: "Ek kaydedildi; PC açılınca ▷ ile başlat" }[s]);
+      } catch { ekTa.value = metin; toast('Ek kaydedilemedi, tekrar dene'); }
     };
     $('[data-is=bitti]', el).onclick = async () => {
       try {

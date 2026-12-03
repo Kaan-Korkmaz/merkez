@@ -97,6 +97,14 @@ export function bekleyenSorular(projeler) {
   return sonuc;
 }
 
+// Yapılıyor olan bir işe Kaan'ın eki (soru, ek istek, "neden durdu" vb.): CEO'ya ayrı takip notu.
+export function ekNotu(asil, ek) {
+  return `Kaan'ın eki — şu an yapılıyor görünen işe (not ${asil.id}): "${notOzet(asil.metin, 100)}"\nEk: ${ek}\n\n`
+    + `Önce asıl işin gerçek durumuna bak (gorevler/${asil.id}.md, gunluk.md, açık terminal/süreç, çıktı klasörü). `
+    + `Ek bir soruysa (ne durumda, neden durdu…) kısa ve net cevapla; ek bir istekse asıl işe uygula. `
+    + `Asıl iş yarıda kaldıysa devam ettir ya da neden takıldığını yaz (asıl notu \`merkez.mjs durum ${asil.id} acik "<neden>"\` ile güncelle).`;
+}
+
 // Cevap, CEO'ya iş notu olarak gider.
 export function cevapNotu(soru, cevap) {
   return `Kaan'ın cevabı (Merkez sorusu)\nSoru: ${soru}\nCevap: ${cevap}\n\nBuna göre işi yap; sonra raporu güncelle (bu ❓ satırını kaldır).`;

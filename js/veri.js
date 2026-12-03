@@ -8,7 +8,7 @@ import {
   collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp, arrayUnion,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
-import { varsayilanProjeler, cevapNotu } from './model.js';
+import { varsayilanProjeler, cevapNotu, ekNotu } from './model.js';
 
 export const fb = initializeApp(firebaseConfig);
 export const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
@@ -137,6 +137,20 @@ export function ileriDurum(id, yeni) {
 
 export function ileriSil(id) {
   return deleteDoc(doc(db, 'merkez', UID, 'ileride', id));
+}
+
+// Nota ek: ek notun altında görünür. Not yapılıyorsa CEO'ya ayrı takip notu açılır (PC açıksa sıraya girer);
+// açık nottaysa ek, iş başlayınca görev metnine eklenir.
+export async function notEkYaz(not, metin, pcAcik) {
+  const ek = { metin: metin.trim(), zamanMs: Date.now() };
+  await updateDoc(doc(db, 'merkez', UID, 'notlar', not.id), { ekler: arrayUnion(ek), guncelleme: serverTimestamp() });
+  if (not.durum !== 'yapiliyor') return 'eklendi';
+  const ref = await addDoc(kol('notlar'), {
+    projeId: not.projeId, metin: ekNotu(not, ek.metin), durum: 'acik', sonuc: null, ekNotId: not.id,
+    olusturma: serverTimestamp(), guncelleme: serverTimestamp(),
+  });
+  if (pcAcik) { await baslatIstegi(ref.id, not.projeId); return 'gonderildi'; }
+  return 'bekliyor';
 }
 
 // "Sana sorular" cevabı: CEO'ya not + soru listeden kalkar; PC açıksa CEO hemen başlatılır.
