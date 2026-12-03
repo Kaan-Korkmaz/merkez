@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  varsayilanProjeler, projeOzeti, bugunBekleyen, notOzet, sonrakiDurum, pcAcikMi, raporMaddeleri,
+  varsayilanProjeler, projeOzeti, bugunBekleyen, notOzet, sonrakiDurum, pcAcikMi, raporMaddeleri, sonIslem,
 } from '../js/model.js';
 
 const D = 'C:\\Users\\xxx\\Desktop\\';
@@ -121,4 +121,17 @@ test('bekleyenSorular: ❓ satırlarını toplar, cevaplananı gizler', async ()
   assert.deepEqual(l.map((s) => s.soru), ['Yeni konu onayı', 'Yedekteki 3 eski video kullanılsın mı']);
   assert.equal(l[1].projeId, 'awkward');
   assert.match(cevapNotu('S', 'Evet'), /Soru: S\nCevap: Evet/);
+});
+
+test('sonIslem: projenin en son biten işi, rapor istekleri hariç', () => {
+  const t = (m) => ({ toMillis: () => m });
+  const notlar = [
+    { projeId: 'a', durum: 'bitti', metin: 'eski', sonuc: 'Eski iş', guncelleme: t(1) },
+    { projeId: 'a', durum: 'bitti', metin: 'yeni', sonuc: 'Yeni iş', guncelleme: t(5) },
+    { projeId: 'a', durum: 'bitti', metin: 'Durum raporu: x', sonuc: 'rapor', guncelleme: t(9) },
+    { projeId: 'a', durum: 'acik', metin: 'açık', guncelleme: t(10) },
+    { projeId: 'b', durum: 'bitti', metin: 'b', sonuc: 'B', guncelleme: t(20) },
+  ];
+  assert.equal(sonIslem(notlar, 'a').metin, 'Yeni iş');
+  assert.equal(sonIslem(notlar, 'c'), null);
 });

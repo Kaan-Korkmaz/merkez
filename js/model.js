@@ -109,3 +109,13 @@ export function ekNotu(asil, ek) {
 export function cevapNotu(soru, cevap) {
   return `Kaan'ın cevabı (Merkez sorusu)\nSoru: ${soru}\nCevap: ${cevap}\n\nBuna göre işi yap; sonra raporu güncelle (bu ❓ satırını kaldır).`;
 }
+
+// En son biten iş (rapor isteği notları hariç): Raporlar ve Durum kartında "Son işlem" satırı.
+export function sonIslem(notlar, projeId) {
+  const ms = (t) => t?.toMillis?.() ?? (typeof t === 'number' ? t : 0);
+  const liste = (notlar ?? []).filter((n) => n.projeId === projeId && n.durum === 'bitti'
+    && !String(n.metin ?? '').startsWith('Durum raporu:'));
+  if (!liste.length) return null;
+  const n = liste.reduce((a, b) => (ms(b.guncelleme) > ms(a.guncelleme) ? b : a));
+  return { metin: n.sonuc || notOzet(n.metin, 120), zaman: n.guncelleme ?? null, calisan: n.calisan ?? null };
+}

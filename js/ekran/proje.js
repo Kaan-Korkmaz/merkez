@@ -1,6 +1,6 @@
 import { notOzet, pcAcikMi } from '../model.js';
 import { notEkle, notDurum, notSil, baslatIstegi, notEkYaz, RAPOR_ISTEGI } from '../veri.js';
-import { pcKapaliUyar, terminalKapatHTML, terminalKapatBagla, raporHTML } from './ortak.js';
+import { pcKapaliUyar, terminalKapatHTML, terminalKapatBagla, raporHTML, sonIslemHTML, dokununcaGonder } from './ortak.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
 
@@ -67,6 +67,7 @@ function html(d, id) {
         ${p.raporZaman ? `<span class="not-zaman">${h(zamanMetni(p.raporZaman))}</span>` : ''}
       </div>
       ${p.rapor ? `${raporHTML(p.rapor)}` : `<p class="bos">${h(p.ceo)} henüz durum raporu yazmadı.</p>`}
+      ${sonIslemHTML(d, p.id)}
       ${raporBekliyor ? `<p class="not-calisan">${h(p.ceo)} raporu hazırlıyor…</p>` : ''}
     </section>`;
 
@@ -103,6 +104,7 @@ function bagla(d, id) {
   const form = $('#not-form');
   if (!form) return;
   const ta = $('textarea', form);
+  dokununcaGonder(form);
   const boyut = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 180) + 'px'; };
   ta.addEventListener('input', boyut);
   ta.addEventListener('keydown', (e) => {
@@ -137,6 +139,7 @@ function bagla(d, id) {
     };
     const ekForm = $('.ek-form', el);
     const ekTa = $('textarea', ekForm);
+    dokununcaGonder(ekForm);
     ekTa.addEventListener('input', () => { ekTa.style.height = 'auto'; ekTa.style.height = Math.min(ekTa.scrollHeight, 160) + 'px'; });
     ekForm.onsubmit = async (e) => {
       e.preventDefault();

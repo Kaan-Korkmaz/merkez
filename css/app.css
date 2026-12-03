@@ -302,3 +302,8 @@ textarea::placeholder, input::placeholder { color: var(--soluk); }
 .soru-form { display: flex; gap: 8px; margin-top: 10px; }
 .soru-form input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--cizgi-guclu); background: var(--yuzey-2); color: var(--metin); font: inherit; }
 .soru-form[hidden] { display: none; }
+
+/* Son işlem: projede en son biten iş (raporun altında, hep güncel) */
+.son-islem { margin: -4px 0 12px; padding: 8px 2px 0; color: var(--ikinci); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.son-islem span { display: block; color: var(--soluk); font-size: 12px; font-weight: 600; letter-spacing: .02em; margin-bottom: 2px; }
+.yazi-cubugu .btn-ana, .ek-form .btn-ikincil { touch-action: manipulation; -webkit-user-select: none; user-select: none; }

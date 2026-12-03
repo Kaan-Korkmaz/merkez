@@ -1,7 +1,7 @@
 // Sayfalar arası ortak parçalar: klavye takibi, zoom engeli, "Tüm notları işleme al" düğmesi.
-import { pcAcikMi, islenecekSayisi, raporMaddeleri } from '../model.js';
+import { pcAcikMi, islenecekSayisi, raporMaddeleri, sonIslem } from '../model.js';
 import { tumunuIsle, terminalKapatIstegi } from '../veri.js';
-import { $, h, toast } from '../ui.js';
+import { $, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
 
 // Telefonda klavye açılınca yazı çubuğu klavyenin hemen üstünde, üst bar ekranın tepesinde kalsın.
@@ -15,8 +15,12 @@ export function klavyeTakibi() {
     kok.setProperty('--vv-ust', `${Math.round(vv.offsetTop)}px`);
     document.documentElement.classList.toggle('klavye-acik', alt > 80);
   };
-  vv.addEventListener('resize', guncelle);
-  vv.addEventListener('scroll', guncelle);
+  // Klavye açılış/kapanış animasyonu sürerken ölçü yarım kalıp çubuk kayık durmasın: bitince bir daha ölç.
+  const gecikmeli = () => { guncelle(); for (const ms of [120, 320, 650]) setTimeout(guncelle, ms); };
+  vv.addEventListener('resize', () => requestAnimationFrame(guncelle));
+  vv.addEventListener('scroll', () => requestAnimationFrame(guncelle));
+  document.addEventListener('focusin', gecikmeli);
+  document.addEventListener('focusout', gecikmeli);
   guncelle();
 }
 
@@ -98,4 +102,27 @@ export { h };
 // Durum raporu: satır satır madde listesi.
 export function raporHTML(metin) {
   return `<ul class="rapor-metin">${raporMaddeleri(metin).map((m) => `<li>${h(m)}</li>`).join('')}</ul>`;
+}
+
+// "Son işlem": projede en son biten iş (CEO'nun bitir sonucu), raporun altında hep güncel.
+export function sonIslemHTML(d, projeId) {
+  const s = sonIslem(d.notlar, projeId);
+  if (!s) return '';
+  return `<p class="son-islem"><span>Son işlem${s.zaman ? ` · ${h(zamanMetni(s.zaman))}` : ''}</span>${h(s.metin)}</p>`;
+}
+
+// Telefonda klavye açıkken "Ekle"ye dokununca: alan odağını kaybetmesin (klavye kapanıp çubuk kaymasın),
+// gönderim parmak kalkınca hemen olsun. Böylece önce "Bitti" demeye gerek kalmaz.
+export function dokununcaGonder(form) {
+  const b = form?.querySelector('button[type=submit]');
+  if (!b) return;
+  b.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') e.preventDefault(); });
+  b.addEventListener('mousedown', (e) => e.preventDefault());
+  b.addEventListener('touchend', (e) => {
+    const t = e.changedTouches[0];
+    const r = b.getBoundingClientRect();
+    if (t && (t.clientX < r.left - 10 || t.clientX > r.right + 10 || t.clientY < r.top - 10 || t.clientY > r.bottom + 10)) return;
+    e.preventDefault();
+    form.requestSubmit();
+  }, { passive: false });
 }

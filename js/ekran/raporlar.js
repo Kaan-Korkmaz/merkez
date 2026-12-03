@@ -2,10 +2,10 @@ import { projeOzeti, pcAcikMi } from '../model.js';
 import { raporIste, RAPOR_ISTEGI } from '../veri.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
-import { pcKapaliUyar, raporHTML } from './ortak.js';
+import { pcKapaliUyar, raporHTML, sonIslemHTML } from './ortak.js';
 
 // Tüm CEO durum raporları, proje proje. Rapor yoksa "Durum sor".
-function kart(p, bekliyor) {
+function kart(d, p, bekliyor) {
   return `
     <article class="rapor-kart" data-id="${h(p.id)}">
       <a class="rapor-kart-bas" href="#/proje/${h(p.id)}">
@@ -14,6 +14,7 @@ function kart(p, bekliyor) {
         <span class="not-zaman">${p.raporZaman ? h(zamanMetni(p.raporZaman)) : ''}</span>
       </a>
       ${p.rapor ? `${raporHTML(p.rapor)}` : '<p class="bos">Henüz rapor yok.</p>'}
+      ${sonIslemHTML(d, p.id)}
       ${bekliyor
         ? `<p class="not-calisan">${h(p.ceo)} raporu hazırlıyor…</p>`
         : `<button type="button" class="btn-ikincil" data-is="rapor-iste">${p.rapor ? 'Raporu güncelle' : 'Durum sor'}</button>`}
@@ -36,7 +37,7 @@ function html(d) {
         ${ikon('hepsi')}<span><strong>Tüm raporları iste</strong><small>Her CEO sırayla raporunu yazar</small></span>
       </button>
     </section>
-    <section class="blok raporlar">${liste.map((p) => kart(p, bekleyen.has(p.id))).join('')}</section>`;
+    <section class="blok raporlar">${liste.map((p) => kart(d, p, bekleyen.has(p.id))).join('')}</section>`;
 }
 
 function bagla(d) {
