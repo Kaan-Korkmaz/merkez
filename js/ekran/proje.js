@@ -1,6 +1,6 @@
 import { notOzet, pcAcikMi } from '../model.js';
 import { notEkle, notDurum, notSil, baslatIstegi, notEkYaz, RAPOR_ISTEGI } from '../veri.js';
-import { pcKapaliUyar, terminalKapatHTML, terminalKapatBagla, raporHTML, sonIslemHTML, dokununcaGonder } from './ortak.js';
+import { pcKapaliUyar, terminalKapatHTML, terminalKapatBagla, raporHTML, sonIslemHTML, dokununcaGonder, anlikHTML, anlikBagla } from './ortak.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
 
@@ -69,6 +69,7 @@ function html(d, id) {
       ${p.rapor ? `${raporHTML(p.rapor)}` : `<p class="bos">${h(p.ceo)} henüz durum raporu yazmadı.</p>`}
       ${sonIslemHTML(d, p.id)}
       ${raporBekliyor ? `<p class="not-calisan">${h(p.ceo)} raporu hazırlıyor…</p>` : ''}
+      ${anlikHTML(p)}
     </section>`;
 
   return `
@@ -101,6 +102,7 @@ function html(d, id) {
 
 function bagla(d, id) {
   terminalKapatBagla(d);
+  anlikBagla(d);
   const form = $('#not-form');
   if (!form) return;
   const ta = $('textarea', form);

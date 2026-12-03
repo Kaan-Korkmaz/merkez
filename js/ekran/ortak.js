@@ -1,6 +1,6 @@
 // Sayfalar arası ortak parçalar: klavye takibi, zoom engeli, "Tüm notları işleme al" düğmesi.
 import { pcAcikMi, islenecekSayisi, raporMaddeleri, sonIslem } from '../model.js';
-import { tumunuIsle, terminalKapatIstegi } from '../veri.js';
+import { tumunuIsle, terminalKapatIstegi, anlikSor } from '../veri.js';
 import { $, h, toast, zamanMetni, onay } from '../ui.js';
 import { ikon } from '../ikon.js';
 
@@ -147,4 +147,36 @@ export function terminallerBlokHTML(d) {
       <h2 id="b-terminal" class="blok-baslik">PC'de açık terminaller <span class="sayi">${n}</span></h2>
       ${html}
     </section>`;
+}
+
+// "Ne durumda?": CEO işini bitirmeyi beklemeden PC anında kısa durum yazar (birkaç saniye).
+const soruluyor = new Map(); // projeId ('*' = hepsi) → soruluş ms
+const ms = (t) => t?.toMillis?.() ?? 0;
+export function anlikBekliyor(p) {
+  const t = Math.max(soruluyor.get(p.id) ?? 0, soruluyor.get('*') ?? 0);
+  return t > 0 && ms(p.anlikZaman) < t - 5000 && Date.now() - t < 60000;
+}
+export function anlikHTML(p, { dugme = true } = {}) {
+  const bekliyor = anlikBekliyor(p);
+  const taze = p.anlik && Date.now() - ms(p.anlikZaman) < 6 * 3600000;
+  return `
+    <div class="anlik" data-proje="${h(p.id)}">
+      ${taze ? `<div class="anlik-kutu"><span class="anlik-bas">Ne durumda · ${h(zamanMetni(p.anlikZaman))}</span>${raporHTML(p.anlik)}</div>` : ''}
+      ${bekliyor ? '<p class="not-calisan">PC\'ye soruluyor…</p>'
+        : dugme ? `<button type="button" class="btn-ikincil" data-is="anlik">${ikon('terminal')}<span>Ne durumda?</span></button>` : ''}
+    </div>`;
+}
+export function anlikBagla(d) {
+  document.querySelectorAll('[data-is=anlik], [data-is=anlik-hepsi]').forEach((b) => {
+    b.onclick = async () => {
+      if (!pcAcikMi(d.pc)) { pcKapaliUyar(); return; }
+      const id = b.dataset.is === 'anlik-hepsi' ? null : b.closest('[data-proje]')?.dataset.proje;
+      b.disabled = true;
+      soruluyor.set(id ?? '*', Date.now());
+      try {
+        await anlikSor(id);
+        toast('Soruldu, birkaç saniyede gelir');
+      } catch { soruluyor.delete(id ?? '*'); b.disabled = false; toast('Gönderilemedi, tekrar dene'); }
+    };
+  });
 }

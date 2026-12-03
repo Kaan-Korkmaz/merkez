@@ -323,3 +323,12 @@ textarea::placeholder, input::placeholder { color: var(--soluk); }
 .t-durum { display: inline-flex; align-items: center; gap: 6px; }
 .t-durum::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--soluk); }
 .t-durum.calisiyor::before { background: #7fd29b; box-shadow: 0 0 0 3px rgba(127, 210, 155, .18); }
+
+/* "Ne durumda?" anlık durum (köprü yazar, CEO'yu beklemez) */
+.anlik { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.anlik .btn-ikincil { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; }
+.anlik .btn-ikincil .ikon { width: 18px; height: 18px; }
+.anlik-kutu { border: 1px solid var(--cizgi); border-radius: 12px; padding: 10px 12px 0; }
+.anlik-bas { display: block; color: var(--soluk); font-size: 12px; margin-bottom: 4px; }
+.anlik-kutu .rapor-metin { background: none; border-left: 0; padding: 0 0 6px; margin: 0; font-size: 14px; }
+.blok .toplu-dugme + .toplu-dugme { margin-top: 10px; }

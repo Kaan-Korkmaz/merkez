@@ -2,7 +2,7 @@ import { projeOzeti, pcAcikMi } from '../model.js';
 import { raporIste, RAPOR_ISTEGI } from '../veri.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
-import { pcKapaliUyar, raporHTML, sonIslemHTML } from './ortak.js';
+import { pcKapaliUyar, raporHTML, sonIslemHTML, anlikHTML, anlikBagla } from './ortak.js';
 
 // Tüm CEO durum raporları, proje proje. Rapor yoksa "Durum sor".
 function kart(d, p, bekliyor) {
@@ -15,6 +15,7 @@ function kart(d, p, bekliyor) {
       </a>
       ${p.rapor ? `${raporHTML(p.rapor)}` : '<p class="bos">Henüz rapor yok.</p>'}
       ${sonIslemHTML(d, p.id)}
+      ${anlikHTML(p)}
       ${bekliyor
         ? `<p class="not-calisan">${h(p.ceo)} raporu hazırlıyor…</p>`
         : `<button type="button" class="btn-ikincil" data-is="rapor-iste">${p.rapor ? 'Raporu güncelle' : 'Durum sor'}</button>`}
@@ -33,6 +34,9 @@ function html(d) {
       </div>
     </section>
     <section class="blok">
+      <button type="button" class="toplu-dugme ${pcAcikMi(d.pc) ? '' : 'pasif'}" data-is="anlik-hepsi">
+        ${ikon('terminal')}<span><strong>Hepsi ne durumda?</strong><small>CEO'ları beklemeden, birkaç saniyede kısa durum</small></span>
+      </button>
       <button type="button" class="toplu-dugme ${pcAcikMi(d.pc) ? '' : 'pasif'}" data-is="tum-rapor">
         ${ikon('hepsi')}<span><strong>Tüm raporları iste</strong><small>Her CEO sırayla raporunu yazar</small></span>
       </button>
@@ -41,6 +45,7 @@ function html(d) {
 }
 
 function bagla(d) {
+  anlikBagla(d);
   const tum = $('[data-is=tum-rapor]');
   if (tum) tum.onclick = async () => {
     if (!pcAcikMi(d.pc)) { pcKapaliUyar(); return; }

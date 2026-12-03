@@ -95,6 +95,11 @@ export async function raporIste(projeId) {
   return ref;
 }
 
+// "Ne durumda?": CEO'yu beklemeden köprü anında kısa durum yazar (projeler/<id>.anlik). projeId yoksa hepsi.
+export function anlikSor(projeId = null) {
+  return addDoc(kol('istekler'), { tur: 'anlik', projeId, durum: 'bekliyor', olusturma: serverTimestamp() });
+}
+
 export function durdur() {
   kapat.forEach((f) => f());
   kapat = [];
