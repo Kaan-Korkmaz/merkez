@@ -1,5 +1,5 @@
 // "Sana sorular": CEO raporlarındaki ❓ kararlar ana sayfanın en üstünde, tek dokunuşla cevaplanır.
-import { bekleyenSorular, pcAcikMi } from '../model.js';
+import { bekleyenSorular, pcAcikMi, soruParcala } from '../model.js';
 import { soruCevapla, notSoruCevapla } from '../veri.js';
 import { $$, h, toast } from '../ui.js';
 
@@ -9,10 +9,12 @@ export function sorularHTML(d) {
   return `
     <div class="sorular" role="region" aria-label="Sana sorular">
       <h3 class="sorular-baslik">Sana sorular<span class="sayi">${l.length}</span></h3>
-      <ul>${l.map((s, i) => `
+      <ul>${l.map((s, i) => { const q = soruParcala(s.soru); return `
         <li class="soru" data-i="${i}">
-          <small>${h(s.projeAd)}${s.is ? ` · ${h(s.is)}` : ''}</small>
-          <p>${h(s.soru)}</p>
+          <small>${h(s.kim || s.projeAd)}</small>
+          ${s.is ? `<span class="soru-is"><b>İş</b>${h(s.is)}</span>` : ''}
+          <p>${h(q.soru)}</p>
+          ${q.evet || q.hayir ? `<span class="soru-sonuc">${q.evet ? `<span><b>Evet</b>${h(q.evet)}</span>` : ''}${q.hayir ? `<span><b>Hayır</b>${h(q.hayir)}</span>` : ''}</span>` : ''}
           <div class="soru-dugmeler">
             <button type="button" class="btn-ikincil" data-cevap="Evet">Evet</button>
             <button type="button" class="btn-ikincil" data-cevap="Hayır">Hayır</button>
@@ -22,7 +24,7 @@ export function sorularHTML(d) {
             <input name="cevap" autocomplete="off" placeholder="Cevabın">
             <button type="submit" class="btn-ana">Gönder</button>
           </form>
-        </li>`).join('')}
+        </li>`; }).join('')}
       </ul>
     </div>`;
 }

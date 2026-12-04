@@ -470,7 +470,17 @@ textarea::placeholder, input::placeholder { color: var(--soluk); }
 .akis-yapiliyor .akis-zaman { color: var(--vurgu); font-weight: 500; }
 .akis-is { color: var(--ikinci); overflow-wrap: anywhere; line-height: 1.42; }
 .akis-yapiliyor .akis-is { color: var(--metin); }
-.akis-sonuc { padding: 9px 12px; border-radius: 10px; background: var(--yuzey-2); border-left: 2px solid var(--yesil); color: var(--metin); font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.akis-sonuc { display: grid; gap: 5px; padding: 9px 12px; border-radius: 10px; background: var(--yuzey-2); border-left: 2px solid var(--yesil); color: var(--metin); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.akis-is b, .soru-is b, .sonuc-satir b, .soru-sonuc b { font-weight: 600; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--soluk); }
+.akis-is b { margin-right: 8px; }
+.sonuc-satir { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; align-items: baseline; white-space: pre-wrap; }
+.sonuc-satir.sonuc-yapildi b { color: var(--yesil); }
+.sonuc-satir.sonuc-kaldi b { color: var(--vurgu); }
+.biten-sonuc .sonuc-satir + .sonuc-satir { margin-top: 4px; }
+.soru-is { display: block; margin-top: 3px; color: var(--ikinci); font-size: 13.5px; overflow-wrap: anywhere; }
+.soru-is b { margin-right: 8px; }
+.soru-sonuc { display: grid; gap: 3px; margin: -4px 0 11px; color: var(--ikinci); font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.soru-sonuc > span { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px; align-items: baseline; }
 .sira { border: 1px solid var(--cizgi); border-radius: var(--r); background: var(--yuzey); overflow: hidden; }
 .sira li + li { border-top: 1px solid var(--cizgi); }
 .sira a { display: flex; align-items: center; gap: 11px; padding: 11px 14px; }

@@ -91,16 +91,51 @@ export function bekleyenSorular(projeler, notlar = []) {
   for (const p of projeOzeti(projeler, [])) {
     for (const n of notlar) {
       if (n.projeId !== p.id || n.durum !== 'acik' || n.kuyruk || !String(n.sonuc ?? '').trim()) continue;
-      sonuc.push({ projeId: p.id, projeAd: p.ad, soru: String(n.sonuc).trim(), notId: n.id, is: notOzet(n.metin, 60) });
+      sonuc.push({ projeId: p.id, projeAd: p.ad, kim: kimMetni(p, n.calisan), soru: String(n.sonuc).trim(), notId: n.id, is: notOzet(n.metin, 60) });
     }
     const cevaplanan = new Set(p.cevaplanan ?? []);
     for (const m of raporMaddeleri(p.rapor)) {
       if (!m.startsWith('❓')) continue;
       const soru = m.replace(/^❓\s*/, '').trim();
-      if (soru && !cevaplanan.has(soru)) sonuc.push({ projeId: p.id, projeAd: p.ad, soru });
+      if (soru && !cevaplanan.has(soru)) sonuc.push({ projeId: p.id, projeAd: p.ad, kim: kimMetni(p), soru });
     }
   }
   return sonuc;
+}
+
+// Mesajın sahibi, her kartın başında aynı kalıpta: "CEO · proje" (Genel Müdür'de tek ad).
+export function kimMetni(p, calisan) {
+  if (!p) return 'Bilinmeyen proje';
+  const ceo = calisan || p.ceo;
+  return !ceo || ceo === p.ad ? p.ad : `${ceo} · ${p.ad}`;
+}
+
+// Biten işin sonucu tek kalıpta yazılır: "Yapıldı: … · Kaldı: … · Çıktı: …" (Kaldı ve Çıktı yoksa yazılmaz).
+// Ekranda her parça ayrı etiketli satır olur. Etiketsiz eski sonuçlar tek "Yapıldı" satırı sayılır.
+const SONUC_ETIKET = { 'yapıldı': 'yapildi', 'kaldı': 'kaldi', 'çıktı': 'cikti' };
+const BOS_PARCA = /^(yok|-|—|hiç|hiçbir şey)\.?$/i;
+export function sonucParcala(sonuc) {
+  const s = String(sonuc ?? '').trim();
+  if (!s) return [];
+  const re = /(?:^|\s*[·•|\n]\s*)(Yapıldı|Kaldı|Çıktı)\s*:\s*/giu;
+  const isaret = [...s.matchAll(re)];
+  if (!isaret.length) return [{ tur: 'yapildi', metin: s }];
+  const parcalar = [];
+  const bas = s.slice(0, isaret[0].index).trim();
+  if (bas) parcalar.push({ tur: 'yapildi', metin: bas });
+  isaret.forEach((m, i) => {
+    const metin = s.slice(m.index + m[0].length, isaret[i + 1]?.index ?? s.length).trim();
+    if (metin && !BOS_PARCA.test(metin)) parcalar.push({ tur: SONUC_ETIKET[m[1].toLocaleLowerCase('tr')], metin });
+  });
+  return parcalar;
+}
+
+// Soru tek kalıpta: "<soru>? Evet: <ne olur> · Hayır: <ne olur>". Ekranda soru üstte, iki sonuç altında ayrı satır.
+export function soruParcala(soru) {
+  const s = String(soru ?? '').trim();
+  const m = s.match(/^([\s\S]*?)\s*[·•|\n-]?\s*Evet\s*:\s*([\s\S]*?)\s*[·•|\n]\s*Hayır\s*:\s*([\s\S]*)$/u);
+  if (!m || !m[1].trim()) return { soru: s, evet: null, hayir: null };
+  return { soru: m[1].trim(), evet: m[2].trim() || null, hayir: m[3].trim().replace(/\s*Cevap\s*:.*$/u, '') || null };
 }
 
 // Not sorusuna cevap: nota ek olarak yazılır; iş yeniden başlayınca görev metnine girer.

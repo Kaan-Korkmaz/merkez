@@ -1,5 +1,5 @@
 // Sayfalar arası ortak parçalar: klavye takibi, zoom engeli, "Tüm notları işleme al" düğmesi.
-import { pcAcikMi, islenecekSayisi, raporSatirlari, sonIslem, projeDurumu, bekleyenSorular } from '../model.js';
+import { pcAcikMi, islenecekSayisi, raporSatirlari, sonIslem, projeDurumu, bekleyenSorular, sonucParcala } from '../model.js';
 import { tumunuIsle, terminalKapatIstegi, anlikSor } from '../veri.js';
 import { $, h, toast, zamanMetni, onay } from '../ui.js';
 import { ikon } from '../ikon.js';
@@ -122,6 +122,12 @@ export function durumBilgisi(d, p) {
 }
 export function rozetHTML(durum) {
   return `<span class="rozet rozet-${durum.tur}"><i aria-hidden="true"></i>${h(durum.etiket)}</span>`;
+}
+
+// Biten işin sonucu, her yerde aynı kalıp: Yapıldı / Kaldı / Çıktı satırları.
+const SONUC_AD = { yapildi: 'Yapıldı', kaldi: 'Kaldı', cikti: 'Çıktı' };
+export function sonucHTML(sonuc) {
+  return sonucParcala(sonuc).map((x) => `<span class="sonuc-satir sonuc-${x.tur}"><b>${SONUC_AD[x.tur]}</b><span>${h(x.metin)}</span></span>`).join('');
 }
 
 // "Son işlem": projede en son biten iş (CEO'nun bitir sonucu), raporun altında hep güncel.

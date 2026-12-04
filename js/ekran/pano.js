@@ -1,10 +1,10 @@
 // Pano: "kim ne yapıyor, ne bitti" akışı. Her kartın başında kim (CEO · proje), altında hangi iş ve sonucu.
 // Sağda senden beklenenler: sorular, açık terminaller, sıradaki işler, Genel Müdür önerileri.
-import { projeOzeti, notOzet, renkGuvenli } from '../model.js';
+import { projeOzeti, notOzet, renkGuvenli, kimMetni } from '../model.js';
 import { h, tarihBasligi, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
 import { RAPOR_ISTEGI } from '../veri.js';
-import { topluDugmeHTML, terminalKapatHTML, anaBagla } from './ortak.js';
+import { topluDugmeHTML, terminalKapatHTML, anaBagla, sonucHTML } from './ortak.js';
 import { sorularHTML, sorularBagla } from './sorular.js';
 
 const GUN = 24 * 3600000;
@@ -19,7 +19,7 @@ export function panoBitenler(notlar, simdiMs = Date.now()) {
 }
 
 function kartHTML(n, p, tur) {
-  const kim = !p ? 'Bilinmeyen proje' : p.ceo === p.ad ? p.ad : `${n.calisan || p.ceo} · ${p.ad}`;
+  const kim = kimMetni(p, n.calisan);
   return `
     <li class="akis akis-${tur}" style="--renk:${renkGuvenli(p?.renk)}">
       <a href="#/proje/${h(n.projeId)}">
@@ -28,8 +28,8 @@ function kartHTML(n, p, tur) {
           <strong>${h(kim)}</strong>
           <span class="akis-zaman">${tur === 'yapiliyor' ? '<span class="durum-nokta durum-yapiliyor"></span>çalışıyor' : h(zamanMetni(n.guncelleme))}</span>
         </span>
-        <span class="akis-is">${h(notOzet(n.metin, 150))}</span>
-        ${tur === 'bitti' && n.sonuc ? `<span class="akis-sonuc">${h(n.sonuc)}</span>` : ''}
+        <span class="akis-is"><b>İş</b>${h(notOzet(n.metin, 150))}</span>
+        ${tur === 'bitti' && n.sonuc ? `<span class="akis-sonuc">${sonucHTML(n.sonuc)}</span>` : ''}
       </a>
     </li>`;
 }

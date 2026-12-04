@@ -179,3 +179,25 @@ test('bitenIsler: en yeni önce, rapor istekleri hariç', async () => {
   ], 'p');
   assert.deepEqual(l.map((n) => n.id), ['b', 'a']);
 });
+
+test('sonucParcala: tek kalıp Yapıldı / Kaldı / Çıktı satırlarına ayrılır; etiketsiz eski sonuç tek Yapıldı olur', async () => {
+  const { sonucParcala } = await import('../js/model.js');
+  assert.deepEqual(sonucParcala('Yapıldı: 3 video yüklendi · Kaldı: Moon kapağı kota bekliyor · Çıktı: Desktop\whatif'), [
+    { tur: 'yapildi', metin: '3 video yüklendi' }, { tur: 'kaldi', metin: 'Moon kapağı kota bekliyor' }, { tur: 'cikti', metin: 'Desktop\whatif' }]);
+  assert.deepEqual(sonucParcala('Yapıldı: kapak eklendi · Kaldı: yok'), [{ tur: 'yapildi', metin: 'kapak eklendi' }]);
+  assert.deepEqual(sonucParcala('yapıldı: a\nçıktı: b'), [{ tur: 'yapildi', metin: 'a' }, { tur: 'cikti', metin: 'b' }]);
+  assert.deepEqual(sonucParcala('Kalori hedefi düzeltildi. Geriye iş kaldı: yok'), [{ tur: 'yapildi', metin: 'Kalori hedefi düzeltildi. Geriye iş kaldı: yok' }]);
+  assert.deepEqual(sonucParcala(null), []);
+});
+
+test('soruParcala ve kimMetni: soru ile Evet/Hayır sonucu ayrılır; kartın başı "CEO · proje"', async () => {
+  const { soruParcala, kimMetni, bekleyenSorular } = await import('../js/model.js');
+  assert.deepEqual(soruParcala('Hedef 1500 mü olsun? Evet: 1500 yaparım · Hayır: 1800 kalır'),
+    { soru: 'Hedef 1500 mü olsun?', evet: '1500 yaparım', hayir: '1800 kalır' });
+  assert.deepEqual(soruParcala('Sıradaki konu onayı'), { soru: 'Sıradaki konu onayı', evet: null, hayir: null });
+  assert.equal(kimMetni({ ad: 'BPT', ceo: 'Kişisel Trainer' }), 'Kişisel Trainer · BPT');
+  assert.equal(kimMetni({ ad: 'Genel Müdür', ceo: 'Genel Müdür' }), 'Genel Müdür');
+  assert.equal(kimMetni(null), 'Bilinmeyen proje');
+  const l = bekleyenSorular([{ id: 'bpt', ad: 'BPT', ceo: 'Kişisel Trainer', sira: 1, rapor: '❓ Konu onayı' }]);
+  assert.equal(l[0].kim, 'Kişisel Trainer · BPT');
+});

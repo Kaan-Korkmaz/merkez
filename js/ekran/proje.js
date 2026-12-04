@@ -1,6 +1,6 @@
 import { pcAcikMi, projeOzeti, bitenIsler, renkGuvenli } from '../model.js';
 import { notEkle, notDurum, notSil, notGeriKoy, baslatIstegi, notEkYaz, raporIste, RAPOR_ISTEGI } from '../veri.js';
-import { pcKapaliUyar, terminalKapatHTML, terminalKapatBagla, raporHTML, sonIslemHTML, dokununcaGonder, anlikHTML, anlikBagla, durumBilgisi, rozetHTML } from './ortak.js';
+import { pcKapaliUyar, terminalKapatHTML, terminalKapatBagla, raporHTML, sonIslemHTML, dokununcaGonder, anlikHTML, anlikBagla, durumBilgisi, rozetHTML, sonucHTML } from './ortak.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
 
@@ -62,7 +62,7 @@ function bitenHTML(n, p) {
     <li class="biten">
       <span class="biten-is">${h(String(n.metin ?? '').split('\n')[0])}</span>
       <span class="biten-zaman">${h(zamanMetni(n.guncelleme))}</span>
-      ${n.sonuc ? `<p class="biten-sonuc"><strong>${h(n.calisan || p.ceo)}</strong>${h(n.sonuc)}</p>` : ''}
+      ${n.sonuc ? `<p class="biten-sonuc"><strong>${h(n.calisan || p.ceo)}</strong>${sonucHTML(n.sonuc)}</p>` : ''}
     </li>`;
 }
 
