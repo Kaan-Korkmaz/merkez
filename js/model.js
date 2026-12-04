@@ -84,9 +84,15 @@ export function raporMaddeleri(metin) {
 }
 
 // CEO raporlarındaki "❓" satırları = Kaan'dan beklenen kararlar. Cevaplananlar (proje.cevaplanan) gizlenir.
-export function bekleyenSorular(projeler) {
+// Ayrıca: CEO'nun bir işte takılıp "acik" bıraktığı not (merkez.mjs durum <id> acik "<soru>") da sorudur;
+// o soru notun içinde gömülü kalmaz, burada çıkar (notId dolu) ve cevap aynı işi yeniden başlatır.
+export function bekleyenSorular(projeler, notlar = []) {
   const sonuc = [];
   for (const p of projeOzeti(projeler, [])) {
+    for (const n of notlar) {
+      if (n.projeId !== p.id || n.durum !== 'acik' || n.kuyruk || !String(n.sonuc ?? '').trim()) continue;
+      sonuc.push({ projeId: p.id, projeAd: p.ad, soru: String(n.sonuc).trim(), notId: n.id, is: notOzet(n.metin, 60) });
+    }
     const cevaplanan = new Set(p.cevaplanan ?? []);
     for (const m of raporMaddeleri(p.rapor)) {
       if (!m.startsWith('❓')) continue;
@@ -95,6 +101,11 @@ export function bekleyenSorular(projeler) {
     }
   }
   return sonuc;
+}
+
+// Not sorusuna cevap: nota ek olarak yazılır; iş yeniden başlayınca görev metnine girer.
+export function soruEki(soru, cevap) {
+  return `CEO'nun sorusu: ${soru}\nKaan'ın cevabı: ${cevap}`;
 }
 
 // Yapılıyor olan bir işe Kaan'ın eki (soru, ek istek, "neden durdu" vb.): CEO'ya ayrı takip notu.
@@ -119,3 +130,35 @@ export function sonIslem(notlar, projeId) {
   const n = liste.reduce((a, b) => (ms(b.guncelleme) > ms(a.guncelleme) ? b : a));
   return { metin: n.sonuc || notOzet(n.metin, 120), zaman: n.guncelleme ?? null, calisan: n.calisan ?? null };
 }
+
+// Rapor / anlık durum satırlarını türüne ayırır: baştaki işaret (✅ ⏳ ⚠️ ➡️ ❓ …) ekranda emoji yerine renkli im olur.
+const IMLER = [['✅', 'bitti'], ['⏳', 'suruyor'], ['⚠️', 'eksik'], ['⚠', 'eksik'], ['➡️', 'sirada'], ['➡', 'sirada'], ['❓', 'soru'],
+  ['💤', 'bosta'], ['🔧', 'adim'], ['💬', 'mesaj'], ['📋', 'sayi'], ['📝', 'gunluk']];
+export function raporSatirlari(metin) {
+  return raporMaddeleri(metin).map((m) => {
+    for (const [im, tur] of IMLER) {
+      if (m.startsWith(im)) return { tur, metin: m.slice(im.length).replace(/^️?\s*/, '').trim() };
+    }
+    return { tur: 'duz', metin: m };
+  });
+}
+
+// Projenin tek bakışlık durumu (kart üstündeki lamba ve etiket).
+// p: projeOzeti satırı; terminaller: köprünün bildirdiği açık görev terminalleri; soru: bu projede bekleyen soru sayısı.
+export function projeDurumu(p, terminaller = [], soru = 0) {
+  if (terminaller.some((t) => t.projeId === p.id && !t.bitti)) return { tur: 'calisiyor', etiket: 'Çalışıyor' };
+  if (soru > 0) return { tur: 'soru', etiket: soru > 1 ? `${soru} soru bekliyor` : 'Cevabını bekliyor' };
+  if (p.yapiliyor > 0) return { tur: 'suruyor', etiket: `${p.yapiliyor} iş yapılıyor` };
+  if (p.kuyrukta > 0) return { tur: 'sirada', etiket: 'PC sırasında' };
+  if (p.acik > 0) return { tur: 'sirada', etiket: `${p.acik} not bekliyor` };
+  return { tur: 'bosta', etiket: 'Boşta' };
+}
+
+// Projede son biten işler (en yeni önce; rapor istekleri hariç): proje sayfasındaki "Bitenler".
+export function bitenIsler(notlar, projeId, adet = 6) {
+  const ms = (t) => t?.toMillis?.() ?? (typeof t === 'number' ? t : 0);
+  return (notlar ?? []).filter((n) => n.projeId === projeId && n.durum === 'bitti' && !String(n.metin ?? '').startsWith('Durum raporu:'))
+    .sort((a, b) => ms(b.guncelleme) - ms(a.guncelleme)).slice(0, adet);
+}
+
+export const renkGuvenli = (r) => (/^#[0-9a-f]{3,8}$/i.test(String(r ?? '')) ? r : '#d2b77f');

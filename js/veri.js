@@ -8,7 +8,7 @@ import {
   collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp, arrayUnion,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
-import { varsayilanProjeler, cevapNotu, ekNotu } from './model.js';
+import { varsayilanProjeler, cevapNotu, ekNotu, soruEki } from './model.js';
 
 export const fb = initializeApp(firebaseConfig);
 export const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
@@ -129,6 +129,12 @@ export function notDurum(notId, yeni, sonuc) {
   return updateDoc(doc(db, 'merkez', UID, 'notlar', notId), veri);
 }
 
+// Silinen notu aynen geri koyar (aynı kimlik, ekler, durum, sonuç): "Geri al" hiçbir şey kaybettirmez.
+export function notGeriKoy(n) {
+  const { id, ...veri } = n;
+  return setDoc(doc(db, 'merkez', UID, 'notlar', id), veri);
+}
+
 export function notSil(notId) {
   return deleteDoc(doc(db, 'merkez', UID, 'notlar', notId));
 }
@@ -167,6 +173,15 @@ export async function soruCevapla(projeId, soru, cevap, pcAcik) {
   await updateDoc(doc(db, 'merkez', UID, 'projeler', projeId), { cevaplanan: arrayUnion(soru) });
   if (pcAcik) await baslatIstegi(ref.id, projeId);
   return ref;
+}
+
+// Takılan işin sorusuna cevap: soru + cevap nota ek olur, soru kalkar, AYNI iş cevapla yeniden başlatılır
+// (yeni "Kaan'ın cevabı" notu açılmaz). PC kapalıysa istek bekler; PC açılınca köprü "başlasın mı" diye sorar.
+export async function notSoruCevapla(notId, projeId, soru, cevap) {
+  await updateDoc(doc(db, 'merkez', UID, 'notlar', notId), {
+    ekler: arrayUnion({ metin: soruEki(soru, cevap), zamanMs: Date.now() }), sonuc: null, guncelleme: serverTimestamp(),
+  });
+  return baslatIstegi(notId, projeId);
 }
 
 export function gorunumKaydet(g) {

@@ -1,5 +1,5 @@
 // Sayfalar arası ortak parçalar: klavye takibi, zoom engeli, "Tüm notları işleme al" düğmesi.
-import { pcAcikMi, islenecekSayisi, raporMaddeleri, sonIslem } from '../model.js';
+import { pcAcikMi, islenecekSayisi, raporSatirlari, sonIslem, projeDurumu, bekleyenSorular } from '../model.js';
 import { tumunuIsle, terminalKapatIstegi, anlikSor } from '../veri.js';
 import { $, h, toast, zamanMetni, onay } from '../ui.js';
 import { ikon } from '../ikon.js';
@@ -82,7 +82,7 @@ export function terminalKapatHTML(d, projeId = null) {
       : `<span class="t-durum">İşi bitti · ${kalan ? `${kalan} dk sonra kendiliğinden kapanır` : 'sen kapatana kadar açık'}</span>`;
     return `
     <button type="button" class="toplu-dugme gm-kapat" data-is="terminal-kapat" data-gorev="${h(t.gorevId)}" data-proje="${h(t.projeId ?? '')}" data-ad="${h(terminalAdi(d, t))}" data-calisiyor="${t.bitti ? '' : '1'}">
-      ${ikon('terminal')}<span><strong>Terminali kapat — ${h(terminalAdi(d, t))}</strong><small>${durum}</small></span>
+      ${ikon('terminal')}<span><strong>${h(terminalAdi(d, t))}</strong><small>${durum}</small></span><span class="t-kapat">Kapat</span>
     </button>`;
   }).join('');
 }
@@ -112,7 +112,16 @@ export { h };
 
 // Durum raporu: satır satır madde listesi.
 export function raporHTML(metin) {
-  return `<ul class="rapor-metin">${raporMaddeleri(metin).map((m) => `<li>${h(m)}</li>`).join('')}</ul>`;
+  return `<ul class="rapor-metin">${raporSatirlari(metin).map((m) => `<li class="rm rm-${m.tur}"><i aria-hidden="true"></i><span>${h(m.metin)}</span></li>`).join('')}</ul>`;
+}
+
+// Projenin durum lambası + etiketi (Çalışıyor / Cevabını bekliyor / n not bekliyor / Boşta).
+export function durumBilgisi(d, p) {
+  const soru = bekleyenSorular(d.projeler, d.notlar).filter((s) => s.projeId === p.id).length;
+  return projeDurumu(p, pcAcikMi(d.pc) ? (d.pc?.terminaller ?? []) : [], soru);
+}
+export function rozetHTML(durum) {
+  return `<span class="rozet rozet-${durum.tur}"><i aria-hidden="true"></i>${h(durum.etiket)}</span>`;
 }
 
 // "Son işlem": projede en son biten iş (CEO'nun bitir sonucu), raporun altında hep güncel.
@@ -163,7 +172,7 @@ export function anlikHTML(p, { dugme = true } = {}) {
     <div class="anlik" data-proje="${h(p.id)}">
       ${taze ? `<div class="anlik-kutu"><span class="anlik-bas">Ne durumda · ${h(zamanMetni(p.anlikZaman))}</span>${raporHTML(p.anlik)}</div>` : ''}
       ${bekliyor ? '<p class="not-calisan">PC\'ye soruluyor…</p>'
-        : dugme ? `<button type="button" class="btn-ikincil" data-is="anlik">${ikon('terminal')}<span>Ne durumda?</span></button>` : ''}
+        : dugme ? `<button type="button" class="btn-ikincil" data-is="anlik" title="CEO'yu beklemeden, PC birkaç saniyede kısa durum yazar">${ikon('nabiz')}<span>Ne durumda?</span></button>` : ''}
     </div>`;
 }
 export function anlikBagla(d) {

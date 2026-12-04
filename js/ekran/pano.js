@@ -7,7 +7,7 @@ import { sorularHTML, sorularBagla } from './sorular.js';
 
 const BOLUM = [
   ['yapiliyor', 'Şu an yapılıyor', 'Genel Müdür ya da bir CEO bu işin üzerinde.'],
-  ['acik', 'Sırada', 'Yazdığın notlar, "notları yap" demeni bekliyor.'],
+  ['acik', 'Sırada', 'Yazdığın işler; Başlat ya da “Tüm notları işleme al” bekliyor.'],
   ['oneri', 'Öneriler', 'Genel Müdür\'ün sonra bakılsın dediği şeyler.'],
 ];
 
@@ -33,9 +33,10 @@ function html(d) {
 
   const { gun, tarih, selam } = tarihBasligi();
   return `
+    <div class="pano">
     <div class="pano-tarih"><span class="selam">${h(selam)}, ${h(gun)}</span><span class="gun">${h(tarih)}</span></div>
     ${terminallerBlokHTML(d)}
-    ${bekleyenSorular(d.projeler).length ? `<section class="blok">${sorularHTML(d)}</section>` : ''}
+    ${bekleyenSorular(d.projeler, d.notlar).length ? `<section class="blok">${sorularHTML(d)}</section>` : ''}
     <section class="blok" aria-labelledby="b-bugun">
       <h2 id="b-bugun" class="blok-baslik">Bugün ne bekliyor</h2>
       ${bolumler || '<p class="bos">Bekleyen bir şey yok. Bir projeye not yazarak başlayabilirsin.</p>'}
@@ -44,7 +45,8 @@ function html(d) {
       <h2 id="b-proje" class="blok-baslik">Projeler</h2>
       ${projeListesi(d, true)}
       ${topluDugmeHTML(d)}
-    </section>`;
+    </section>
+    </div>`;
 }
 
 export const panoEkrani = { html, bagla: (d) => { anaBagla(d); sorularBagla(d); } };

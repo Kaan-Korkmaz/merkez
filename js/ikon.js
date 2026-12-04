@@ -14,6 +14,9 @@ const yol = {
   ev: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
   oynat: '<path d="M8 5.5v13l10.5-6.5z"/>',
   hepsi: '<path d="M5 6v12l7-6z"/><path d="M12 6v12l7-6z"/>',
+  sohbet: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V16A2.5 2.5 0 0 1 4 13.5z"/>',
+  nabiz: '<path d="M3 12h4l2.5-6 4 12 2.5-6h5"/>',
+  rapor: '<path d="M6 3.5h9l3 3V20.5H6z"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/>',
   oneri: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5.9 1.2.9 2V16h5.4v-.2c0-.8.3-1.5.9-2A6 6 0 0 0 12 3z"/>',
 };
 

@@ -1,17 +1,17 @@
 // "Sana sorular": CEO raporlarındaki ❓ kararlar ana sayfanın en üstünde, tek dokunuşla cevaplanır.
 import { bekleyenSorular, pcAcikMi } from '../model.js';
-import { soruCevapla } from '../veri.js';
+import { soruCevapla, notSoruCevapla } from '../veri.js';
 import { $$, h, toast } from '../ui.js';
 
 export function sorularHTML(d) {
-  const l = bekleyenSorular(d.projeler);
+  const l = bekleyenSorular(d.projeler, d.notlar);
   if (!l.length) return '';
   return `
     <div class="sorular" role="region" aria-label="Sana sorular">
       <h3 class="sorular-baslik">Sana sorular<span class="sayi">${l.length}</span></h3>
       <ul>${l.map((s, i) => `
         <li class="soru" data-i="${i}">
-          <small>${h(s.projeAd)}</small>
+          <small>${h(s.projeAd)}${s.is ? ` · ${h(s.is)}` : ''}</small>
           <p>${h(s.soru)}</p>
           <div class="soru-dugmeler">
             <button type="button" class="btn-ikincil" data-cevap="Evet">Evet</button>
@@ -28,7 +28,7 @@ export function sorularHTML(d) {
 }
 
 export function sorularBagla(d) {
-  const l = bekleyenSorular(d.projeler);
+  const l = bekleyenSorular(d.projeler, d.notlar);
   for (const li of $$('.soru[data-i]')) {
     const s = l[+li.dataset.i];
     if (!s) continue;
@@ -38,8 +38,9 @@ export function sorularBagla(d) {
       dugmeler().forEach((b) => { b.disabled = true; });
       try {
         const pc = pcAcikMi(d.pc);
-        await soruCevapla(s.projeId, s.soru, cevap.trim(), pc);
-        toast(pc ? `${s.projeAd} CEO'suna gönderildi, PC başlatıyor` : `${s.projeAd} için not olarak kaydedildi (PC kapalı)`);
+        if (s.notId) await notSoruCevapla(s.notId, s.projeId, s.soru, cevap.trim());
+        else await soruCevapla(s.projeId, s.soru, cevap.trim(), pc);
+        toast(s.notId ? (pc ? `Cevap gitti; ${s.projeAd} işi cevabınla yeniden başlıyor` : `Cevap kaydedildi; PC açılınca iş yeniden başlar`) : pc ? `${s.projeAd} CEO'suna gönderildi, PC başlatıyor` : `${s.projeAd} için not olarak kaydedildi (PC kapalı)`);
       } catch {
         dugmeler().forEach((b) => { b.disabled = false; });
         toast('Gönderilemedi, tekrar dene');

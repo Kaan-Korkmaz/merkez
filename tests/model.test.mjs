@@ -135,3 +135,47 @@ test('sonIslem: projenin en son biten işi, rapor istekleri hariç', () => {
   assert.equal(sonIslem(notlar, 'a').metin, 'Yeni iş');
   assert.equal(sonIslem(notlar, 'c'), null);
 });
+
+test('bekleyenSorular: takılıp açık bırakılan işin sorusu da çıkar (sıradaki ve sorusuz notlar çıkmaz)', async () => {
+  const { bekleyenSorular, soruEki } = await import('../js/model.js');
+  const projeler = [{ id: 'bpt', ad: 'BPT', sira: 1 }];
+  const notlar = [
+    { id: 'a', projeId: 'bpt', durum: 'acik', metin: 'Kalori hedefini düzelt', sonuc: 'Hedef 1500 mü olsun? Evet: 1500 yaparım · Hayır: 1800 kalır' },
+    { id: 'b', projeId: 'bpt', durum: 'acik', metin: 'Sorusuz not', sonuc: null },
+    { id: 'c', projeId: 'bpt', durum: 'acik', kuyruk: true, metin: 'Cevaplandı, sırada', sonuc: 'eski soru' },
+    { id: 'd', projeId: 'bpt', durum: 'bitti', metin: 'Bitti', sonuc: 'yapıldı' },
+  ];
+  const l = bekleyenSorular(projeler, notlar);
+  assert.equal(l.length, 1);
+  assert.deepEqual({ notId: l[0].notId, projeId: l[0].projeId, is: l[0].is }, { notId: 'a', projeId: 'bpt', is: 'Kalori hedefini düzelt' });
+  assert.ok(soruEki('S?', 'Evet').includes('S?') && soruEki('S?', 'Evet').includes('Evet'));
+});
+
+test('raporSatirlari: işaret türe çevrilir, işaretsiz satır düz kalır', async () => {
+  const { raporSatirlari } = await import('../js/model.js');
+  assert.deepEqual(raporSatirlari('✅ 14 video yüklendi\n⚠️ 5 kapak eksik\n- ➡️ Sıradaki konu\nDüz satır'), [
+    { tur: 'bitti', metin: '14 video yüklendi' }, { tur: 'eksik', metin: '5 kapak eksik' },
+    { tur: 'sirada', metin: 'Sıradaki konu' }, { tur: 'duz', metin: 'Düz satır' },
+  ]);
+});
+
+test('projeDurumu: çalışan terminal > soru > yapılıyor > sırada > boşta', async () => {
+  const { projeDurumu } = await import('../js/model.js');
+  const p = { id: 'bpt', acik: 2, kuyrukta: 0, yapiliyor: 1 };
+  assert.equal(projeDurumu(p, [{ projeId: 'bpt', bitti: false }], 1).tur, 'calisiyor');
+  assert.equal(projeDurumu(p, [{ projeId: 'bpt', bitti: true }], 1).tur, 'soru');
+  assert.equal(projeDurumu(p, [], 0).tur, 'suruyor');
+  assert.equal(projeDurumu({ ...p, yapiliyor: 0 }, [], 0).etiket, '2 not bekliyor');
+  assert.equal(projeDurumu({ id: 'x', acik: 0, kuyrukta: 0, yapiliyor: 0 }).tur, 'bosta');
+});
+
+test('bitenIsler: en yeni önce, rapor istekleri hariç', async () => {
+  const { bitenIsler } = await import('../js/model.js');
+  const l = bitenIsler([
+    { id: 'a', projeId: 'p', durum: 'bitti', metin: 'A', guncelleme: 10 },
+    { id: 'b', projeId: 'p', durum: 'bitti', metin: 'B', guncelleme: 30 },
+    { id: 'c', projeId: 'p', durum: 'bitti', metin: 'Durum raporu: x', guncelleme: 40 },
+    { id: 'd', projeId: 'p', durum: 'acik', metin: 'D', guncelleme: 50 },
+  ], 'p');
+  assert.deepEqual(l.map((n) => n.id), ['b', 'a']);
+});

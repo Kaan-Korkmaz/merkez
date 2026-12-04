@@ -19,12 +19,10 @@ function html(d) {
   const adlar = Object.fromEntries(d.projeler.map((p) => [p.id, p.ad]));
   const acik = d.ileride.filter((i) => i.durum !== 'bitti');
   return `
-    <section class="proje-bas">
-      <div>
-        <h1 class="proje-ad">İleride bakılacaklar</h1>
-        <p class="proje-ceo">Not aldıkların ve Genel Müdür'ün önerileri. Yuvarlağa dokun: bakıldı, listeden kalkar.</p>
-      </div>
-    </section>
+    <header class="sayfa-bas">
+      <h1 class="sayfa-ad">İleride bakılacaklar</h1>
+      <p class="sayfa-aciklama">Not aldıkların ve Genel Müdür'ün önerileri. Yuvarlağa dokununca bakıldı sayılır ve listeden kalkar.</p>
+    </header>
     <section class="blok">
       ${acik.length ? `<ul class="ileriler">${acik.map((i) => satir(i, adlar)).join('')}</ul>`
         : '<p class="bos">Bekleyen bir şey yok. Aklına geleni aşağıya yaz.</p>'}
