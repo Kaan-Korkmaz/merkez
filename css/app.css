@@ -451,3 +451,30 @@ textarea::placeholder, input::placeholder { color: var(--soluk); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 @media (pointer: fine) { .kanal-alt { padding-right: 104px; } }
+
+/* ---- Pano: iş akışı (kim · hangi iş · sonucu) ---- */
+.kanallar.pano-akis { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+.ana-bas.pano-tarih { gap: 4px; }
+.akis-baslik { display: flex; align-items: center; gap: 10px; font: 600 19px/1.2 var(--disp); letter-spacing: -0.01em; margin-bottom: 12px; }
+.akislar { display: grid; gap: 10px; }
+.akis { position: relative; border-radius: var(--r-buyuk); background: var(--yuzey); border: 1px solid var(--cizgi); box-shadow: var(--golge); overflow: hidden; transition: border-color .15s; }
+.akis::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--renk); opacity: .55; }
+.akis-yapiliyor::before { opacity: 1; box-shadow: 0 0 18px 1px var(--renk); animation: serit 2.2s ease-in-out infinite; }
+.akis:hover { border-color: var(--cizgi-guclu); }
+.akis > a { display: grid; gap: 8px; padding: 14px 16px 15px 19px; }
+.akis-bas { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.akis-ikon { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; color: var(--renk); background: color-mix(in srgb, var(--renk) 13%, transparent); }
+.akis-ikon .ikon { width: 17px; height: 17px; }
+.akis-bas strong { flex: 1; min-width: 0; font: 600 15px/1.2 var(--disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.akis-zaman { flex: none; display: inline-flex; align-items: center; gap: 8px; color: var(--soluk); font-size: 13px; }
+.akis-yapiliyor .akis-zaman { color: var(--vurgu); font-weight: 500; }
+.akis-is { color: var(--ikinci); overflow-wrap: anywhere; line-height: 1.42; }
+.akis-yapiliyor .akis-is { color: var(--metin); }
+.akis-sonuc { padding: 9px 12px; border-radius: 10px; background: var(--yuzey-2); border-left: 2px solid var(--yesil); color: var(--metin); font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sira { border: 1px solid var(--cizgi); border-radius: var(--r); background: var(--yuzey); overflow: hidden; }
+.sira li + li { border-top: 1px solid var(--cizgi); }
+.sira a { display: flex; align-items: center; gap: 11px; padding: 11px 14px; }
+.sira a:hover { background: var(--yuzey-2); }
+.sira i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--renk); }
+.sira a > span:nth-of-type(1) { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--ikinci); font-size: 14.5px; }
+.sira strong { font: 700 15px var(--disp); }

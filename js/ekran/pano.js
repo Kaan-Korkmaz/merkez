@@ -1,51 +1,88 @@
-import { bugunBekleyen, bekleyenSorular } from '../model.js';
-import { h, tarihBasligi } from '../ui.js';
+// Pano: "kim ne yapıyor, ne bitti" akışı. Her kartın başında kim (CEO · proje), altında hangi iş ve sonucu.
+// Sağda senden beklenenler: sorular, açık terminaller, sıradaki işler, Genel Müdür önerileri.
+import { projeOzeti, notOzet, renkGuvenli } from '../model.js';
+import { h, tarihBasligi, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
-import { projeListesi } from './projeler.js';
-import { topluDugmeHTML, terminallerBlokHTML, anaBagla } from './ortak.js';
+import { RAPOR_ISTEGI } from '../veri.js';
+import { topluDugmeHTML, terminalKapatHTML, anaBagla } from './ortak.js';
 import { sorularHTML, sorularBagla } from './sorular.js';
 
-const BOLUM = [
-  ['yapiliyor', 'Şu an yapılıyor', 'Genel Müdür ya da bir CEO bu işin üzerinde.'],
-  ['acik', 'Sırada', 'Yazdığın işler; Başlat ya da “Tüm notları işleme al” bekliyor.'],
-  ['oneri', 'Öneriler', 'Genel Müdür\'ün sonra bakılsın dediği şeyler.'],
-];
+const GUN = 24 * 3600000;
+const ms = (t) => t?.toMillis?.() ?? (typeof t === 'number' ? t : 0);
+
+// Son 24 saatte bitenler; hiç yoksa en son 3 iş (pano boş kalmasın). Rapor istekleri hariç.
+export function panoBitenler(notlar, simdiMs = Date.now()) {
+  const biten = notlar.filter((n) => n.durum === 'bitti' && !String(n.metin ?? '').startsWith('Durum raporu:'))
+    .sort((a, b) => ms(b.guncelleme) - ms(a.guncelleme));
+  const bugun = biten.filter((n) => simdiMs - ms(n.guncelleme) < GUN).slice(0, 10);
+  return bugun.length ? { baslik: 'Son 24 saatte bitenler', liste: bugun } : { baslik: 'En son bitenler', liste: biten.slice(0, 3) };
+}
+
+function kartHTML(n, p, tur) {
+  const kim = !p ? 'Bilinmeyen proje' : p.ceo === p.ad ? p.ad : `${n.calisan || p.ceo} · ${p.ad}`;
+  return `
+    <li class="akis akis-${tur}" style="--renk:${renkGuvenli(p?.renk)}">
+      <a href="#/proje/${h(n.projeId)}">
+        <span class="akis-bas">
+          <span class="akis-ikon">${ikon(n.projeId)}</span>
+          <strong>${h(kim)}</strong>
+          <span class="akis-zaman">${tur === 'yapiliyor' ? '<span class="durum-nokta durum-yapiliyor"></span>çalışıyor' : h(zamanMetni(n.guncelleme))}</span>
+        </span>
+        <span class="akis-is">${h(notOzet(n.metin, 150))}</span>
+        ${tur === 'bitti' && n.sonuc ? `<span class="akis-sonuc">${h(n.sonuc)}</span>` : ''}
+      </a>
+    </li>`;
+}
 
 function html(d) {
-  const liste = bugunBekleyen(d.notlar, d.ileride, d.projeler);
-  const ad = Object.fromEntries(d.projeler.map((p) => [p.id, p.ad]));
-  const bolumler = BOLUM.map(([tur, baslik, aciklama]) => {
-    const l = liste.filter((x) => x.tur === tur);
-    if (!l.length) return '';
-    return `
-      <div class="bolum bolum-${tur}">
-        <h3 class="bolum-baslik"><span class="durum-nokta durum-${tur}"></span>${baslik}<span class="sayi">${l.length}</span></h3>
-        <p class="bolum-aciklama">${aciklama}</p>
-        <ul class="satirlar">${l.map((x) => `
-          <li><a class="satir" href="${x.projeId ? `#/proje/${h(x.projeId)}` : '#/ileride'}">
-            <span class="satir-metin">${h(x.baslik)}</span>
-            ${x.projeId && tur !== 'acik' ? `<span class="satir-etiket">${h(ad[x.projeId] ?? '')}${x.calisan ? ` · ${h(x.calisan)}` : ''}</span>` : ''}
-            ${tur === 'oneri' ? ikon('oneri', 'satir-ikon') : ''}
-          </a></li>`).join('')}
-        </ul>
-      </div>`;
-  }).join('');
-
+  const proje = Object.fromEntries(d.projeler.map((p) => [p.id, p]));
+  const isler = d.notlar.filter((n) => n.metin !== RAPOR_ISTEGI);
+  const yapilan = isler.filter((n) => n.durum === 'yapiliyor');
+  const biten = panoBitenler(d.notlar);
+  const sirada = projeOzeti(d.projeler, isler).filter((p) => p.acik > 0);
+  const oneriler = d.ileride.filter((x) => x.kaynak === 'gm' && x.durum === 'acik');
+  const terminaller = terminalKapatHTML(d);
   const { gun, tarih, selam } = tarihBasligi();
-  return `
-    <div class="pano">
-    <div class="pano-tarih"><span class="selam">${h(selam)}, ${h(gun)}</span><span class="gun">${h(tarih)}</span></div>
-    ${terminallerBlokHTML(d)}
-    ${bekleyenSorular(d.projeler, d.notlar).length ? `<section class="blok">${sorularHTML(d)}</section>` : ''}
-    <section class="blok" aria-labelledby="b-bugun">
-      <h2 id="b-bugun" class="blok-baslik">Bugün ne bekliyor</h2>
-      ${bolumler || '<p class="bos">Bekleyen bir şey yok. Bir projeye not yazarak başlayabilirsin.</p>'}
-    </section>
-    <section class="blok" aria-labelledby="b-proje">
-      <h2 id="b-proje" class="blok-baslik">Projeler</h2>
-      ${projeListesi(d, true)}
+
+  const yan = `
+    ${sorularHTML(d)}
+    ${terminaller ? `<section class="yan-blok"><h2 class="yan-baslik">PC'de açık terminaller</h2>${terminaller}</section>` : ''}
+    ${sirada.length ? `
+    <section class="yan-blok">
+      <h2 class="yan-baslik">Sırada bekleyen işler</h2>
+      <ul class="sira">${sirada.map((p) => `
+        <li><a href="#/proje/${h(p.id)}" style="--renk:${renkGuvenli(p.renk)}">
+          <i aria-hidden="true"></i><span>${h(p.ad)}</span><strong>${p.acik}</strong><span class="ok" aria-hidden="true">›</span>
+        </a></li>`).join('')}
+      </ul>
       ${topluDugmeHTML(d)}
-    </section>
+    </section>` : ''}
+    ${oneriler.length ? `
+    <section class="yan-blok">
+      <h2 class="yan-baslik">Genel Müdür'ün önerileri</h2>
+      <ul class="sira">${oneriler.slice(0, 5).map((x) => `
+        <li><a href="#/ileride" style="--renk:var(--soluk)"><i aria-hidden="true"></i><span>${h(notOzet(x.metin, 90))}</span><span class="ok" aria-hidden="true">›</span></a></li>`).join('')}
+      </ul>
+    </section>` : ''}`;
+
+  return `
+    <div class="ana ${yan.trim() ? '' : 'ana-tek'}">
+      <section class="ana-sol">
+        <div class="ana-bas pano-tarih"><span class="selam">${h(selam)}, ${h(gun)}</span><span class="gun">${h(tarih)}</span></div>
+        <div class="kanallar pano-akis">
+          <section>
+            <h2 class="akis-baslik"><span class="durum-nokta durum-yapiliyor"></span>Şu an yapılıyor<span class="sayi">${yapilan.length}</span></h2>
+            ${yapilan.length ? `<ul class="akislar">${yapilan.map((n) => kartHTML(n, proje[n.projeId], 'yapiliyor')).join('')}</ul>`
+              : '<p class="bos">Şu an çalışan iş yok.</p>'}
+          </section>
+          <section>
+            <h2 class="akis-baslik">${biten.baslik}<span class="sayi">${biten.liste.length}</span></h2>
+            ${biten.liste.length ? `<ul class="akislar">${biten.liste.map((n) => kartHTML(n, proje[n.projeId], 'bitti')).join('')}</ul>`
+              : '<p class="bos">Henüz biten iş yok. Bir projeye iş yazıp Başlat\'a bas.</p>'}
+          </section>
+        </div>
+      </section>
+      ${yan.trim() ? `<aside class="ana-sag">${yan}</aside>` : ''}
     </div>`;
 }
 
