@@ -8,7 +8,7 @@ import {
   collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp, arrayUnion,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
-import { varsayilanProjeler, cevapNotu, ekNotu, soruEki } from './model.js';
+import { varsayilanProjeler, cevapNotu, ekNotu, soruEki, DOSYA_SINIR } from './model.js';
 
 export const fb = initializeApp(firebaseConfig);
 export const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
@@ -116,9 +116,21 @@ export async function tohumla() {
   }));
 }
 
-export function notEkle(projeId, metin) {
+// Dosya / görsel eki: içerik ayrı belgede (base64), dönen künye nota ya da eke yazılır.
+// Yazma sunucu onayını en çok 6 sn bekler; internet yoksa kuyruğa girer, not ondan sonra gider.
+export async function dosyaYukle(d) {
+  if (!d?.veri || d.boyut > DOSYA_SINIR) throw new Error('Dosya çok büyük');
+  const ref = doc(kol('dosyalar'));
+  const yazma = setDoc(ref, { ad: d.ad, tur: d.tur, boyut: d.boyut, veri: d.veri, olusturma: serverTimestamp() });
+  yazma.catch((e) => console.error('[merkez] dosya', e));
+  await Promise.race([yazma, new Promise((r) => setTimeout(r, 6000))]);
+  return { id: ref.id, ad: d.ad, tur: d.tur, boyut: d.boyut };
+}
+
+export function notEkle(projeId, metin, dosyalar = []) {
   return addDoc(kol('notlar'), {
     projeId, metin: metin.trim(), durum: 'acik', sonuc: null,
+    ...(dosyalar.length ? { dosyalar } : {}),
     olusturma: serverTimestamp(), guncelleme: serverTimestamp(),
   });
 }
@@ -155,12 +167,13 @@ export function ileriSil(id) {
 
 // Nota ek: ek notun altında görünür. Not yapılıyorsa CEO'ya ayrı takip notu açılır (PC açıksa sıraya girer);
 // açık nottaysa ek, iş başlayınca görev metnine eklenir.
-export async function notEkYaz(not, metin, pcAcik) {
-  const ek = { metin: metin.trim(), zamanMs: Date.now() };
+export async function notEkYaz(not, metin, pcAcik, dosyalar = []) {
+  const ek = { metin: metin.trim(), zamanMs: Date.now(), ...(dosyalar.length ? { dosyalar } : {}) };
   await updateDoc(doc(db, 'merkez', UID, 'notlar', not.id), { ekler: arrayUnion(ek), guncelleme: serverTimestamp() });
   if (not.durum !== 'yapiliyor') return 'eklendi';
   const ref = await addDoc(kol('notlar'), {
     projeId: not.projeId, metin: ekNotu(not, ek.metin), durum: 'acik', sonuc: null, ekNotId: not.id,
+    ...(dosyalar.length ? { dosyalar } : {}),
     olusturma: serverTimestamp(), guncelleme: serverTimestamp(),
   });
   if (pcAcik) { await baslatIstegi(ref.id, not.projeId); return 'gonderildi'; }

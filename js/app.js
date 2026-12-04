@@ -13,7 +13,7 @@ import { projeEkrani } from './ekran/proje.js';
 import { ileriEkrani } from './ekran/ileride.js';
 import { raporlarEkrani } from './ekran/raporlar.js';
 
-export const SURUM = '1.8.2';
+export const SURUM = '1.9.0';
 const app = () => $('#app');
 let son = null; // son veri anlık görüntüsü
 // Ana sayfa (#/) = Projeler. Diğer sekmeler üst bardan her sayfada erişilir.

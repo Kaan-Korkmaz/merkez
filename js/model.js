@@ -197,3 +197,27 @@ export function bitenIsler(notlar, projeId, adet = 6) {
 }
 
 export const renkGuvenli = (r) => (/^#[0-9a-f]{3,8}$/i.test(String(r ?? '')) ? r : '#d2b77f');
+
+// ---- Dosya / görsel ekleri ----
+// İçerik Firestore'da merkez/{uid}/dosyalar/{id} belgesinde base64 durur (belge sınırı 1 MiB → ham en çok 700 KB);
+// notta ve ekte yalnız künye ({ id, ad, tur, boyut }) bulunur. Köprü işi başlatırken dosyayı PC'ye indirir.
+export const DOSYA_SINIR = 700 * 1024;
+export const DOSYA_ADET = 6;
+
+// Windows'ta dosya adı olabilecek hale getirir (yol ayırıcı, yasak karakter ve baştaki nokta gider).
+export function dosyaAdiGuvenli(ad) {
+  const t = String(ad ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^[.\s]+/, '').replace(/[.\s]+$/, '').slice(-80);
+  return t || 'dosya';
+}
+
+// Notun bütün dosyaları: işle birlikte eklenenler + sonradan yazılan eklerdekiler (aynı dosya bir kez).
+export function notDosyalari(not) {
+  const gorulen = new Set();
+  return [...(not?.dosyalar ?? []), ...(not?.ekler ?? []).flatMap((e) => e.dosyalar ?? [])]
+    .filter((d) => d && d.id && !gorulen.has(d.id) && gorulen.add(d.id));
+}
+
+export function boyutMetni(b) {
+  const n = Number(b) || 0;
+  return n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+}

@@ -373,6 +373,34 @@ textarea::placeholder, input::placeholder { color: var(--soluk); }
 .klavye-acik .toast { bottom: calc(var(--klavye, 0px) + 84px); }
 .yazi-cubugu textarea { resize: none; min-height: 48px; max-height: 180px; line-height: 1.4; }
 .yazi-cubugu .btn-ana { min-height: 48px; }
+
+/* ---- Dosya / görsel eki ---- */
+.yazi-cubugu, .ek-form { flex-wrap: wrap; }
+.yazi-cubugu textarea, .ek-form textarea { flex: 1 1 0; width: auto; min-width: 0; }
+.atac {
+  flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; cursor: pointer;
+  color: var(--soluk); background: var(--yuzey); border: 1px solid var(--cizgi); touch-action: manipulation;
+}
+.ek-form .atac { width: 44px; height: 44px; }
+.atac:hover, .atac:focus-within { color: var(--vurgu); border-color: rgba(210, 183, 127, 0.5); }
+.dosya-secili { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.dosya-secili[hidden] { display: none; }
+.dosya-cip {
+  display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 5px 9px 5px 6px; border-radius: 10px; cursor: pointer;
+  font-size: 13.5px; color: var(--metin); background: var(--yuzey-2); border: 1px solid var(--cizgi);
+}
+.dosya-cip img { width: 30px; height: 30px; border-radius: 6px; object-fit: cover; }
+.dosya-cip .ikon { width: 16px; height: 16px; color: var(--vurgu); }
+.dosya-cip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 44vw; }
+.dosya-cip b { color: var(--soluk); font-weight: 500; font-size: 17px; line-height: 1; }
+.dosyalar { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; }
+.dosyalar li {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 9px; border-radius: 9px;
+  font-size: 13px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--cizgi);
+}
+.dosyalar .ikon { width: 14px; height: 14px; color: var(--vurgu); }
+.dosyalar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dosyalar small { color: var(--soluk); flex: none; }
 .yazi-cubugu .btn-ana, .ek-form .btn-ikincil { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 
 /* ---- Pano ---- */

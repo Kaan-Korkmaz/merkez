@@ -1,6 +1,6 @@
 import { pcAcikMi, projeOzeti, bitenIsler, renkGuvenli } from '../model.js';
-import { notEkle, notDurum, notSil, notGeriKoy, baslatIstegi, notEkYaz, raporIste, RAPOR_ISTEGI } from '../veri.js';
-import { pcKapaliUyar, terminalKapatHTML, terminalKapatBagla, raporHTML, sonIslemHTML, dokununcaGonder, anlikHTML, anlikBagla, durumBilgisi, rozetHTML, sonucHTML } from './ortak.js';
+import { dosyaYukle, notEkle, notDurum, notSil, notGeriKoy, baslatIstegi, notEkYaz, raporIste, RAPOR_ISTEGI } from '../veri.js';
+import { pcKapaliUyar, terminalKapatHTML, terminalKapatBagla, raporHTML, sonIslemHTML, dokununcaGonder, anlikHTML, anlikBagla, durumBilgisi, rozetHTML, sonucHTML, atacHTML, dosyaSeciliHTML, dosyalarHTML, dosyaBagla } from './ortak.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
 import { ikon } from '../ikon.js';
 
@@ -29,11 +29,13 @@ function isHTML(n, p, pcAcik) {
       <div class="balon balon-ben">
         <span class="balon-kim">Sen · ${h(zamanMetni(n.olusturma))}</span>
         <p>${h(n.metin)}</p>
+        ${dosyalarHTML(n.dosyalar)}
       </div>
       ${(n.ekler ?? []).map((e) => `
       <div class="balon balon-ben balon-ek">
         <span class="balon-kim">Ek · ${h(ekZamani(e))}</span>
         <p>${h(e.metin)}</p>
+        ${dosyalarHTML(e.dosyalar)}
       </div>`).join('')}
       ${n.sonuc ? `
       <div class="balon balon-ceo ${bekleyenSoru ? 'balon-soru' : ''}">
@@ -47,6 +49,8 @@ function isHTML(n, p, pcAcik) {
         <details class="is-ek" data-id="ek-${h(n.id)}">
           <summary>${n.durum === 'yapiliyor' ? 'Ek yaz / sor' : 'Ek yaz'}</summary>
           <form class="ek-form" id="ekf-${h(n.id)}">
+            ${dosyaSeciliHTML()}
+            ${atacHTML()}
             <textarea name="ek" rows="1" placeholder="${n.durum === 'yapiliyor' ? 'Ne durumda, neden durdu, şunu da ekle…' : 'Bu işe eklemek istediğin…'}" aria-label="İşe ek" required></textarea>
             <button class="btn-ikincil" type="submit">Ekle</button>
           </form>
@@ -129,6 +133,8 @@ function html(d, id) {
       </div>
     </div>
     <form class="yazi-cubugu" id="not-form">
+      ${dosyaSeciliHTML()}
+      ${atacHTML()}
       <textarea name="metin" rows="1" placeholder="${h(p.ceo)} için iş yaz…" aria-label="Yeni iş" required></textarea>
       <button class="btn-ana" type="submit">Ekle</button>
     </form>`;
@@ -147,6 +153,7 @@ function bagla(d, id) {
   if (!form) return;
   const ta = $('textarea', form);
   dokununcaGonder(form);
+  const dosya = dosyaBagla(form);
   const boyut = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 180) + 'px'; };
   ta.addEventListener('input', boyut);
   ta.addEventListener('keydown', (e) => {
@@ -156,17 +163,21 @@ function bagla(d, id) {
   });
   form.onsubmit = async (e) => {
     e.preventDefault();
-    const metin = ta.value.trim();
+    const secilen = dosya.al();
+    const metin = ta.value.trim() || (secilen.length ? 'Ekteki dosyaya bak.' : '');
     if (!metin) return;
-    ta.value = ''; boyut(); ta.blur();
+    ta.value = ''; boyut(); ta.blur(); dosya.temizle();
     const btn = $('button[type=submit]', form);
     btn.classList.add('eklendi'); btn.textContent = 'Eklendi ✓';
     navigator.vibrate?.(15);
     setTimeout(() => { btn.classList.remove('eklendi'); btn.textContent = 'Ekle'; }, 1400);
     try {
-      await notEkle(id, metin);
-      toast("İş eklendi; Başlat ile PC'de başlar");
-    } catch { const g = $('#not-form textarea'); if (g) g.value = metin; toast('Eklenemedi, tekrar dene'); }
+      if (secilen.length) toast('Dosya yükleniyor…');
+      const kunye = [];
+      for (const s of secilen) kunye.push(await dosyaYukle(s));
+      await notEkle(id, metin, kunye);
+      toast(kunye.length ? `İş ${kunye.length} dosyayla eklendi; Başlat ile PC'de başlar` : "İş eklendi; Başlat ile PC'de başlar");
+    } catch { const g = $('#not-form textarea'); if (g) g.value = metin; dosya.geriKoy(secilen); toast('Eklenemedi, tekrar dene'); }
   };
 
   $$('.is').forEach((el) => {
@@ -181,20 +192,25 @@ function bagla(d, id) {
     const ekForm = $('.ek-form', el);
     const ekTa = $('textarea', ekForm);
     dokununcaGonder(ekForm);
+    const ekDosya = dosyaBagla(ekForm);
     $('.is-ek', el).addEventListener('toggle', (e) => { if (e.target.open && !ekTa.value) ekTa.focus({ preventScroll: true }); });
     ekTa.addEventListener('input', () => { ekTa.style.height = 'auto'; ekTa.style.height = Math.min(ekTa.scrollHeight, 160) + 'px'; });
     ekForm.onsubmit = async (e) => {
       e.preventDefault();
-      const metin = ekTa.value.trim();
+      const secilen = ekDosya.al();
+      const metin = ekTa.value.trim() || (secilen.length ? 'Ekteki dosyaya bak.' : '');
       if (!metin) return;
-      ekTa.value = ''; ekTa.blur();
+      ekTa.value = ''; ekTa.blur(); ekDosya.temizle();
       try {
-        const s = await notEkYaz(n, metin, pcAcikMi(d.pc));
+        if (secilen.length) toast('Dosya yükleniyor…');
+        const kunye = [];
+        for (const x of secilen) kunye.push(await dosyaYukle(x));
+        const s = await notEkYaz(n, metin, pcAcikMi(d.pc), kunye);
         navigator.vibrate?.(15);
         toast({ eklendi: 'Ek kaydedildi; iş başlayınca CEO görür',
           gonderildi: `Ek ${n.calisan || 'CEO'}'ya gitti; sırası gelince cevaplar`,
           bekliyor: 'Ek kaydedildi; PC açılınca Başlat ile gönder' }[s]);
-      } catch { ekTa.value = metin; toast('Ek kaydedilemedi, tekrar dene'); }
+      } catch { ekTa.value = metin; ekDosya.geriKoy(secilen); toast('Ek kaydedilemedi, tekrar dene'); }
     };
     $('[data-is=bitti]', el).onclick = async () => {
       try {
