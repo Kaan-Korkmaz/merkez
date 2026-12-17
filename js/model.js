@@ -12,6 +12,7 @@ const PROJELER = [
   ['mailer', 'Mailer', '📧', 'Mailer Sorumlusu', '#f472b6', [k('Uygulama', D + 'mailer')]],
   ['oyun', 'Oyun Stüdyosu', '🎮', 'Oyun Stüdyosu', '#fb7185', []],
   ['poe2', 'PoE2', '⚔️', 'Build Ustası', '#d97706', [k('Çalışma', D + 'poe2'), k('PoB buildleri', 'C:\\Users\\xxx\\Documents\\Path of Building (PoE2)\\Builds')]],
+  ['apptech', 'AppTech', '📱', 'Video Editörü', '#22d3ee', [k('Çalışma', D + 'apptech'), k('Ham videolar', D + 'apptech\\ham'), k('Biten videolar', D + 'apptech\\cikti')]],
   ['sistem', 'Sistem', '🖥', 'Sistem Yöneticisi', '#94a3b8', [k('Ajan ofisi', D + 'ajan-ofisi'), k('Merkez', D + 'merkez')]],
   ['gm', 'Genel Müdür', '👔', 'Genel Müdür', '#e5c07b', []],
 ];
