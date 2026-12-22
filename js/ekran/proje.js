@@ -1,4 +1,4 @@
-import { pcAcikMi, projeOzeti, bitenIsler, renkGuvenli } from '../model.js';
+import { pcAcikMi, projeOzeti, bitenIsler, renkGuvenli, sonBitenCumle } from '../model.js';
 import { dosyaYukle, notEkle, notDurum, notSil, notGeriKoy, baslatIstegi, notEkYaz, raporIste, RAPOR_ISTEGI } from '../veri.js';
 import { pcKapaliUyar, terminalKapatHTML, terminalKapatBagla, raporHTML, sonIslemHTML, dokununcaGonder, anlikHTML, anlikBagla, durumBilgisi, rozetHTML, sonucHTML, atacHTML, dosyaSeciliHTML, dosyalarHTML, dosyaBagla } from './ortak.js';
 import { $, $$, h, toast, zamanMetni } from '../ui.js';
@@ -70,6 +70,16 @@ function bitenHTML(n, p) {
     </li>`;
 }
 
+// İş yokken: en son biten iş tek cümleyle (her projede aynı), altında nasıl iş verileceği.
+function bosHTML(d, p) {
+  const son = sonBitenCumle(d.notlar, p.id);
+  return `<div class="bos bos-son">
+    <p>Bekleyen iş yok.</p>
+    ${son ? `<p class="bos-son-is"><span>En son${son.zaman ? ` · ${h(zamanMetni(son.zaman))}` : ''}</span>${h(son.cumle)}</p>` : ''}
+    <p>Aşağıya yaz; Başlat'a basınca ${h(p.ceo)} PC'de işe koyulur.</p>
+  </div>`;
+}
+
 function html(d, id) {
   const p = projeOzeti(d.projeler, d.notlar).find((x) => x.id === id);
   if (!p) return `<p class="bos">Bu proje bulunamadı. <a class="baglanti" href="#/">Ana ekrana dön</a></p>`;
@@ -123,7 +133,7 @@ function html(d, id) {
 
         <section class="proje-sag" aria-label="İşler">
           <h2 class="kart-baslik">İşler</h2>
-          ${gruplar || `<p class="bos">Bekleyen iş yok. Aşağıya yaz; Başlat'a basınca ${h(p.ceo)} PC'de işe koyulur.</p>`}
+          ${gruplar || bosHTML(d, p)}
           ${bitenler.length ? `
           <details class="bitenler" data-id="bitenler-${h(p.id)}">
             <summary>Son bitenler<span class="sayi">${bitenler.length}</span></summary>

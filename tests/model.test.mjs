@@ -205,3 +205,16 @@ test('soruParcala ve kimMetni: soru ile Evet/Hayır sonucu ayrılır; kartın ba
   const l = bekleyenSorular([{ id: 'bpt', ad: 'BPT', ceo: 'Kişisel Trainer', sira: 1, rapor: '❓ Konu onayı' }]);
   assert.equal(l[0].kim, 'Kişisel Trainer · BPT');
 });
+
+test('sonBitenCumle: son biten işin Yapıldı kısmı tek cümle', async () => {
+  const { sonBitenCumle } = await import('../js/model.js');
+  const t = (m) => ({ toMillis: () => m });
+  const notlar = [
+    { projeId: 'a', durum: 'bitti', metin: 'eski', sonuc: 'Yapıldı: eski iş', guncelleme: t(1) },
+    { projeId: 'a', durum: 'bitti', metin: 'yeni', sonuc: 'Yapıldı: 3 video yüklendi · Kaldı: kapak · Çıktı: Desktop\\x', guncelleme: t(5) },
+    { projeId: 'b', durum: 'bitti', metin: 'logoyu düzelt', sonuc: null, guncelleme: t(2) },
+  ];
+  assert.equal(sonBitenCumle(notlar, 'a').cumle, '3 video yüklendi.');
+  assert.equal(sonBitenCumle(notlar, 'b').cumle, 'Logoyu düzelt.');
+  assert.equal(sonBitenCumle(notlar, 'c'), null);
+});

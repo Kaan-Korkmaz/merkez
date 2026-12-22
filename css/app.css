@@ -277,6 +277,10 @@ textarea::placeholder, input::placeholder { color: var(--soluk); }
 .rapor-kart .bos { margin-bottom: 4px; }
 .son-islem { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--yuzey-2); color: var(--ikinci); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .son-islem span { display: block; color: var(--soluk); font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+.bos-son { max-width: 60ch; }
+.bos-son p { margin: 0 0 8px; }
+.bos-son .bos-son-is { padding: 10px 12px; border-radius: 10px; background: var(--yuzey-2); color: var(--ikinci); line-height: 1.45; overflow-wrap: anywhere; }
+.bos-son .bos-son-is span { display: block; color: var(--soluk); font-size: 12px; font-weight: 600; margin-bottom: 2px; }
 .anlik { display: grid; gap: 8px; margin-top: 10px; }
 .anlik:empty { display: none; }
 .anlik-kutu { border: 1px dashed var(--cizgi-guclu); border-radius: 10px; padding: 9px 12px 3px; }

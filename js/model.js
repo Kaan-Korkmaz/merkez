@@ -168,6 +168,16 @@ export function sonIslem(notlar, projeId) {
   return { metin: n.sonuc || notOzet(n.metin, 120), zaman: n.guncelleme ?? null, calisan: n.calisan ?? null };
 }
 
+// "Bekleyen iş yok" altında: en son biten işin tek cümlelik özeti (sonucun "Yapıldı" kısmı; sonuç yoksa işin kendisi).
+export function sonBitenCumle(notlar, projeId) {
+  const s = sonIslem(notlar, projeId);
+  if (!s) return null;
+  const yapildi = sonucParcala(s.metin).find((x) => x.tur === 'yapildi')?.metin || s.metin;
+  let cumle = notOzet(String(yapildi).replace(/\s+/g, ' ').trim(), 140);
+  if (cumle && !/[.!?…]$/.test(cumle)) cumle += '.';
+  return { cumle: cumle.charAt(0).toLocaleUpperCase('tr') + cumle.slice(1), zaman: s.zaman };
+}
+
 // Rapor / anlık durum satırlarını türüne ayırır: baştaki işaret (✅ ⏳ ⚠️ ➡️ ❓ …) ekranda emoji yerine renkli im olur.
 const IMLER = [['✅', 'bitti'], ['⏳', 'suruyor'], ['⚠️', 'eksik'], ['⚠', 'eksik'], ['➡️', 'sirada'], ['➡', 'sirada'], ['❓', 'soru'],
   ['💤', 'bosta'], ['🔧', 'adim'], ['💬', 'mesaj'], ['📋', 'sayi'], ['📝', 'gunluk']];
