@@ -1,0 +1,35 @@
+// Sekreter sayfasının saf mantığı: hangi kart sorulur, abonelik ne zaman yenilenir, ayda ne tutar.
+export const gunYaz = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const gunOku = (s) => { const [y, a, g] = s.split('-').map(Number); return new Date(y, a - 1, g); };
+export const gunFarki = (s, bugun = gunYaz()) => Math.round((gunOku(s) - gunOku(bugun)) / 86400000);
+
+export const sorulur = (k, bugun = gunYaz()) => k.tur === 'mail' && (k.durum === 'acik' || (k.durum === 'sonra' && k.sonraGun <= bugun));
+// Önemliler önce, sonra emin olunmayanlar, en sonda reklam gibi duranlar.
+export function masa(kartlar, bugun) {
+  const puan = (k) => (k.sinif === 'onemli' ? 0 : k.reklam ? 2 : 1);
+  return kartlar.filter((k) => sorulur(k, bugun)).sort((a, b) => puan(a) - puan(b) || String(b.tarih).localeCompare(String(a.tarih)));
+}
+export const yeniden = (l) => [...l].sort((a, b) => String(b.tarih).localeCompare(String(a.tarih)));
+
+function donemEkle(s, donem, n) {
+  const d = gunOku(s), ay = d.getMonth() + (donem === 'yil' ? 12 * n : n), son = new Date(d.getFullYear(), ay + 1, 0).getDate();
+  return gunYaz(new Date(d.getFullYear(), ay, Math.min(d.getDate(), son)));
+}
+// Sıradaki ödeme. Tarihi geçtiği hâlde yeni makbuz gelmediyse üyelik bitmiş olabilir: toplama katılmaz.
+export function yenilenme(a, bugun = gunYaz()) {
+  const tarih = a.sonraki || (a.odendi && a.donem ? donemEkle(a.odendi, a.donem, 1) : '');
+  if (!tarih) return { tarih: '', bitmis: false };
+  return { tarih, tahmini: !a.sonraki, bitmis: gunFarki(tarih, bugun) < -10 };
+}
+export function aylikToplam(l, bugun) {
+  const t = new Map();
+  for (const a of l) if (a.tutar && a.donem && !yenilenme(a, bugun).bitmis) t.set(a.para, (t.get(a.para) ?? 0) + (a.donem === 'yil' ? a.tutar / 12 : a.tutar));
+  return [...t].map(([para, tutar]) => ({ para, tutar }));
+}
+export const paraYaz = (tutar, para) => { try { return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: para, minimumFractionDigits: tutar % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(tutar); } catch { return `${tutar} ${para}`; } };
+export function neZaman(s, bugun = gunYaz()) {
+  const f = gunFarki(s, bugun);
+  if (f === 0) return 'bugün'; if (f === 1) return 'yarın'; if (f > 1 && f < 8) return `${f} gün sonra`;
+  return gunOku(s).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', ...(Math.abs(f) > 300 ? { year: 'numeric' } : {}) });
+}
+export const ASAMA = { basvuruldu: 'Başvuruldu', incelendi: 'İncelendi', gorusme: 'Görüşme', teklif: 'Teklif', olumsuz: 'Olumsuz', ilan: 'İlan', mesaj: 'Mesaj' };

@@ -1,19 +1,21 @@
 // Merkez 2: açılış, giriş ve parçaların birleştiği yer. Ekran bir kez kurulur; veri gelince yalnız ilgili parça güncellenir.
 import { girisDinle, girisYap, cikisYap, abone, baslat, durdur, tohumla } from './veri.js';
-import { sohbetleriDinle, bildirimDestegi, bildirimAc, bildirimTazele } from './sohbet-veri.js';
+import { sohbetleriDinle, bildirimDestegi, bildirimAc, bildirimTazele, okunduYaz } from './sohbet-veri.js';
 import { sahipMi } from './sahip.js';
-import { okunmadi } from './model.js';
+import { sekreterDinle } from './sekreter-veri.js';
+import { okunmadi, pcAcikMi } from './model.js';
 import { zoomEngeli } from './dosya.js';
 import { LOGO } from './ikon.js';
 import { $, h, toast } from './ui.js';
 import { listeCiz, NOTLARIM } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
-import { gecisKur, git, mobil, kagitKapat } from './ekran/gecis.js';
+import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, masaAc } from './ekran/sekreter.js';
+import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.5.2';
+export const SURUM = '2.6.0';
 const app = () => $('#app');
-let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null;
+let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
 const cizgi = (d, kalin = 2) => `<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${kalin}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const kabuk = () => `
@@ -21,6 +23,7 @@ const kabuk = () => `
     <section class="kat" id="liste"><header class="ust"><h1>${LOGO}Merkez</h1><span class="pc" id="pc"><i></i><span></span></span></header>
       <div class="kay"><div id="kur-davet"></div><div id="davet"></div><nav id="satirlar" aria-label="Sohbetler"></nav></div></section>
     <div class="kat" id="bosluk"><p>Konuşmak için soldan birini seç.</p></div>
+    ${sekreterSayfasi(cizgi('M15 5l-7 7 7 7'))}
     <section class="kat" id="sohbet">
       <header class="bas"><button type="button" class="yuv geri" id="geri" aria-label="Geri">${cizgi('M15 5l-7 7 7 7')}</button>
         <span class="simge" id="b-simge"></span><div class="kim"><b id="b-ad"></b><span id="b-durum"></span></div>
@@ -38,33 +41,50 @@ const kabuk = () => `
 
 const bul = (id) => (id === NOTLARIM.id ? NOTLARIM : veri?.projeler.find((p) => p.id === id));
 // Adres geçmişe eklenmez: iPhone'un kendi kenar kaydırması bizim geçişle çakışmasın.
-const adres = (id) => history.replaceState(null, '', id ? `#/s/${id}` : '#/');
+const adres = (id) => history.replaceState(null, '', id ? `#/s/${id}` : sayfa ? '#/sekreter' : '#/');
+const sayfaKoy = (acik) => { sayfa = acik; $('#kok').classList.toggle('sek-acik', acik); };
 
 function ac(id) {
   const p = bul(id);
   if (!p) return;
   kagitKapat();
   if (acikSohbet() !== id) sohbetAc(p);
+  sayfaKoy(id === 'sekreter'); // Sekreter'in sohbetinden geri dönünce sayfası açık kalır
   $('#kok').classList.add('sohbet-acik');
+  katlar('#sohbet', sayfa ? '#sek' : '#liste');
   adres(id); git(0); guncelle();
   if (!mobil()) $('#yazi textarea').focus();
 }
+function sekreterAc() {
+  kagitKapat();
+  if (acikSohbet()) { sohbetKapat(); $('#kok').classList.remove('sohbet-acik'); }
+  sayfaKoy(true); masaAc();
+  katlar('#sek', '#liste'); adres(null); git(0); guncelle();
+}
 // Bilgisayarda kişiye tıklayınca onun terminali açılır (açıksa öne gelir); telefonda yalnız sohbet açılır.
 const bilgisayar = () => /Windows/.test(navigator.userAgent) && matchMedia('(pointer: fine)').matches;
-function sec(id) {
+function sec(id, sohbeti = false) {
+  if (id === 'sekreter' && !sohbeti) return sekreterAc();
   ac(id);
   if (!bilgisayar() || id === NOTLARIM.id) return;
   const a = document.createElement('a');
   a.href = `merkez://ceo/${id}`; document.body.append(a); a.click(); a.remove();
 }
 function geri() {
-  sohbetKapat(); $('#kok').classList.remove('sohbet-acik');
-  adres(null); git(1); guncelle();
+  if (acikSohbet()) {
+    sohbetKapat(); $('#kok').classList.remove('sohbet-acik');
+    git(1); if (sayfa) katlar('#sek', '#liste'); // sohbet çekildi, sıradaki geri Sekreter'i kapatır
+  } else { git(1); sayfaKoy(false); }
+  adres(null); guncelle();
 }
 
 function guncelle() {
   if (!hazir) return;
-  listeCiz(veri, sohbetler, acikSohbet(), sec);
+  const sk = sohbetler.sekreter, kisa = sekreterKisa().replace(/[*]/g, '').replace(/\s+/g, ' ').slice(0, 160);
+  // Sabah özeti sayfanın kendisinde görünüyor: sayfa açılınca o mesaj okunmuş sayılır.
+  if (sayfa && !acikSohbet() && document.visibilityState === 'visible' && sk && okunmadi(sk) && kisa && sk.son === kisa) okunduYaz('sekreter');
+  listeCiz(veri, sohbetler, acikSohbet() ?? (sayfa ? 'sekreter' : null), sec);
+  sekreterVeri(sekVeri, { pc: pcAcikMi(veri.pc), okunmadi: okunmadi(sk ?? {}) });
   sohbetVeri(veri, sohbetler);
   const n = Object.values(sohbetler).filter(okunmadi).length;
   if (n) navigator.setAppBadge?.(n).catch(() => {}); else navigator.clearAppBadge?.().catch(() => {});
@@ -98,7 +118,8 @@ function davet() {
 
 function kur() {
   app().innerHTML = kabuk();
-  gecisKur({ geri, acikMi: () => !!acikSohbet() });
+  sekreterKur({ geri, sohbet: () => sec('sekreter', true) });
+  gecisKur({ geri, acikMi: () => !!acikSohbet() || sayfa });
   sohbetKur();
   $('#geri').onclick = geri;
   $('#ayrinti').onclick = () => { const p = bul(acikSohbet()); if (p) ayrintiAc(veri, p, sohbetler[p.id]); };
@@ -106,10 +127,11 @@ function kur() {
   kurDaveti(); davet(); bildirimTazele();
 }
 
+const hedef = (u) => (u === '#/sekreter' ? '/sekreter' : String(u).match(/^#\/s\/([\w-]+)$/)?.[1] ?? null);
 function adrestenAc() {
-  const id = istenen ?? (location.hash.match(/^#\/s\/([\w-]+)$/)?.[1] || null);
+  const id = istenen ?? (hedef(location.hash));
   istenen = null;
-  if (id && bul(id)) ac(id); else if (!mobil() && !acikSohbet()) ac('gm');
+  if (id === '/sekreter') sekreterAc(); else if (id && bul(id)) ac(id); else if (!mobil() && !acikSohbet()) ac('gm');
 }
 
 const bilgi = (baslik, metin, dugme) => { app().innerHTML = `<main class="giris"><div class="giris-kutu"><h1>${h(baslik)}</h1><p class="ipucu">${metin}</p><br><button class="btn-ana" type="button">${h(dugme)}</button></div></main>`; return $('.btn-ana'); };
@@ -140,12 +162,12 @@ function basla() {
   zoomEngeli();
   girisDinle((u) => {
     birak.forEach((f) => f()); birak = [];
-    durdur(); veri = null; hazir = false; sohbetler = {}; sohbetGeldi = false;
+    durdur(); veri = null; sekVeri = null; sayfa = false; hazir = false; sohbetler = {}; sohbetGeldi = false;
     if (!u) return girisGoster();
     if (!sahipMi(u.uid)) { bilgi('Bu uygulama özeldir', `Bu hesapla Merkez'e erişilemez.<br>Hesap kimliği: <code>${h(u.uid)}</code>`, 'Çıkış yap').onclick = () => cikisYap(); return; }
     app().innerHTML = '<div class="yukleniyor">Merkez açılıyor…</div>';
     baslat(u.uid);
-    birak = [abone(veriGeldi), sohbetleriDinle((s) => { sohbetler = s; if (sohbetGeldi) guncelle(); else { sohbetGeldi = true; if (veri) veriGeldi(veri); } })];
+    birak = [abone(veriGeldi), sekreterDinle((s) => { sekVeri = s; guncelle(); }), sohbetleriDinle((s) => { sohbetler = s; if (sohbetGeldi) guncelle(); else { sohbetGeldi = true; if (veri) veriGeldi(veri); } })];
     tohumla().catch((e) => console.error('[merkez] tohum', e));
   });
   // PC sinyali kesilince ve gün değişince liste kendiliğinden tazelensin.
@@ -159,13 +181,13 @@ function swKur() {
   let yenilendi = false;
   const yenile = () => {
     if (yenilendi) return;
-    if ($('#yazi textarea')?.value && document.visibilityState === 'visible') { document.addEventListener('visibilitychange', yenile, { once: true }); return; }
+    if (($('#yazi textarea')?.value || $('#sek textarea')?.value) && document.visibilityState === 'visible') { document.addEventListener('visibilitychange', yenile, { once: true }); return; }
     yenilendi = true; location.reload();
   };
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (eskiVardi) yenile(); });
   navigator.serviceWorker.addEventListener('message', (e) => {
-    const id = e.data?.tur === 'ac' && String(e.data.url).match(/^#\/s\/([\w-]+)$/)?.[1];
-    if (id) { if (hazir) ac(id); else istenen = id; }
+    const id = e.data?.tur === 'ac' && hedef(e.data.url);
+    if (id) { istenen = id; if (hazir) adrestenAc(); }
   });
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
     const bak = () => reg.update().catch(() => {});

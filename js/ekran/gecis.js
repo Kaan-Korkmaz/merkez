@@ -1,9 +1,11 @@
-// Ekran geçişleri: sohbet sağdan gelir, parmakla sağa çekilince geri gider; ayrıntı alttan açılır. Klavye ölçüsü de burada.
+// Ekran geçişleri: sayfa (sohbet ya da Sekreter) sağdan gelir, parmakla sağa çekilince geri gider; ayrıntı alttan açılır. Klavye ölçüsü de burada.
 import { $ } from '../ui.js';
 
 const EGRI = 'cubic-bezier(.32,.72,0,1)';
 export const mobil = () => !matchMedia('(min-width: 820px)').matches;
-let liste, sohbet, yer = 1, sira = 0;
+const KATLAR = ['#liste', '#sek', '#sohbet'];
+let liste, sohbet, yer = 1, sira = 0; // liste: alttaki kat, sohbet: onun üstünde hareket eden kat
+export function katlar(ust, alt) { sohbet = $(ust); liste = $(alt); }
 
 function koy(x) {
   yer = x;
@@ -15,12 +17,14 @@ const gecis = (v) => { for (const e of [liste, sohbet]) e.style.transition = v; 
 export function git(x, aninda = false) {
   if (!mobil()) return;
   const no = ++sira;
-  sohbet.style.visibility = 'visible';
+  const [a, u] = [liste, sohbet];
+  for (const k of KATLAR.map((x) => $(x))) if (k !== a && k !== u) { k.style.visibility = 'hidden'; k.inert = true; }
+  a.style.visibility = u.style.visibility = 'visible';
   gecis(aninda ? 'none' : `transform .48s ${EGRI}, opacity .48s ${EGRI}`);
   void sohbet.offsetWidth;
   koy(x);
-  liste.inert = x === 0; sohbet.inert = x === 1;
-  setTimeout(() => { if (no === sira && x === 1) sohbet.style.visibility = 'hidden'; }, aninda ? 0 : 500);
+  a.inert = x === 0; u.inert = x === 1;
+  setTimeout(() => { if (no === sira) (x === 1 ? u : a).style.visibility = 'hidden'; }, aninda ? 0 : 500);
 }
 export function kagitAc() { $('#kok').classList.add('kagit-acik'); $('#kagit').inert = false; $('#kagit').scrollTop = 0; }
 export function kagitKapat() { $('#kok').classList.remove('kagit-acik'); $('#kagit').inert = true; }
@@ -32,10 +36,10 @@ function tiklamaYut() {
 }
 
 export function gecisKur({ geri, acikMi }) {
-  liste = $('#liste'); sohbet = $('#sohbet');
+  katlar('#sohbet', '#liste');
   let s = null;
-  sohbet.addEventListener('pointerdown', (e) => {
-    if (mobil() && e.isPrimary && !e.target.closest('textarea')) s = { x: e.clientX, y: e.clientY, son: e.clientX, t: e.timeStamp, hiz: 0 };
+  for (const k of ['#sohbet', '#sek']) $(k).addEventListener('pointerdown', (e) => {
+    if (e.currentTarget === sohbet && mobil() && e.isPrimary && !e.target.closest('textarea')) s = { x: e.clientX, y: e.clientY, son: e.clientX, t: e.timeStamp, hiz: 0 };
   });
   addEventListener('pointermove', (e) => {
     if (!s || !e.isPrimary) return;
@@ -43,7 +47,7 @@ export function gecisKur({ geri, acikMi }) {
     if (!s.surer) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > dx) { s = null; return; }
       if (dx < 10) return;
-      s.surer = true; sira++; gecis('none'); sohbet.style.visibility = 'visible';
+      s.surer = true; sira++; gecis('none'); sohbet.style.visibility = liste.style.visibility = 'visible';
     }
     s.hiz = 0.7 * (e.clientX - s.son) / Math.max(1, e.timeStamp - s.t) + 0.3 * s.hiz;
     s.son = e.clientX; s.t = e.timeStamp;
@@ -75,7 +79,7 @@ export function gecisKur({ geri, acikMi }) {
 
   const duzen = () => {
     if (mobil()) git(acikMi() ? 0 : 1, true);
-    else { sira++; for (const e of [liste, sohbet]) { e.style.transition = e.style.transform = e.style.opacity = e.style.visibility = ''; e.inert = false; } }
+    else { sira++; for (const e of KATLAR.map((x) => $(x))) { e.style.transition = e.style.transform = e.style.opacity = e.style.visibility = ''; e.inert = false; } }
   };
   matchMedia('(min-width: 820px)').addEventListener('change', duzen);
   duzen(); kagit.inert = true;
