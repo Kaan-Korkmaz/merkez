@@ -10,10 +10,11 @@ import { $, h, toast } from './ui.js';
 import { listeCiz, NOTLARIM } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
-import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc } from './ekran/sekreter.js';
+import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc, detayKapat, masaSayisi } from './ekran/sekreter.js';
+import { gelenlerCiz, gelenlerKur, soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.7.0';
+export const SURUM = '2.8.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -21,8 +22,12 @@ const cizgi = (d, kalin = 2) => `<svg class="ikon" viewBox="0 0 24 24" fill="non
 const kabuk = () => `
   <div id="kok">
     <section class="kat" id="liste"><header class="ust"><h1>${LOGO}Merkez</h1><span class="pc" id="pc"><i></i><span></span></span></header>
-      <div class="kay"><div id="kur-davet"></div><div id="davet"></div><nav id="satirlar" aria-label="Sohbetler"></nav></div>
-      <nav class="sekmeler" id="liste-sekme" role="tablist" aria-label="Merkez"><button type="button" role="tab" data-sekme="ana">${ikon('ev')}<i></i><span>Ana sayfa</span></button><button type="button" role="tab" data-sekme="projeler">${ikon('klasor')}<i></i><span>Projeler</span></button></nav></section>
+      <div class="sayfalar">
+        <div class="kay" data-sayfa="projeler"><nav id="proje-satirlar" aria-label="Projeler"></nav></div>
+        <div class="kay" data-sayfa="ana"><div id="kur-davet"></div><div id="davet"></div><nav id="ana-satirlar" aria-label="Genel Müdür ve Sekreter"></nav></div>
+        <div class="kay" data-sayfa="gelen"><div id="gelen"><form class="cevap" id="gelen-not"><textarea name="metin" rows="1" placeholder="Aklına geleni yaz" aria-label="Yeni not" enterkeyhint="done"></textarea><button type="submit" class="yuv gonder" aria-label="Notu ekle">${cizgi('M12 5v14M5 12h14')}</button></form><div id="gelen-ic"></div></div></div>
+      </div>
+      <nav class="sekmeler" id="liste-sekme" role="tablist" aria-label="Merkez">${[['projeler', 'klasor', 'Projeler'], ['ana', 'ev', 'Ana sayfa'], ['gelen', 'rapor', 'Notlar']].map(([id, i, ad]) => `<button type="button" role="tab" data-sekme="${id}">${ikon(i)}<i></i><span>${ad}</span></button>`).join('')}</nav></section>
     <div class="kat" id="bosluk"><p>Konuşmak için soldan birini seç.</p></div>
     ${sekreterSayfasi(cizgi('M15 5l-7 7 7 7'))}
     <section class="kat" id="sohbet">
@@ -51,14 +56,14 @@ function ac(id) {
   kagitKapat();
   if (acikSohbet() !== id) sohbetAc(p);
   sayfaKoy(id === 'sekreter' && sayfa); // sayfasından açılan sohbet kapanınca o sayfaya dönülür
-  sekme = SABIT.includes(id) ? 'ana' : 'projeler';
+  if (sekme !== 'gelen') sekmeGit(SABIT.includes(id) ? 'ana' : 'projeler');
   $('#kok').classList.add('sohbet-acik');
   katlar('#sohbet', sayfa ? '#sek' : '#liste');
   adres(id); git(0); guncelle();
   if (!mobil()) $('#yazi textarea').focus();
 }
 function sekreterAc(bolum = 'masa') {
-  sekme = 'ana';
+  if (sekme !== 'gelen') sekmeGit('ana');
   kagitKapat();
   if (acikSohbet()) { sohbetKapat(); $('#kok').classList.remove('sohbet-acik'); }
   sayfaKoy(true); bolumAc(bolum);
@@ -76,8 +81,29 @@ function geri() {
   if (acikSohbet()) {
     sohbetKapat(); $('#kok').classList.remove('sohbet-acik');
     git(1); if (sayfa) katlar('#sek', '#liste'); // sohbet çekildi, sıradaki geri Sekreter'i kapatır
-  } else { git(1); sayfaKoy(false); }
+  } else if (detayKapat()) { git(0); return; } else { git(1); sayfaKoy(false); }
   adres(null); guncelle();
+}
+
+// Üç sayfa yan yana durur, ana sayfa ortada: parmakla kaydırılır ya da alttan seçilir.
+const SAYFALAR = ['projeler', 'ana', 'gelen'];
+const sekmeIsaretle = () => document.querySelectorAll('#liste-sekme button').forEach((b) => b.setAttribute('aria-selected', b.dataset.sekme === sekme));
+function sekmeGit(yeni, yumusak = false) {
+  sekme = yeni; sekmeIsaretle();
+  const k = $('.sayfalar');
+  k.scrollTo({ left: SAYFALAR.indexOf(sekme) * k.clientWidth, behavior: yumusak && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
+}
+function sayfalarKur() {
+  const k = $('.sayfalar');
+  let hedefte = 0;
+  $('#liste-sekme').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; hedefte = Date.now(); if (b.dataset.sekme === sekme) $(`[data-sayfa=${sekme}]`).scrollTo({ top: 0, behavior: 'smooth' }); sekmeGit(b.dataset.sekme, true); };
+  k.addEventListener('scroll', () => {
+    if (Date.now() - hedefte < 600 || !k.clientWidth) return;
+    const y = SAYFALAR[Math.round(k.scrollLeft / k.clientWidth)];
+    if (y && y !== sekme) { sekme = y; sekmeIsaretle(); if (matchMedia('(pointer: coarse)').matches) $('#gelen-not textarea').blur(); }
+  }, { passive: true });
+  new ResizeObserver(() => sekmeGit(sekme)).observe(k);
+  sekmeGit(sekme);
 }
 
 function guncelle() {
@@ -87,7 +113,8 @@ function guncelle() {
   if (sayfa && !acikSohbet() && document.visibilityState === 'visible' && sk && okunmadi(sk) && kisa && sk.son === kisa) okunduYaz('sekreter');
   sekreterVeri(sekVeri, { pc: pcAcikMi(veri.pc), okunmadi: okunmadi(sk ?? {}) });
   const bolumde = sayfa && !acikSohbet();
-  listeCiz(veri, sohbetler, acikSohbet(), sec, { sekme, bolumler: sekreterBolumleri(!!sekVeri), acikBolum: bolumde ? acikBolum() : null, bolumAc: sekreterAc });
+  listeCiz(veri, sohbetler, acikSohbet(), sec, { soru: soruSayisi(veri, masaSayisi()), bolumler: sekreterBolumleri(!!sekVeri), acikBolum: bolumde ? acikBolum() : null, bolumAc: sekreterAc });
+  gelenlerCiz(veri, masaSayisi());
   sohbetVeri(veri, sohbetler);
   const n = Object.values(sohbetler).filter(okunmadi).length;
   if (n) navigator.setAppBadge?.(n).catch(() => {}); else navigator.clearAppBadge?.().catch(() => {});
@@ -127,7 +154,7 @@ function kur() {
   $('#geri').onclick = geri;
   $('#ayrinti').onclick = () => { const p = bul(acikSohbet()); if (p) ayrintiAc(veri, p, sohbetler[p.id]); };
   hazir = true;
-  $('#liste-sekme').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; sekme = b.dataset.sekme; $('#liste .kay').scrollTop = 0; guncelle(); };
+  sayfalarKur(); gelenlerKur({ masaAc: sekreterAc, sohbetAc: ac });
   kurDaveti(); davet(); bildirimTazele();
 }
 
@@ -185,7 +212,7 @@ function swKur() {
   let yenilendi = false;
   const yenile = () => {
     if (yenilendi) return;
-    if (($('#yazi textarea')?.value || $('#sek textarea')?.value) && document.visibilityState === 'visible') { document.addEventListener('visibilitychange', yenile, { once: true }); return; }
+    if (($('#yazi textarea')?.value || $('#sek textarea')?.value || $('#gelen-not textarea')?.value) && document.visibilityState === 'visible') { document.addEventListener('visibilitychange', yenile, { once: true }); return; }
     yenilendi = true; location.reload();
   };
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (eskiVardi) yenile(); });

@@ -1,10 +1,10 @@
 // Merkez service worker — kabuk önbelleği (veri Firestore'un kendi çevrimdışı önbelleğinde)
-const SURUM = '2.7.0';
+const SURUM = '2.8.0';
 const ONBELLEK = 'merkez-' + SURUM;
 const KABUK = [
   './', 'index.html', 'manifest.json', 'css/app.css',
   'js/app.js', 'js/veri.js', 'js/sohbet-veri.js', 'js/sekreter-veri.js', 'js/sekreter-mantik.js', 'js/model.js', 'js/ui.js', 'js/sahip.js', 'js/firebase-config.js', 'js/ikon.js', 'js/dosya.js', 'js/ses.js',
-  'js/ekran/liste.js', 'js/ekran/sohbet.js', 'js/ekran/ayrinti.js', 'js/ekran/gecis.js', 'js/ekran/sekreter.js',
+  'js/ekran/liste.js', 'js/ekran/sohbet.js', 'js/ekran/ayrinti.js', 'js/ekran/gecis.js', 'js/ekran/sekreter.js', 'js/ekran/gelenler.js',
   'icons/icon-192.png', 'icons/apple-touch-icon.png',
 ];
 

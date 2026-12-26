@@ -14,3 +14,4 @@ export const notDurumu = (id, durum) => setDoc(belge('sekreter', id), { durum },
 export const notEkle = (metin) => addDoc(koleksiyon('sekreter'), { tur: 'not', metin, durum: 'not', zaman: serverTimestamp() });
 export const ozetIstegi = (istek, ek = {}) => setDoc(belge('sekreter', 'ozet'), { istek, istekMs: Date.now(), hata: '', ...ek }, { merge: true });
 export const gizliYaz = (gizli) => setDoc(belge('sekreter', 'ayar'), { gizli }, { merge: true });
+export const govdeIste = (id) => setDoc(belge('sekreter', id), { govdeIstek: true, govdeHata: false }, { merge: true });

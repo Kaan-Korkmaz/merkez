@@ -1,10 +1,10 @@
 // Sekreter: kendi sekmeleri olan ayrı bir sayfa. Masa tek tek sorar; Mailler, Kariyer, Notlar ve Üyelikler kayıtları tutar.
 import { $, h, toast } from '../ui.js';
-import { kararYolla, notDurumu, notEkle, ozetIstegi, gizliYaz } from '../sekreter-veri.js';
+import { govdeIste, kararYolla, notDurumu, notEkle, ozetIstegi, gizliYaz } from '../sekreter-veri.js';
 import { mesajYolla } from '../sohbet-veri.js';
 import { masa, yeniden, yenilenme, aylikToplam, paraYaz, neZaman, gunYaz, gunFarki, ASAMA } from '../sekreter-mantik.js';
 
-let v = { kartlar: [], ozet: {}, gizli: [] }, sekme = 'masa', acik = null, tekTek = false, pcAcik = false, cizilen = '', ucan = false;
+let v = { kartlar: [], ozet: {}, gizli: [] }, sekme = 'masa', acik = null, tekTek = false, pcAcik = false, cizilen = '', ucan = false, listeYer = 0;
 const cizgi = (d) => `<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const SEKME = {
   masa: ['Masa', '<path d="M5 9.5h14v10H5z"/><path d="M7 6.5h10M9 3.5h6"/>'],
@@ -29,7 +29,7 @@ function mektup(k, kalan) {
     ${k.neden || k.oneri ? `<div class="pusula">${k.neden ? `<p>${h(k.neden)}</p>` : ''}${k.oneri ? `<p><b>${h(k.oneri)}</b></p>` : ''}</div>` : ''}
     ${k.hata ? `<p class="hata" role="alert">${h(k.hata)}</p>` : ''}</div></article>`;
 }
-const secenek = (k) => `<div class="kararlar">${[['cop', 'Sil'], ['kalsin', 'Kalsın'], ['sonra', 'Sonra'], ['not', 'Notlara ekle']].map(([is, ad]) => `<button type="button" data-is="${is}" data-id="${h(k.id)}">${ad}</button>`).join('')}</div>`;
+const secenek = (k) => `<div class="kararlar">${[...(k.tarama ? [] : [['cop', 'Sil']]), ['kalsin', 'Kalsın'], ['sonra', 'Sonra'], ['not', 'Notlara ekle']].map(([is, ad]) => `<button type="button" data-is="${is}" data-id="${h(k.id)}">${ad}</button>`).join('')}</div>`;
 function masaCiz() {
   const l = masa(v.kartlar), reklam = l.filter((k) => k.reklam && !k.hata);
   if (!l.length) return bosMasa();
@@ -37,7 +37,7 @@ function masaCiz() {
     <article class="mektup" data-kalan="3"><div class="kagit-yuz"><h2>${reklam.length} mail reklam gibi duruyor</h2><ul class="kisa-liste">${reklam.slice(0, 8).map((k) => `<li>${h(k.baslik)}</li>`).join('')}${reklam.length > 8 ? `<li>ve ${reklam.length - 8} mail daha</li>` : ''}</ul></div></article>
     <div class="kararlar"><button type="button" data-toplu="cop">Hepsini sil</button><button type="button" data-toplu="tek">Tek tek bakayım</button></div></div>`;
   const k = l[0];
-  return `<div class="orta-kutu"><p class="kalan">${l.length === 1 ? 'Son bir mail kaldı' : `${l.length} mail kararını bekliyor`}</p>${mektup(k, l.length)}${secenek(k)}
+  return `<div class="orta-kutu"><p class="kalan">${l.length === 1 ? 'Son bir mail kaldı' : `${l.length} mail kararını bekliyor`}</p>${mektup(k, l.length)}${secenek(k)}<button type="button" class="duz" data-ac="${h(k.id)}">Mailin tamamını oku</button>
     <form class="cevap" data-id="${h(k.id)}"><textarea name="metin" rows="1" placeholder="Ya da ne yapayım, yaz" aria-label="Bu mail için ne yapayım" enterkeyhint="send"></textarea><button type="submit" class="yuv gonder" aria-label="Gönder">${cizgi('<path d="M12 19V5M6 11l6-6 6 6"/>')}</button></form>
     ${k.toplu && k.sinif !== 'onemli' ? `<button type="button" class="duz" data-is="hepsil" data-id="${h(k.id)}">Bu gönderenden gelenleri hep sil</button>` : ''}</div>`;
 }
@@ -53,10 +53,17 @@ const kontrolDugmesi = () => `<button type="button" class="hap" data-ozet="kontr
 // ---- Kayıt satırı: dokununca açılır ----
 const ETIKET = { cop: 'Çöpte', sonra: 'Sonra', not: 'Notlarda', acik: 'Masada' };
 function kayit(k, { ust = k.baslik, alt = k.ozet, yan = tarih(k.tarih), etiket = ETIKET[k.durum] ?? '' } = {}) {
-  const a = acik === k.id;
-  return `<li class="kayit${a ? ' acik' : ''}${k.durum === 'cop' ? ' copte' : ''}"><button type="button" data-ac="${h(k.id)}" aria-expanded="${a}"><span class="k-ust"><b>${h(ust)}</b><time>${h(yan)}</time></span><span class="k-alt">${h(alt)}</span>${etiket ? `<span class="etiket">${h(etiket)}${k.istek ? (pcAcik ? ', yapılıyor' : ', PC açılınca yapılacak') : ''}</span>` : ''}</button>
-    ${a ? `<div class="k-ic"><p class="kimden"><span>${h(gonderen(k.kimden))}</span><span>${h(hesapAdi(k.hesap))}</span></p>${alt === k.ozet ? '' : `<p>${h(k.ozet)}</p>`}${k.neden ? `<p>${h(k.neden)}</p>` : ''}${k.oneri && k.durum !== 'cop' ? `<p><b>${h(k.oneri)}</b></p>` : ''}${k.hata ? `<p class="hata" role="alert">${h(k.hata)}</p>` : ''}
-      <div class="secim">${k.durum === 'cop' ? `<button type="button" data-is="geri" data-id="${h(k.id)}">Geri getir</button>` : `${k.durum === 'not' ? '' : `<button type="button" data-is="not" data-id="${h(k.id)}">Notlara ekle</button>`}${k.tarama ? '' : `<button type="button" data-is="cop" data-id="${h(k.id)}">Sil</button>`}`}</div></div>` : ''}</li>`;
+  return `<li class="kayit${k.durum === 'cop' ? ' copte' : ''}"><button type="button" data-ac="${h(k.id)}"><span class="k-ust"><b>${h(ust)}</b><time>${h(yan)}</time></span><span class="k-alt">${h(alt)}</span>${etiket ? `<span class="etiket">${h(etiket)}${k.istek ? (pcAcik ? ', yapılıyor' : ', PC açılınca yapılacak') : ''}</span>` : ''}</button></li>`;
+}
+// ---- Mailin içi ----
+function detay(k) {
+  const g = k.govde ? `<div class="govde">${h(k.govde)}</div>${k.ekler?.length ? `<p class="kucuk">Ekler: ${k.ekler.map(h).join(', ')}. Eki görmek için Gmail'i aç.</p>` : ''}`
+    : k.govdeHata ? '<p class="hata" role="alert">Mailin tamamını alamadım.</p><button type="button" class="hap" data-govde>Yeniden dene</button>' : `<p class="bekle">${pcAcik ? 'Mailin tamamı geliyor…' : 'PC açılınca mailin tamamı burada olacak.'}</p>`;
+  return `<article class="detay"><p class="kimden"><span>${h(gonderen(k.kimden))}</span><time>${h(tarih(k.tarih))}</time></p><h2>${h(k.baslik)}</h2>
+    ${k.son ? `<p class="son-tarih">Son tarih: ${h(k.son)}</p>` : ''}
+    <div class="pusula"><p>${h(k.ozet)}</p>${k.neden ? `<p>${h(k.neden)}</p>` : ''}${k.oneri && k.durum !== 'cop' ? `<p><b>${h(k.oneri)}</b></p>` : ''}</div>${k.hata ? `<p class="hata" role="alert">${h(k.hata)}</p>` : ''}
+    <h3>${h(k.konu || 'Mail')}</h3>${g}<p class="kucuk">${h(hesapAdi(k.hesap))} hesabına geldi</p></article>
+    <div class="detay-alt">${k.durum === 'cop' ? `<div class="kararlar"><button type="button" data-is="geri" data-id="${h(k.id)}">Çöpten geri getir</button></div>` : secenek(k)}</div>`;
 }
 const bolum = (ad, l, f) => (l.length ? `<h3>${h(ad)}</h3><ul class="kayitlar">${l.map(f).join('')}</ul>` : '');
 const bos = (metin) => `<p class="bos-not">${metin}</p>`;
@@ -98,7 +105,10 @@ function ciz() {
   if (!kok || ucan) return;
   const n = masa(v.kartlar).length;
   kok.querySelectorAll('.sekmeler button').forEach((b) => { b.setAttribute('aria-selected', b.dataset.git === sekme); b.querySelector('i').textContent = b.dataset.git === 'masa' && n ? (n > 99 ? '99' : n) : ''; });
-  const html = { masa: masaCiz, mail: mailCiz, kariyer: kariyerCiz, not: notCiz, uyelik: uyelikCiz }[sekme]();
+  if (acik && !bul(acik)) acik = null;
+  const k = acik && bul(acik);
+  kok.classList.toggle('icinde', !!k); $('#sek-ad').textContent = k ? '' : SEKME[sekme][0];
+  const html = k ? detay(k) : { masa: masaCiz, mail: mailCiz, kariyer: kariyerCiz, not: notCiz, uyelik: uyelikCiz }[sekme]();
   if (html === cizilen) return;
   // Yazılmakta olan metin ve imleç, veri gelince kaybolmasın.
   const yer = $('#sek-ic'), t = $('textarea', yer), id = t?.form.dataset.id, taslak = t?.value, odak = t && document.activeElement === t;
@@ -124,7 +134,7 @@ async function karar(id, is) {
   const yarin = new Date(); yarin.setDate(yarin.getDate() + 1);
   const yaz = kararYolla(id, is, gunYaz(yarin));
   yaz.catch(() => toast('Kaydedilemedi, tekrar dene'));
-  if (sekme === 'masa') await ucur(is);
+  if (acik) acik = null; else if (sekme === 'masa') await ucur(is);
   cizilen = ''; ciz();
   if (is === 'geri') return toast(DEDI.geri);
   // Geri al: silinen mail geri gelir, diğer kararlarda kart masaya döner.
@@ -156,11 +166,11 @@ export function sekreterKur({ geri, sohbet, degisti }) {
     const b = e.target.closest('button'), d = b?.dataset;
     if (!b || b.disabled) return;
     if (d.git) { bolumAc(d.git); degisti(); }
-    else if (d.ac) { acik = acik === d.ac ? null : d.ac; ciz(); }
+    else if (d.ac || 'govde' in d) { if (d.ac) { acik = d.ac; listeYer = $('.kay', kok).scrollTop; } const k = bul(acik); if (!k.govde && !k.govdeIstek) govdeIste(k.id).catch(() => {}); ciz(); if (d.ac) $('.kay', kok).scrollTop = 0; }
     else if (d.is) karar(d.id, d.is);
     else if (d.toplu === 'tek') { tekTek = true; ciz(); }
     else if (d.toplu === 'cop') { const l = masa(v.kartlar).filter((k) => k.reklam && !k.hata); ucur('cop').then(() => { cizilen = ''; ciz(); }); Promise.all(l.map((k) => kararYolla(k.id, 'cop'))).catch(() => toast('Kaydedilemedi, tekrar dene')); toast(`${l.length} mail çöpe gidiyor`, () => l.forEach((k) => kararYolla(k.id, 'ac'))); }
-    else if (d.bitti) { const k = bul(d.bitti); const koy = (n) => (k.tur === 'not' ? notDurumu(k.id, n ? 'not' : 'bitti') : kararYolla(k.id, n ? 'not' : 'kalsin')); koy(false); toast('Not kapandı', () => koy(true)); }
+    else if (d.bitti) { notKapat(d.bitti); }
     else if (d.ozet) ozetIstegi(d.ozet).catch(() => toast('Gönderilemedi, tekrar dene'));
     else if (d.hep) { ozetIstegi('hepKaldir', { adres: d.hep }); toast('Bundan sonra yine soracağım'); }
     else if (d.gizle) { gizliYaz([...v.gizli, d.gizle]); const once = v.gizli; toast('Listeden kaldırıldı', () => gizliYaz(once)); }
@@ -181,3 +191,11 @@ export function sekreterBolumleri(hazir) {
 }
 export const acikBolum = () => sekme;
 export const bolumAc = (id = 'masa') => { sekme = id; acik = null; tekTek = false; cizilen = ''; ciz(); $('#sek .kay').scrollTop = 0; };
+export function notKapat(id) {
+  const k = bul(id), koy = (n) => (k.tur === 'not' ? notDurumu(id, n ? 'not' : 'bitti') : kararYolla(id, n ? 'not' : 'kalsin'));
+  koy(false); toast('Not kapandı', () => koy(true));
+}
+export const sekreterNotlari = () => notlar().map((k) => ({ id: k.id, kart: true, metin: k.tur === 'not' ? k.metin : k.notMetni || k.baslik, alt: k.tur === 'not' ? '' : k.notMetni ? k.baslik : k.ozet }));
+export const masaSayisi = () => masa(v.kartlar).length;
+// Geri: önce açık mail kapanır, sonra sayfa.
+export function detayKapat() { if (!acik) return false; acik = null; cizilen = ''; ciz(); $('#sek .kay').scrollTop = listeYer; return true; }
