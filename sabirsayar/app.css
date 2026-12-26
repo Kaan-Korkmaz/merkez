@@ -93,3 +93,5 @@ input[type=text],input[type=search],input[type=date]{background:var(--yuzey-2);b
 /* Pencere açıkken bilgi üstte çıkar, alttaki düğmeleri örtmez. */
 #pencere #bilgi{bottom:auto;top:calc(env(safe-area-inset-top) + 14px)}
 #pencere p+.saatler{margin-top:14px}
+.kalan{list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--cizgi);display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kalan li{min-width:0}.kalan b,.kalan span,.kalan strong,.kalan small{display:block}.kalan b{color:var(--mola);font-weight:600}.kalan .takip b{color:var(--takip)}.kalan .yemek b{color:var(--yemek)}.kalan span,.kalan small{font-size:14px;color:var(--ikinci)}.kalan strong{font-size:21px;margin-top:4px}

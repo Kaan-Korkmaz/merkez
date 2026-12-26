@@ -28,20 +28,28 @@ export function sonrakiVardiya(ad) {
 function siradaki(g, p, su) {
   const son = g.bas + KURAL.vardiya, hak = kalanHak(g.yapilan ?? []);
   if (su >= son) return `<section class="kutu soru"><h2>Vardiyan bitti</h2><p style="margin:0">${hak.mola + hak.takip ? `Kullanılmayan: ${hak.mola} mola, ${hak.takip} takip.` : 'Bütün mola ve takiplerini kullandın.'}</p></section>`;
-  if (su < g.bas) return '';
   const icinde = (g.yapilan ?? []).find((x) => su >= x.saat && su < x.saat + KURAL.sure), yemekte = su >= g.yemek && su < g.yemek + KURAL.yemek;
   const n = p.akis.find((x) => !x.bitti && x.saat >= su);
-  let r;
-  if (icinde) r = [icinde.tur, icinde.tur === 'mola' ? 'Moladasın' : 'Takiptesin', saat(icinde.saat + KURAL.sure), `${icinde.saat + KURAL.sure - su} dk sonra dönüyorsun`];
+  const once = su < g.bas; let r;
+  if (once) r = ['uc', 'Vardiyan başlıyor', saat(g.bas), `${sureYaz(g.bas - su)} sonra`];
+  else if (icinde) r = [icinde.tur, icinde.tur === 'mola' ? 'Moladasın' : 'Takiptesin', saat(icinde.saat + KURAL.sure), `${icinde.saat + KURAL.sure - su} dk sonra dönüyorsun`];
   else if (yemekte) r = ['yemek', 'Yemektesin', saat(g.yemek + KURAL.yemek), `${g.yemek + KURAL.yemek - su} dk sonra dönüyorsun`];
   else if (!n) r = ['uc', 'Hepsini kullandın', saat(son), `Vardiyanın bitmesine ${sureYaz(son - su)} var`];
   else { const f = n.saat - su; r = [n.tur, `Sıradaki: ${AD[n.tur]}`, saat(n.saat), f <= 5 ? (n.tur === 'yemek' ? 'Birazdan yemek molan' : 'Şimdi isteyebilirsin') : `${sureYaz(f)} sonra`]; }
   const takipKapali = su + KURAL.sure > KURAL.takipSon;
   const tus = (t, ad, kapali, alt) => `<button type="button" class="${t}" data-cik="${t}" ${kapali ? 'disabled' : ''}>${ad}<small>${alt}</small></button>`;
   return `<section class="kutu siradaki ${r[0]}"><p class="tur">${r[1]}</p><p class="buyuk no">${r[2]}</p><p class="ne">${r[3]}</p>
-    ${icinde || yemekte ? '' : `<div class="cikis">${tus('mola', 'Molaya çıktım', !hak.mola, hak.mola ? `${hak.mola} hakkın var` : 'Hepsi bitti')}${tus('takip', 'Takibe çıktım', !hak.takip || takipKapali, !hak.takip ? 'Hepsi bitti' : takipKapali ? '18:00’den sonra yok' : `${hak.takip} hakkın var`)}</div>`}
-    ${icinde ? '' : `<div class="cikis-alt">${hak.mola + hak.takip ? `<button type="button" data-cikis-sec="${n?.tur === 'takip' ? 'takip' : 'mola'}">Başka saatte çıktım</button>` : ''}${yemekte ? `<button type="button" data-yemek-sec="${bugun()}">Yemek saatini düzelt</button>` : su < g.yemek ? '<button type="button" data-yemege-ciktim>Yemeğe çıktım</button>' : ''}</div>`}
+    ${icinde || yemekte ? '' : `<div class="cikis">${tus('mola', 'Molaya çıktım', once || !hak.mola, !hak.mola ? 'Hepsi bitti' : once ? 'Vardiya başlayınca' : 'Şimdi, kalanı ayarla')}${tus('takip', 'Takibe çıktım', once || !hak.takip || takipKapali, !hak.takip ? 'Hepsi bitti' : takipKapali ? '18:00’den sonra yok' : once ? 'Vardiya başlayınca' : 'Şimdi, kalanı ayarla')}</div>`}
+    ${icinde || once ? '' : `<div class="cikis-alt">${hak.mola + hak.takip ? `<button type="button" data-cikis-sec="${n?.tur === 'takip' ? 'takip' : 'mola'}">Başka saatte çıktım</button>` : ''}${yemekte ? `<button type="button" data-yemek-sec="${bugun()}">Yemek saatini düzelt</button>` : su < g.yemek ? '<button type="button" data-yemege-ciktim>Yemeğe çıktım</button>' : ''}</div>`}
+    ${kalanlar(g, p, su, hak, takipKapali)}
     ${p.kayip.takip && !takipKapali ? `<p class="uyari">18:00’e kadar ${p.kayip.takip} takip sığmıyor.</p>` : ''}</section>`;
+}
+/** Mola, takip ve yemek ayrı ayrı: kaç tane kaldı, en yakını kaçta, ne kadar var. */
+function kalanlar(g, p, su, hak, takipKapali) {
+  const sira = (t) => p.akis.find((x) => x.tur === t && !x.bitti && x.saat >= su);
+  const kutu = (t, kac, x, yok) => `<li class="${t}"><b>${AD[t]}</b><span>${kac}</span><strong class="no">${x ? saat(x.saat) : '–'}</strong><small>${x ? (x.saat - su < 1 ? 'Şimdi' : `${sureYaz(x.saat - su)} sonra`) : yok}</small></li>`;
+  const kac = (n) => (n ? `${n} kaldı` : 'Bitti'), y = su < g.yemek ? { saat: g.yemek } : null, yemekte = !y && su < g.yemek + KURAL.yemek;
+  return `<ul class="kalan" aria-label="Kalan haklar">${kutu('mola', kac(hak.mola), sira('mola'), hak.mola ? 'Sığmıyor' : 'Hepsi kullanıldı')}${kutu('takip', kac(hak.takip), sira('takip'), !hak.takip ? 'Hepsi kullanıldı' : takipKapali ? '18:00 geçti' : 'Sığmıyor')}${kutu('yemek', y ? '1 kaldı' : yemekte ? 'Sürüyor' : 'Bitti', y, yemekte ? 'Yemektesin' : `${saat(g.yemek)} çıktın`)}</ul>`;
 }
 function cizgi(g, p, su) {
   const son = p.son, s = []; let bitis = g.bas;
@@ -148,7 +156,7 @@ export function tikla(d) {
   else if ('cikisKaydet' in d) { const tur = $('#pencere [name=tur]:checked').value, s = secilen('cikis'), hata = cikisHatasi(ad, g, tur, s); if (hata) { bilgi(hata); return true; } const geri = yaz(ad, { ...g, yapilan: [...(g.yapilan ?? []), { tur, saat: s }] }); kapat(); bilgi(`${AD[tur]} ${saat(s)} yazıldı, plan güncellendi`, geri); }
   else if (d.yapilanKaydet) { const i = +d.yapilanKaydet, s = secilen('yapilan'), hata = cikisHatasi(ad, g, g.yapilan[i].tur, s, i); if (hata) { bilgi(hata); return true; } const geri = yaz(ad, { ...g, yapilan: g.yapilan.map((x, n) => (n === i ? { ...x, saat: s } : x)) }); kapat(); bilgi('Saat düzeltildi', geri); }
   else if ('bosalt' in d) { const geri = yaz(ad, null); kapat(); bilgi('Gün boşaltıldı', geri); }
-  else if (d.cik) { const geri = yaz(ad, { ...g, yapilan: [...(g.yapilan ?? []), { tur: d.cik, saat: simdiDk() }] }); $('[data-sayfa=mola]').scrollTop = 0; bilgi(d.cik === 'mola' ? 'Molan başladı' : 'Takibin başladı', geri); }
+  else if (d.cik) { const geri = yaz(ad, { ...g, yapilan: [...(g.yapilan ?? []), { tur: d.cik, saat: simdiDk() }] }); $('[data-sayfa=mola]').scrollTop = 0; bilgi(`${d.cik === 'mola' ? 'Molan' : 'Takibin'} başladı, plan güncellendi`, geri); }
   else if (d.yapilan) { const x = g.yapilan[+d.yapilan]; $('#pencere').dataset.gun = ad; pencere(`<h2>${AD[x.tur]}</h2><p>Kaçta çıktığını düzeltebilirsin.</p>${saatSec('yapilan', x.saat, vardiyaSaatleri(g), 1)}<button type="button" class="ana" data-yapilan-kaydet="${d.yapilan}">Kaydet</button><button type="button" class="duz sil" data-kaldir="${d.yapilan}">Bunu kullanmadım, kaldır</button><button class="duz">Vazgeç</button>`); }
   else if (d.kaldir) { const geri = yaz(ad, { ...g, yapilan: g.yapilan.filter((_, i) => i !== +d.kaldir) }); kapat(); bilgi('Kaldırıldı', geri); }
   else if ('yazidan' in d) yazidan();
