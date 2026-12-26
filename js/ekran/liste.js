@@ -31,14 +31,33 @@ function satir(p, ac) {
   return b;
 }
 
-export function listeCiz(d, sohbetler, acikId, ac) {
+// Ana sayfada Sekreter'in altında duran bölümler (Masa, Mailler, Kariyer, Notlar, Üyelikler).
+const bolumKutu = Object.assign(document.createElement('div'), { className: 'bolumler' });
+function bolumCiz(l, acik, sec) {
+  if (!bolumKutu.childElementCount) for (const b of l) {
+    const e = Object.assign(document.createElement('button'), { type: 'button', className: 'bolum' });
+    e.dataset.bolum = b.id; e.innerHTML = `${b.ikon}<span class="orta"><span class="ad"></span><span class="son"></span></span><i class="sayi"></i>`;
+    e.onclick = () => sec(b.id); bolumKutu.append(e);
+  }
+  l.forEach((b, i) => {
+    const e = bolumKutu.children[i];
+    yaz(e.querySelector('.ad'), b.ad); yaz(e.querySelector('.son'), b.metin); yaz(e.querySelector('.sayi'), b.sayi ? String(b.sayi) : '');
+    e.classList.toggle('secili', acik === b.id);
+  });
+}
+
+export function listeCiz(d, sohbetler, acikId, ac, { sekme, bolumler, acikBolum, bolumAc }) {
   const kutu = $('#satirlar');
   const pc = pcAcikMi(d.pc);
   yaz($('#pc span'), pc ? 'PC açık' : 'PC kapalı'); $('#pc').classList.toggle('acik', pc);
 
   const dizi = [];
-  for (const p of sohbetSirasi(d.projeler, sohbetler)) {
-    if (!SABIT.includes(p.id) && !dizi.includes(ayrac)) dizi.push(ayrac);
+  const ana = sekme === 'ana', hepsi = sohbetSirasi(d.projeler, sohbetler), projede = (p) => !SABIT.includes(p.id);
+  for (const b of document.querySelectorAll('#liste-sekme button')) b.setAttribute('aria-selected', b.dataset.sekme === sekme);
+  $('#liste-sekme [data-sekme=projeler]').classList.toggle('yeni', hepsi.some((p) => projede(p) && okunmadi(sohbetler[p.id]) && acikId !== p.id));
+  $('#liste-sekme [data-sekme=ana]').classList.toggle('yeni', hepsi.some((p) => !projede(p) && okunmadi(sohbetler[p.id]) && acikId !== p.id));
+  for (const p of hepsi.filter((x) => projede(x) !== ana)) {
+    if (p.id === 'sekreter') dizi.push(ayrac);
     const el = satir(p, ac), s = sohbetler[p.id];
     const calisiyor = !!s?.calisiyor && pc, yeni = okunmadi(s) && acikId !== p.id;
     yaz(el.querySelector('.ad'), p.ad);
@@ -50,11 +69,12 @@ export function listeCiz(d, sohbetler, acikId, ac) {
     el.querySelector('.rozet').title = yeni ? 'Okunmamış mesaj' : '';
     dizi.push(el);
   }
+  if (ana) { bolumCiz(bolumler, acikBolum, bolumAc); dizi.push(bolumKutu); }
   const n = satir(NOTLARIM, ac);
   yaz(n.querySelector('.ad'), NOTLARIM.ad);
   yaz(n.querySelector('.son'), d.ileride.find((x) => x.durum !== 'bitti')?.metin.split('\n')[0] || 'Aklına geleni buraya bırak');
   n.classList.toggle('secili', acikId === NOTLARIM.id);
-  dizi.push(notAyraci, n);
+  if (!ana) dizi.push(notAyraci, n);
 
   const eski = [...kutu.children];
   if (eski.length === dizi.length && eski.every((e, i) => e === dizi[i])) return;

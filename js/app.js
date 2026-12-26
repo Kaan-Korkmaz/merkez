@@ -3,25 +3,26 @@ import { girisDinle, girisYap, cikisYap, abone, baslat, durdur, tohumla } from '
 import { sohbetleriDinle, bildirimDestegi, bildirimAc, bildirimTazele, okunduYaz } from './sohbet-veri.js';
 import { sahipMi } from './sahip.js';
 import { sekreterDinle } from './sekreter-veri.js';
-import { okunmadi, pcAcikMi } from './model.js';
+import { okunmadi, pcAcikMi, SABIT } from './model.js';
 import { zoomEngeli } from './dosya.js';
-import { LOGO } from './ikon.js';
+import { LOGO, ikon } from './ikon.js';
 import { $, h, toast } from './ui.js';
 import { listeCiz, NOTLARIM } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
-import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, masaAc } from './ekran/sekreter.js';
+import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc } from './ekran/sekreter.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.6.0';
+export const SURUM = '2.7.0';
 const app = () => $('#app');
-let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
+let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
 const cizgi = (d, kalin = 2) => `<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${kalin}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const kabuk = () => `
   <div id="kok">
     <section class="kat" id="liste"><header class="ust"><h1>${LOGO}Merkez</h1><span class="pc" id="pc"><i></i><span></span></span></header>
-      <div class="kay"><div id="kur-davet"></div><div id="davet"></div><nav id="satirlar" aria-label="Sohbetler"></nav></div></section>
+      <div class="kay"><div id="kur-davet"></div><div id="davet"></div><nav id="satirlar" aria-label="Sohbetler"></nav></div>
+      <nav class="sekmeler" id="liste-sekme" role="tablist" aria-label="Merkez"><button type="button" role="tab" data-sekme="ana">${ikon('ev')}<i></i><span>Ana sayfa</span></button><button type="button" role="tab" data-sekme="projeler">${ikon('klasor')}<i></i><span>Projeler</span></button></nav></section>
     <div class="kat" id="bosluk"><p>Konuşmak için soldan birini seç.</p></div>
     ${sekreterSayfasi(cizgi('M15 5l-7 7 7 7'))}
     <section class="kat" id="sohbet">
@@ -49,22 +50,23 @@ function ac(id) {
   if (!p) return;
   kagitKapat();
   if (acikSohbet() !== id) sohbetAc(p);
-  sayfaKoy(id === 'sekreter'); // Sekreter'in sohbetinden geri dönünce sayfası açık kalır
+  sayfaKoy(id === 'sekreter' && sayfa); // sayfasından açılan sohbet kapanınca o sayfaya dönülür
+  sekme = SABIT.includes(id) ? 'ana' : 'projeler';
   $('#kok').classList.add('sohbet-acik');
   katlar('#sohbet', sayfa ? '#sek' : '#liste');
   adres(id); git(0); guncelle();
   if (!mobil()) $('#yazi textarea').focus();
 }
-function sekreterAc() {
+function sekreterAc(bolum = 'masa') {
+  sekme = 'ana';
   kagitKapat();
   if (acikSohbet()) { sohbetKapat(); $('#kok').classList.remove('sohbet-acik'); }
-  sayfaKoy(true); masaAc();
+  sayfaKoy(true); bolumAc(bolum);
   katlar('#sek', '#liste'); adres(null); git(0); guncelle();
 }
 // Bilgisayarda kişiye tıklayınca onun terminali açılır (açıksa öne gelir); telefonda yalnız sohbet açılır.
 const bilgisayar = () => /Windows/.test(navigator.userAgent) && matchMedia('(pointer: fine)').matches;
-function sec(id, sohbeti = false) {
-  if (id === 'sekreter' && !sohbeti) return sekreterAc();
+function sec(id) {
   ac(id);
   if (!bilgisayar() || id === NOTLARIM.id) return;
   const a = document.createElement('a');
@@ -83,8 +85,9 @@ function guncelle() {
   const sk = sohbetler.sekreter, kisa = sekreterKisa().replace(/[*]/g, '').replace(/\s+/g, ' ').slice(0, 160);
   // Sabah özeti sayfanın kendisinde görünüyor: sayfa açılınca o mesaj okunmuş sayılır.
   if (sayfa && !acikSohbet() && document.visibilityState === 'visible' && sk && okunmadi(sk) && kisa && sk.son === kisa) okunduYaz('sekreter');
-  listeCiz(veri, sohbetler, acikSohbet() ?? (sayfa ? 'sekreter' : null), sec);
   sekreterVeri(sekVeri, { pc: pcAcikMi(veri.pc), okunmadi: okunmadi(sk ?? {}) });
+  const bolumde = sayfa && !acikSohbet();
+  listeCiz(veri, sohbetler, acikSohbet(), sec, { sekme, bolumler: sekreterBolumleri(!!sekVeri), acikBolum: bolumde ? acikBolum() : null, bolumAc: sekreterAc });
   sohbetVeri(veri, sohbetler);
   const n = Object.values(sohbetler).filter(okunmadi).length;
   if (n) navigator.setAppBadge?.(n).catch(() => {}); else navigator.clearAppBadge?.().catch(() => {});
@@ -118,12 +121,13 @@ function davet() {
 
 function kur() {
   app().innerHTML = kabuk();
-  sekreterKur({ geri, sohbet: () => sec('sekreter', true) });
+  sekreterKur({ geri, sohbet: () => sec('sekreter'), degisti: guncelle });
   gecisKur({ geri, acikMi: () => !!acikSohbet() || sayfa });
   sohbetKur();
   $('#geri').onclick = geri;
   $('#ayrinti').onclick = () => { const p = bul(acikSohbet()); if (p) ayrintiAc(veri, p, sohbetler[p.id]); };
   hazir = true;
+  $('#liste-sekme').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; sekme = b.dataset.sekme; $('#liste .kay').scrollTop = 0; guncelle(); };
   kurDaveti(); davet(); bildirimTazele();
 }
 

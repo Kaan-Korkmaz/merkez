@@ -134,6 +134,7 @@ async function gonder(f) {
   const t = $('textarea', f), metin = t.value.trim();
   if (!metin || ucan) return;
   t.value = '';
+  if (matchMedia('(pointer: coarse)').matches) t.blur(); // telefonda gönderince klavye kapanır
   if ('not' in f.dataset) { notEkle(metin).catch(() => toast('Kaydedilemedi, tekrar dene')); boyla(t); return; }
   const k = bul(f.dataset.id);
   mesajYolla('sekreter', `"${k.baslik}" maili için (kart ${k.id}): ${metin}`);
@@ -147,14 +148,14 @@ export const sekreterSayfasi = (geri) => `<section class="kat" id="sek" aria-lab
   <div class="kay"><div id="sek-ic"></div></div>
   <nav class="sekmeler" role="tablist" aria-label="Sekreter bölümleri">${Object.entries(SEKME).map(([id, [ad, d]]) => `<button type="button" role="tab" data-git="${id}">${cizgi(d)}<i></i><span>${ad}</span></button>`).join('')}</nav></section>`;
 
-export function sekreterKur({ geri, sohbet }) {
+export function sekreterKur({ geri, sohbet, degisti }) {
   cizilen = '';
   const kok = $('#sek');
   $('#sek-geri').onclick = geri; $('#sek-sohbet').onclick = sohbet;
   kok.addEventListener('click', (e) => {
     const b = e.target.closest('button'), d = b?.dataset;
     if (!b || b.disabled) return;
-    if (d.git) { sekme = d.git; acik = null; tekTek = false; cizilen = ''; ciz(); $('.kay', kok).scrollTop = 0; }
+    if (d.git) { bolumAc(d.git); degisti(); }
     else if (d.ac) { acik = acik === d.ac ? null : d.ac; ciz(); }
     else if (d.is) karar(d.id, d.is);
     else if (d.toplu === 'tek') { tekTek = true; ciz(); }
@@ -170,4 +171,13 @@ export function sekreterKur({ geri, sohbet }) {
 }
 export function sekreterVeri(yeni, { pc, okunmadi }) { if (yeni) v = yeni; pcAcik = pc; $('#sek-sohbet')?.classList.toggle('yeni', okunmadi); ciz(); }
 export const sekreterKisa = () => v.ozet.kisa ?? '';
-export const masaAc = () => { sekme = 'masa'; acik = null; tekTek = false; cizilen = ''; ciz(); };
+// Ana sayfadaki satırlar: her bölümde şu an ne var, tek cümle.
+export function sekreterBolumleri(hazir) {
+  const m = masa(v.kartlar), mail = yeniden(mailler().filter((k) => k.bolum === 'mail' && k.durum !== 'cop')), kar = yeniden(mailler().filter((k) => k.bolum === 'kariyer' && k.durum !== 'cop')), n = notlar();
+  const u = uyelikler().map((a) => ({ a, y: yenilenme(a) })).filter((x) => !x.y.bitmis), sira = u.filter((x) => x.y.tarih).sort((a, b) => a.y.tarih.localeCompare(b.y.tarih))[0];
+  const metin = { masa: m.length ? m[0].baslik : 'Kararını bekleyen mail yok', mail: mail[0]?.baslik ?? 'Henüz mail yok', kariyer: kar.length ? `${kar[0].kariyer?.sirket || kar[0].baslik}${kar[0].kariyer ? `, ${ASAMA[kar[0].kariyer.asama].toLocaleLowerCase('tr')}` : ''}` : 'Henüz başvuru maili yok',
+    not: n.length ? n[0].metin || n[0].notMetni || n[0].baslik : 'Not yok', uyelik: sira ? `${sira.a.ad}, ${neZaman(sira.y.tarih)} yenilenir` : u.length ? `${u.length} üyelik` : 'Üyelik bulunmadı' };
+  return Object.entries(SEKME).map(([id, [ad, d]]) => ({ id, ad, ikon: cizgi(d), metin: hazir ? metin[id] : '', sayi: hazir && id === 'masa' ? m.length : 0 }));
+}
+export const acikBolum = () => sekme;
+export const bolumAc = (id = 'masa') => { sekme = id; acik = null; tekTek = false; cizilen = ''; ciz(); $('#sek .kay').scrollTop = 0; };

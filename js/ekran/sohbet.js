@@ -207,6 +207,7 @@ export function sohbetKur() {
   ta().addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); form.requestSubmit(); } });
   form.onsubmit = async (e) => {
     e.preventDefault();
+    if (ta().value.trim() && matchMedia('(pointer: coarse)').matches) ta().blur(); // telefonda gönderince klavye kapanır
     const metin = ta().value, dosyalar = dosya.al(), p = acik;
     if (!metin.trim() && !dosyalar.length) { durdurSor(p); return; }
     ta().value = ''; boyut(); dosya.temizle(); dugme();

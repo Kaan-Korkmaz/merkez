@@ -152,7 +152,7 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
 .komut pre{margin:4px 0 0;padding:10px 12px;border-radius:12px;background:var(--yuzey);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
 
 /* Sekreter sayfası */
-#sek{--k:#e0b45c;--pusula:color-mix(in srgb,var(--k) 15%,var(--yuzey))}
+#sek,#liste{--k:#e0b45c}#sek{--pusula:color-mix(in srgb,var(--k) 15%,var(--yuzey))}
 #sek .bas{border-bottom:0}#sek .bas h1{flex:1;font-size:20px;font-weight:650;letter-spacing:-.015em}
 .sohbet-ac{position:relative}.sohbet-ac i{position:absolute;top:2px;right:4px;width:10px;height:10px;border-radius:50%;background:var(--nokta);transform:scale(0);transition:transform .3s var(--cik)}.sohbet-ac.yeni i{transform:scale(1)}
 #sek .kay{overflow-x:hidden}
@@ -196,5 +196,14 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
 .uyelik{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:13px 0 2px;border-top:1px solid var(--cizgi)}.uyelik b{font-weight:600}.uyelik p,.tutar span{font-size:14.5px;color:var(--soluk)}.uyelik .son-tarih{color:var(--k);margin-top:2px}.tutar{text-align:right;display:grid;align-content:start;font-variant-numeric:tabular-nums}.uyelik .duz{grid-column:1/-1;justify-self:start}
 .bos-not{color:var(--ikinci);margin:auto 0;padding:30px 0;text-wrap:pretty}
 .alt-bilgi{margin-top:26px;color:var(--soluk);font-size:14.5px;display:grid;gap:12px;justify-items:start}.alt-bilgi .secim{margin:0}.alt-bilgi .secim button{background:var(--yuzey);color:inherit;border-color:var(--cizgi);overflow-wrap:anywhere}
-@media (prefers-color-scheme:light) and (pointer:coarse){#sek{--k:#8a5a00}.sekmeler i{background:#f0c56c}}
+@media (prefers-color-scheme:light) and (pointer:coarse){#sek,#liste{--k:#8a5a00}.sekmeler i{background:#f0c56c}}
 @media (min-width:820px){#sek .bas{padding-left:24px}#sek-ic{padding-top:14px}.kayit>button:hover b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}.kararlar button:hover{opacity:.85}}
+
+/* Ana sayfa: Sekreter'in bölümleri ve alttaki iki sekme */
+.bolum{width:100%;display:grid;grid-template-columns:50px 1fr auto;gap:0 14px;align-items:center;min-height:62px;padding:8px 20px;text-align:left;transition:background .35s}
+.bolum:active{background:var(--yuzey);transition-duration:0s}
+.bolum>.ikon{justify-self:center;color:var(--ikinci)}.bolum .ad{display:block;font-size:16px}
+.sayi{min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--k);color:#1c1608;font:650 13.5px/24px system-ui,sans-serif;text-align:center}.sayi:empty{display:none}
+#liste-sekme i{display:block;min-width:0;width:9px;height:9px;padding:0;top:7px;left:calc(50% + 9px);background:var(--nokta);transform:scale(0);transition:transform .3s var(--cik)}#liste-sekme .yeni i{transform:scale(1)}
+@media (prefers-color-scheme:light) and (pointer:coarse){.sayi{background:#f0c56c}}
+@media (min-width:820px){.bolum{padding:8px 12px;margin:0 8px;width:calc(100% - 16px);border-radius:16px}.bolum:hover,.bolum.secili{background:var(--yuzey)}}
