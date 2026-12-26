@@ -1,5 +1,5 @@
 // Molalar (bugünün planı) ve Vardiya (haftalık plan) sayfaları.
-import { gunAkisi, saat, dakika, sureYaz, kalanHak, vardiyaOku, KURAL, AD } from './plan.js';
+import { gunAkisi, saat, sureYaz, kalanHak, vardiyaOku, KURAL, AD } from './plan.js';
 import { $, h, GUNLER, kayit, sakla, bugun, simdiDk, gunAdi, kisa, tarihAd, bilgi, pencere, kapat } from './ortak.js';
 
 let bakilan = null, hafta = 0;
@@ -14,7 +14,7 @@ function yaz(ad, deger) {
 // ---- Bugün
 export function gunSayfasi() {
   const ad = bakilan ?? bugun(), g = kayit.gun[ad], buGun = ad === bugun(), su = simdiDk();
-  const ust = `<header class="ust"><div>${buGun ? '' : '<button type="button" class="duz geri" data-bugune>Bugüne dön</button>'}<h1>${buGun ? 'Bugün' : gunAdi(ad)}</h1><p>${buGun ? `${gunAdi(ad)}, ` : ''}${kisa(ad)}</p></div>${g ? `<button type="button" class="hap no" data-duzenle="${ad}" aria-label="Vardiyayı değiştir">${g.izin ? 'İzin' : aralik(g)}</button>` : ''}</header>`;
+  const ust = `<header class="ust"><div>${buGun ? '' : '<button type="button" class="duz geri" data-bugune>Bugüne dön</button>'}<h1>${buGun ? 'Bugün' : gunAdi(ad)}</h1><p>${buGun ? `${gunAdi(ad)}, ` : ''}${kisa(ad)}</p></div>${g ? `<button type="button" class="hap no" data-duzenle="${ad}" aria-label="Vardiyayı değiştir">${g.izin ? 'İzin' : aralik(g)}</button>` : ''}</header>${g && !g.izin && g.yemek != null ? `<button type="button" class="yemek-satir" data-yemek-sec="${ad}"><span>Yemek saati</span><b class="no">${saat(g.yemek)}</b><small>Değiştir</small></button>` : ''}`;
   if (!g) return `${ust}<section class="kutu soru"><h2>Vardiyan kaçta başlıyor?</h2><p>10 saat olarak hesaplarım.</p>${basSec(null)}</section>`;
   if (g.izin) return `${ust}<section class="kutu soru"><h2>${buGun ? 'Bugün izinlisin' : 'İzin günü'}</h2><p style="margin:0">${sonrakiVardiya(ad)}</p></section>`;
   if (g.yemek == null) return `${ust}<section class="kutu soru"><h2>Yemek molan kaçta?</h2><p>Mola ve takiplerini buna göre yerleştireceğim.</p>${yemekSec(g)}</section>`;
@@ -40,6 +40,7 @@ function siradaki(g, p, su) {
   const tus = (t, ad, kapali, alt) => `<button type="button" class="${t}" data-cik="${t}" ${kapali ? 'disabled' : ''}>${ad}<small>${alt}</small></button>`;
   return `<section class="kutu siradaki ${r[0]}"><p class="tur">${r[1]}</p><p class="buyuk no">${r[2]}</p><p class="ne">${r[3]}</p>
     ${icinde || yemekte ? '' : `<div class="cikis">${tus('mola', 'Molaya çıktım', !hak.mola, hak.mola ? `${hak.mola} hakkın var` : 'Hepsi bitti')}${tus('takip', 'Takibe çıktım', !hak.takip || takipKapali, !hak.takip ? 'Hepsi bitti' : takipKapali ? '18:00’den sonra yok' : `${hak.takip} hakkın var`)}</div>`}
+    ${icinde ? '' : `<div class="cikis-alt">${hak.mola + hak.takip ? `<button type="button" data-cikis-sec="${n?.tur === 'takip' ? 'takip' : 'mola'}">Başka saatte çıktım</button>` : ''}${yemekte ? `<button type="button" data-yemek-sec="${bugun()}">Yemek saatini düzelt</button>` : su < g.yemek ? '<button type="button" data-yemege-ciktim>Yemeğe çıktım</button>' : ''}</div>`}
     ${p.kayip.takip && !takipKapali ? `<p class="uyari">18:00’e kadar ${p.kayip.takip} takip sığmıyor.</p>` : ''}</section>`;
 }
 function cizgi(g, p, su) {
@@ -50,7 +51,7 @@ function cizgi(g, p, su) {
   for (const x of p.akis) {
     s.push(ara(x.saat - bitis)); bitis = x.saat + (x.tur === 'yemek' ? KURAL.yemek : KURAL.sure);
     const durum = x.bitti ? 'Çıktın' : `${x.tur === 'yemek' ? KURAL.yemek : KURAL.sure} dk`;
-    s.push(`<li class="olay ${x.tur}${x.bitti ? ' bitti' : ''}${x === n ? ' simdi' : ''}"><time>${saat(x.saat)}</time><i></i>${x.bitti ? `<button type="button" data-yapilan="${x.no}"><b>${AD[x.tur]}</b><span class="durum">${durum}, düzelt</span></button>` : `<button type="button" ${x.tur === 'yemek' ? `data-duzenle="${bakilan ?? bugun()}"` : 'disabled'}><b>${AD[x.tur]}</b><span class="durum">${durum}</span></button>`}</li>`);
+    s.push(`<li class="olay ${x.tur}${x.bitti ? ' bitti' : ''}${x === n ? ' simdi' : ''}"><time>${saat(x.saat)}</time><i></i>${x.bitti ? `<button type="button" data-yapilan="${x.no}"><b>${AD[x.tur]}</b><span class="durum">${durum}, düzelt</span></button>` : `<button type="button" ${x.tur === 'yemek' ? `data-yemek-sec="${bakilan ?? bugun()}"` : su == null || su < g.bas ? 'disabled' : `data-cikis-sec="${x.tur}"`}><b>${AD[x.tur]}</b><span class="durum">${durum}</span></button>`}</li>`);
   }
   s.push(ara(son - bitis), `<li class="uc"><time>${saat(son)}</time><i></i><b>Vardiya bitiyor</b></li>`);
   return `<ol class="cizgi">${s.join('')}</ol>`;
@@ -60,18 +61,45 @@ function cizgi(g, p, su) {
 export function haftaSayfasi() {
   const l = haftaGunleri(hafta);
   return `<div class="gezin"><button type="button" data-hafta="-1" aria-label="Önceki hafta">‹</button><h1>${hafta === 0 ? 'Bu hafta' : hafta === 1 ? 'Gelecek hafta' : `${kisa(l[0])} haftası`}</h1><button type="button" data-hafta="1" aria-label="Sonraki hafta">›</button></div>
-    <ol class="gunler">${l.map((ad) => { const g = kayit.gun[ad]; return `<li><button type="button" data-gun="${ad}" class="${g ? '' : 'bos'} ${ad === bugun() ? 'bugun' : ''}"><b>${gunAdi(ad)}</b><span class="no">${!g ? 'Gir' : g.izin ? 'İzin' : aralik(g)}</span><small>${kisa(ad)}${g && !g.izin ? `, ${g.yemek == null ? 'yemek girilmedi' : `yemek ${saat(g.yemek)}`}` : ''}</small></button></li>`; }).join('')}</ol>
+    <ol class="gunler">${l.map((ad) => { const g = kayit.gun[ad]; return `<li><button type="button" data-gun="${ad}" class="${g ? '' : 'bos'} ${ad === bugun() ? 'bugun' : ''}"><b>${gunAdi(ad)}</b><span class="no">${!g ? 'Gir' : g.izin ? 'İzin' : aralik(g)}</span><small>${kisa(ad)}</small></button>${g && !g.izin ? `<button type="button" class="yemek-ekle ${g.yemek == null ? '' : 'var'}" data-yemek-sec="${ad}">${g.yemek == null ? 'Yemek ekle' : `Yemek <b class="no">${saat(g.yemek)}</b>`}</button>` : ''}</li>`; }).join('')}</ol>
     <label class="ana dosya">Fotoğraftan doldur<input type="file" accept="image/*" data-foto></label><button type="button" class="duz" data-yazidan>Yazıyı yapıştırarak doldur</button>`;
 }
 
 // ---- Seçiciler ve pencere
 const tuslar = (l, secili, ad) => `<div class="saatler">${l.map((d) => `<button type="button" class="no" data-${ad}="${d}" aria-pressed="${d === secili}">${saat(d)}</button>`).join('')}`;
-const basSec = (secili, izin) => `${tuslar([480, 540, 600, 660, 720, 780, 840], secili, 'bas')}<button type="button" data-izin aria-pressed="${!!izin}">İzin</button></div><label class="elle">Başka saat <input type="time" data-elle="bas" value="${secili == null ? '' : saat(secili)}"></label>`;
-const yemekSec = (g) => `${tuslar(Array.from({ length: 12 }, (_, i) => g.bas + 120 + i * 30), g.yemek, 'yemek')}</div><label class="elle">Başka saat <input type="time" data-elle="yemek" value="${g.yemek == null ? '' : saat(g.yemek)}"></label>`;
+/** Saat ve dakika tekerleği. iPhone'un boş saat kutusu fark edilmediği için iki ayrı seçim kutusu kullanılır. */
+const saatSec = (ad, d, [ilk, son], adim = 5) => {
+  const ops = (l, sec) => l.map((x) => `<option value="${x}" ${x === sec ? 'selected' : ''}>${String(x % 24).padStart(2, '0')}</option>`).join(''), dk = Array.from({ length: 60 / adim }, (_, i) => i * adim);
+  if (!dk.includes(d % 60)) dk.push(d % 60);
+  return `<div class="saat-sec" data-sec="${ad}"><span>Saat</span><select aria-label="Saat">${ops(Array.from({ length: son - ilk + 1 }, (_, i) => ilk + i), Math.floor(d / 60))}</select><b>:</b><select aria-label="Dakika">${dk.sort((x, y) => x - y).map((x) => `<option value="${x}" ${x === d % 60 ? 'selected' : ''}>${String(x).padStart(2, '0')}</option>`).join('')}</select></div>`;
+};
+const secilen = (ad) => { const [s, d] = document.querySelectorAll(`#pencere [data-sec=${ad}] select`); return +s.value * 60 + +d.value; };
+const vardiyaSaatleri = (g) => [Math.floor(g.bas / 60), Math.floor((g.bas + KURAL.vardiya - 1) / 60)];
+const basTus = (secili, izin) => `${tuslar([480, 540, 600, 660, 720, 780, 840], secili, 'bas')}<button type="button" data-izin aria-pressed="${!!izin}">İzin</button></div>`;
+const basSec = () => `${basTus(null)}<button type="button" class="duz" data-duzenle="${bakilan ?? bugun()}">Başka saat seç</button>`;
+const yemekTus = (g) => `${tuslar(Array.from({ length: 12 }, (_, i) => g.bas + 120 + i * 30), g.yemek, 'yemek')}</div>`;
+const yemekSec = (g) => `${yemekTus(g)}<button type="button" class="duz" data-yemek-sec="${bakilan ?? bugun()}">Başka saat seç</button>`;
 function duzenle(ad) {
   const g = kayit.gun[ad]; $('#pencere').dataset.gun = ad;
-  pencere(`<h2>${gunAdi(ad)}</h2><p>${kisa(ad)}</p><h3>Vardiya başlangıcı</h3>${basSec(g?.izin ? null : g?.bas ?? null, g?.izin)}${g && !g.izin ? `<h3>Yemek molası</h3>${yemekSec(g)}` : ''}
-    <button class="ana">Tamam</button>${g ? '<button type="button" class="duz sil" data-bosalt>Bu günü boşalt</button>' : ''}`);
+  pencere(`<h2>${gunAdi(ad)}</h2><p>${kisa(ad)}</p><h3>Vardiya başlangıcı</h3>${basTus(g?.izin ? null : g?.bas ?? null, g?.izin)}${saatSec('bas', g?.bas ?? 480, [0, 14])}<button type="button" class="ana" data-bas-kaydet>Kaydet</button>
+    ${g && !g.izin ? `<button type="button" class="duz" data-yemek-sec="${ad}">${g.yemek == null ? 'Yemek saati ekle' : `Yemek ${saat(g.yemek)}, değiştir`}</button>` : ''}${g ? '<button type="button" class="duz sil" data-bosalt>Bu günü boşalt</button>' : ''}<button class="duz">Kapat</button>`);
+}
+function yemekPencere(ad) {
+  const g = kayit.gun[ad]; $('#pencere').dataset.gun = ad;
+  pencere(`<h2>Yemek saati</h2><p>${gunAdi(ad)}, ${kisa(ad)}. Molalar buna göre yeniden dağılır.</p>${yemekTus(g)}<h3>Ya da tam saati seç</h3>${saatSec('yemek', g.yemek ?? g.bas + 300, vardiyaSaatleri(g))}<button type="button" class="ana" data-yemek-kaydet>Kaydet</button><button class="duz">Vazgeç</button>`);
+}
+/** Gerçekte kaçta çıktı: planlanandan erken ya da geç olabilir, kalanlar buna göre yeniden dağılır. */
+function cikisPencere(tur) {
+  const ad = bugun(), g = kayit.gun[ad], hak = kalanHak(g.yapilan ?? []), l = ['mola', 'takip'].filter((t) => hak[t]); if (!l.includes(tur)) tur = l[0];
+  $('#pencere').dataset.gun = ad;
+  pencere(`<h2>Kaçta çıktın?</h2><p>Kalan molaların buna göre yeniden dağılır.</p><div class="turler" role="radiogroup" aria-label="Neye çıktın">${l.map((t) => `<label><input type="radio" name="tur" value="${t}" ${t === tur ? 'checked' : ''}><span>${AD[t]}</span></label>`).join('')}</div>${saatSec('cikis', Math.min(simdiDk(), g.bas + KURAL.vardiya - 1), vardiyaSaatleri(g), 1)}<button type="button" class="ana" data-cikis-kaydet>Kaydet</button><button class="duz">Vazgeç</button>`);
+}
+/** Bir çıkışın olamayacağı durumun nedeni; sorun yoksa boş. */
+function cikisHatasi(ad, g, tur, d, haric = -1) {
+  if (d < g.bas || d >= g.bas + KURAL.vardiya) return 'Bu saat vardiyanın dışında';
+  if (ad === bugun() && d > simdiDk()) return 'Bu saat henüz gelmedi';
+  if (tur === 'takip' && d + KURAL.sure > KURAL.takipSon) return 'Takip 18:00’de bitmiş olmalı';
+  return (g.yapilan ?? []).some((x, i) => i !== haric && Math.abs(x.saat - d) < KURAL.sure) ? 'Bu saatte zaten bir çıkışın var' : '';
 }
 function yazidan(resim) {
   pencere(`<h2>${resim ? 'Fotoğraftan doldur' : 'Yazıdan doldur'}</h2><p>${resim ? 'Yazıyı telefonunda okuyorum, fotoğraf hiçbir yere gönderilmiyor.' : 'Vardiya yazısını yapıştır.'}</p>
@@ -98,7 +126,9 @@ async function fotografOku(dosya) {
   finally { setTimeout(() => URL.revokeObjectURL(resim), 60000); }
   p.querySelector('.sonuc').hidden = false; bulunanlar();
 }
-const gunBas = (ad, bas) => { const g = kayit.gun[ad]; return g && !g.izin && g.bas === bas ? g : { bas, yemek: null, yapilan: [] }; };
+// Başlangıç değişince yeni vardiyaya uyan yemek saati ve çıkışlar korunur.
+const gunBas = (ad, bas) => { const g = kayit.gun[ad], son = bas + KURAL.vardiya; return !g || g.izin ? { bas, yemek: null, yapilan: [] } : { ...g, bas, yemek: g.yemek != null && g.yemek >= bas && g.yemek + KURAL.yemek <= son ? g.yemek : null, yapilan: (g.yapilan ?? []).filter((x) => x.saat >= bas && x.saat < son) }; };
+const yemekYaz = (ad, d) => { const g = kayit.gun[ad]; if (d < g.bas || d + KURAL.yemek > g.bas + KURAL.vardiya) return bilgi('Bu saat vardiyanın dışında'); const geri = yaz(ad, { ...g, yemek: d }); if ($('#pencere').open) kapat(); bilgi(`Yemek ${saat(d)}, molalar güncellendi`, geri); };
 
 
 export function tikla(d) {
@@ -109,10 +139,17 @@ export function tikla(d) {
   else if (d.duzenle) duzenle(d.duzenle);
   else if (d.bas) { yaz(ad, gunBas(ad, +d.bas)); tazele(); }
   else if ('izin' in d) { yaz(ad, { izin: true }); tazele(); }
-  else if (d.yemek) { yaz(ad, { ...g, yemek: +d.yemek }); tazele(); }
+  else if ('basKaydet' in d) { const b = secilen('bas'); if (b + KURAL.vardiya > 1440) { bilgi('Vardiya gece 12’yi geçiyor, en geç 14:00'); return true; } const geri = yaz(ad, gunBas(ad, b)); kapat(); bilgi('Vardiya kaydedildi', geri); }
+  else if (d.yemek) yemekYaz(ad, +d.yemek);
+  else if (d.yemekSec) yemekPencere(d.yemekSec);
+  else if ('yemekKaydet' in d) yemekYaz(ad, secilen('yemek'));
+  else if ('yemegeCiktim' in d) yemekYaz(ad, simdiDk());
+  else if (d.cikisSec) cikisPencere(d.cikisSec);
+  else if ('cikisKaydet' in d) { const tur = $('#pencere [name=tur]:checked').value, s = secilen('cikis'), hata = cikisHatasi(ad, g, tur, s); if (hata) { bilgi(hata); return true; } const geri = yaz(ad, { ...g, yapilan: [...(g.yapilan ?? []), { tur, saat: s }] }); kapat(); bilgi(`${AD[tur]} ${saat(s)} yazıldı, plan güncellendi`, geri); }
+  else if (d.yapilanKaydet) { const i = +d.yapilanKaydet, s = secilen('yapilan'), hata = cikisHatasi(ad, g, g.yapilan[i].tur, s, i); if (hata) { bilgi(hata); return true; } const geri = yaz(ad, { ...g, yapilan: g.yapilan.map((x, n) => (n === i ? { ...x, saat: s } : x)) }); kapat(); bilgi('Saat düzeltildi', geri); }
   else if ('bosalt' in d) { const geri = yaz(ad, null); kapat(); bilgi('Gün boşaltıldı', geri); }
   else if (d.cik) { const geri = yaz(ad, { ...g, yapilan: [...(g.yapilan ?? []), { tur: d.cik, saat: simdiDk() }] }); $('[data-sayfa=mola]').scrollTop = 0; bilgi(d.cik === 'mola' ? 'Molan başladı' : 'Takibin başladı', geri); }
-  else if (d.yapilan) { const x = g.yapilan[+d.yapilan]; $('#pencere').dataset.gun = ad; pencere(`<h2>${AD[x.tur]}</h2><p>Kaçta çıktığını düzeltebilirsin.</p><label class="elle">Çıkış saati <input type="time" data-elle="yapilan" data-no="${d.yapilan}" value="${saat(x.saat)}"></label><button class="ana">Tamam</button><button type="button" class="duz sil" data-kaldir="${d.yapilan}">Bunu kullanmadım, kaldır</button>`); }
+  else if (d.yapilan) { const x = g.yapilan[+d.yapilan]; $('#pencere').dataset.gun = ad; pencere(`<h2>${AD[x.tur]}</h2><p>Kaçta çıktığını düzeltebilirsin.</p>${saatSec('yapilan', x.saat, vardiyaSaatleri(g), 1)}<button type="button" class="ana" data-yapilan-kaydet="${d.yapilan}">Kaydet</button><button type="button" class="duz sil" data-kaldir="${d.yapilan}">Bunu kullanmadım, kaldır</button><button class="duz">Vazgeç</button>`); }
   else if (d.kaldir) { const geri = yaz(ad, { ...g, yapilan: g.yapilan.filter((_, i) => i !== +d.kaldir) }); kapat(); bilgi('Kaldırıldı', geri); }
   else if ('yazidan' in d) yazidan();
   else if ('doldur' in d) {
@@ -124,11 +161,3 @@ export function tikla(d) {
 }
 export function girdi(t) { if (t.matches('[data-metin],[data-listeadi]')) bulunanlar(); }
 export function secildi(t) { if (t.matches('[data-foto]') && t.files[0]) { fotografOku(t.files[0]); t.value = ''; } }
-/** Saat kutusu: tekerlek dönerken değil, seçim bitince işlenir. */
-export function birakildi(t) {
-  if (!t.matches?.('[data-elle]')) return;
-  const d = dakika(t.value), ad = $('#pencere').open ? $('#pencere').dataset.gun : bakilan ?? bugun(), g = kayit.gun[ad]; if (d == null) return;
-  if (t.dataset.elle === 'bas') { if (d + KURAL.vardiya > 1440) return bilgi('Vardiya gece 12’yi geçiyor, en geç 14:00'); if (g?.bas !== d) yaz(ad, gunBas(ad, d)); }
-  else if (t.dataset.elle === 'yemek') { if (d < g.bas || d + KURAL.yemek > g.bas + KURAL.vardiya) return bilgi('Bu saat vardiyanın dışında'); if (g.yemek !== d) yaz(ad, { ...g, yemek: d }); }
-  else { if (d < g.bas || d >= g.bas + KURAL.vardiya) return bilgi('Bu saat vardiyanın dışında'); yaz(ad, { ...g, yapilan: g.yapilan.map((x, i) => (i === +t.dataset.no ? { ...x, saat: d } : x)) }); }
-}

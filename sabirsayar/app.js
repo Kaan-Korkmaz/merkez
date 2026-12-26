@@ -33,7 +33,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('input', (e) => { notlar.girdi(e.target); vardiya.girdi(e.target); });
 document.addEventListener('change', (e) => { vardiya.secildi(e.target); ev.secildi(e.target); });
-document.addEventListener('focusout', (e) => { vardiya.birakildi(e.target); ev.birakildi(e.target); });
+document.addEventListener('focusout', (e) => { ev.birakildi(e.target); });
 $('#pencere').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); e.target.blur(); } });
 // Klavye açılınca not alanı klavyenin üstünde kalır.
 const gorunen = () => { const v = visualViewport; if (v) { document.documentElement.style.setProperty('--boy', `${v.height}px`); document.documentElement.style.setProperty('--ust', `${v.offsetTop}px`); } };

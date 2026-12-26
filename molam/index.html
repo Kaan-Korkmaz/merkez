@@ -1,1 +1,5 @@
-<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SabırSayar</title><meta http-equiv="refresh" content="0;url=../sabirsayar/"><p>Uygulama taşındı: <a href="../sabirsayar/">SabırSayar</a></p></html>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SabırSayar</title></head><body><p><a href="../sabirsayar/">SabırSayar'ı aç</a></p>
+<script>
+// Eski simgeyle açanlarda adres çubuğu çıkmasın diye başka adrese gitmeden uygulama burada açılır.
+fetch('../sabirsayar/index.html').then((r) => r.text()).then((t) => { document.open(); document.write(t.replace('<head>', '<head><base href="' + new URL('../sabirsayar/', location.href).href + '">')); document.close(); }).catch(() => {});
+</script></body></html>

@@ -5,7 +5,7 @@ export function tazeleyici({ kes, bagla, teyit, gorunur, simdi = Date.now, sinir
   let son = -Infinity, suruyor = false;
   const f = async (donus = false) => {   // donus: uygulama öne geldi ya da internet döndü, daha sabırsız davranılır
     const t = simdi();
-    if (suruyor || !gorunur() || t - teyit() < (donus ? 20000 : 90000) || t - son < 20000) return false;
+    if (suruyor || !gorunur() || t - teyit() < (donus ? 65000 : 90000) || t - son < 20000) return false;
     suruyor = true; son = t;
     try { await sinirli(kes, sinir); } finally { await sinirli(bagla, sinir); suruyor = false; }
     return true;

@@ -11,7 +11,7 @@ import { firebaseConfig } from './firebase-config.js';
 import { varsayilanProjeler, DOSYA_SINIR } from './model.js';
 import { tazeleyici } from './baglanti.js';
 
-const SURUM = '2.9.4';
+const SURUM = '2.9.5';
 
 const fb = initializeApp(firebaseConfig);
 const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
@@ -31,7 +31,7 @@ let UID = null, teyitMs = 0;
 const gorunur = () => document.visibilityState === 'visible';
 const tazele = tazeleyici({ kes: () => disableNetwork(db), bagla: () => enableNetwork(db), teyit: () => teyitMs, gorunur: () => !!UID && gorunur() });
 document.addEventListener('visibilitychange', () => { if (gorunur()) tazele(true); });
-for (const o of ['online', 'pageshow', 'focus']) addEventListener(o, () => tazele(true));
+for (const o of ['online', 'pageshow']) addEventListener(o, () => tazele(true));
 setInterval(() => { if (tazele.takildi()) kurtar(); tazele(); }, 15000);
 
 // Son çare: Firestore'dan bağımsız düz bir istekle internet yoklanır ve teknik durum yazılır (mesaj içeriği yok).
