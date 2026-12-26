@@ -46,19 +46,41 @@ final class EkranTest: XCTestCase {
         app.terminate(); app.launch()
         kaldi(n - 2, "kapatıp açınca kaldığı yerden")
 
+        yukari(); kaldi(n - 3, "yukarı kaydır: Main")
+        app.buttons["Aile dosyasına koy"].tap(); kaldi(n - 4, "Aile tuşu")
+        app.buttons["Son kararı geri al"].tap(); kaldi(n - 3, "kategoriyi geri al")
+        app.buttons["Aile dosyasına koy"].tap(); kaldi(n - 4, "yeniden Aile")
+        app.buttons["İş dosyasına koy"].tap(); kaldi(n - 5, "İş tuşu")
+
         app.buttons["Silinecek 2 fotoğrafı gör"].tap()
         XCTAssertTrue(app.buttons["2 fotoğrafı sil"].waitForExistence(timeout: 5))
         sleep(2); cek("3-silinecekler")
         app.buttons["2 fotoğrafı sil"].tap()
-        sleep(2); cek("4-iphone-onayi")
         sistemDugmesi(["Delete", "Delete 2 Photos"])
         XCTAssertTrue(app.buttons["2 fotoğrafı sil"].waitForNonExistence(timeout: 10), "silme bitmedi")
-        kaldi(n - 2, "silindikten sonra")
+        kaldi(n - 5, "silindikten sonra")
 
-        for i in 1..<(n - 2) { app.buttons["Kalsın"].tap(); kaldi(n - 2 - i, "Kalsın düğmesi") }
-        app.buttons["Kalsın"].tap()
+        for _ in 0..<(n - 5) { app.buttons["Kalsın"].tap(); sleep(1) }
         XCTAssertTrue(app.buttons["Tekrar başla"].waitForExistence(timeout: 5), "bitince sormalı")
-        sleep(1); cek("5-bitti")
-        app.buttons["Tekrar başla"].tap(); kaldi(n - 2, "tekrar başla")
+        app.buttons["Tekrar başla"].tap(); kaldi(n - 5, "tekrar başlayınca dosyadakiler gelmez")
+
+        app.buttons["Dosyalarım"].tap()
+        for k in ["Main, 1 öğe", "Aile, 1 öğe", "İş, 1 öğe", "Önemli, 0 öğe"] { varMi(k) }
+        sleep(1); cek("4-dosyalarim")
+        app.buttons["Main, 1 öğe"].tap(); varMi("Büyüt"); sleep(1); cek("5-main")
+        app.buttons["Büyüt"].firstMatch.tap(); varMi("Taşı"); sleep(2); cek("6-buyuk")
+        app.buttons["Taşı"].tap(); varMi("Önemli"); sleep(1); cek("7-tasi")
+        app.buttons["Önemli"].tap(); sleep(3)
+
+        // Kayıt tamamen silinse bile kategoriler iPhone albümlerinden geri gelmeli.
+        app.terminate(); app.launchArguments = ["-kaydiSil"]; app.launch()
+        kaldi(n - 5, "kayıt silinince albümlerden okunur")
+        app.buttons["Dosyalarım"].tap()
+        for k in ["Main, 0 öğe", "Aile, 1 öğe", "İş, 1 öğe", "Önemli, 1 öğe"] { varMi(k) }
+    }
+    func varMi(_ ad: String) { let v = app.buttons[ad].firstMatch.waitForExistence(timeout: 8); if !v { cek("hata") }; XCTAssertTrue(v, "yok: \(ad)") }
+    func yukari() {
+        let b = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        b.press(forDuration: 0.05, thenDragTo: b.withOffset(CGVector(dx: 0, dy: -260)))
     }
 }
