@@ -1,184 +1,153 @@
-import {
-  onAuthStateChanged, signInWithEmailAndPassword, signOut,
-} from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
-import { auth, abone, baslat, durdur, tohumla } from './veri.js';
-import { ikon } from './ikon.js';
-import { klavyeTakibi, zoomEngeli } from './ekran/ortak.js';
+// Merkez 2: açılış, giriş ve parçaların birleştiği yer. Ekran bir kez kurulur; veri gelince yalnız ilgili parça güncellenir.
+import { girisDinle, girisYap, cikisYap, abone, baslat, durdur, tohumla } from './veri.js';
+import { sohbetleriDinle, bildirimDestegi, bildirimAc, bildirimTazele } from './sohbet-veri.js';
 import { sahipMi } from './sahip.js';
-import { pcAcikMi } from './model.js';
-import { $, $$, h } from './ui.js';
-import { panoEkrani } from './ekran/pano.js';
-import { projelerEkrani } from './ekran/projeler.js';
-import { projeEkrani } from './ekran/proje.js';
-import { ileriEkrani } from './ekran/ileride.js';
-import { raporlarEkrani } from './ekran/raporlar.js';
+import { okunmadi } from './model.js';
+import { zoomEngeli } from './dosya.js';
+import { $, h, toast } from './ui.js';
+import { listeCiz, NOTLARIM } from './ekran/liste.js';
+import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
+import { ayrintiAc } from './ekran/ayrinti.js';
+import { gecisKur, git, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '1.11.1';
+export const SURUM = '2.0.0';
 const app = () => $('#app');
-let son = null; // son veri anlık görüntüsü
-// Ana sayfa (#/) = Projeler. Diğer sekmeler üst bardan her sayfada erişilir.
-const ekranlar = { '': projelerEkrani, pano: panoEkrani, proje: projeEkrani, ileride: ileriEkrani, raporlar: raporlarEkrani };
-const SEKMELER = [['', 'Projeler'], ['pano', 'Pano'], ['raporlar', 'Raporlar'], ['ileride', 'İleride']];
+let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null;
 
-function rota() {
-  const [, ad, id] = (location.hash || '#/').split('/');
-  return { ad: ad || '', id: id ? decodeURIComponent(id) : null };
+const cizgi = (d, kalin = 2) => `<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${kalin}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const kabuk = () => `
+  <div id="kok">
+    <section class="kat" id="liste"><header class="ust"><h1>Merkez</h1><span class="pc" id="pc"><i></i><span></span></span></header>
+      <div class="kay"><div id="davet"></div><nav id="satirlar" aria-label="Sohbetler"></nav></div></section>
+    <div class="kat" id="bosluk"><p>Konuşmak için soldan birini seç.</p></div>
+    <section class="kat" id="sohbet">
+      <header class="bas"><button type="button" class="yuv geri" id="geri" aria-label="Geri">${cizgi('M15 5l-7 7 7 7')}</button>
+        <span class="simge" id="b-simge"></span><div class="kim"><b id="b-ad"></b><span id="b-durum"></span></div>
+        <button type="button" class="yuv" id="ayrinti" aria-label="Durum ve işler"><svg class="ikon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></header>
+      <div class="kay" id="kaydir"><div class="akis" id="akis" role="log" aria-label="Mesajlar"></div></div>
+      <form class="yazi" id="yazi" novalidate><div class="dosya-secili" hidden></div><div class="kutu">
+        <label class="yuv atac" title="Dosya ya da görsel ekle">${cizgi('M12 5v14M5 12h14', 1.8)}<input type="file" multiple hidden aria-label="Dosya ya da görsel ekle"></label>
+        <textarea name="metin" rows="1" aria-label="Mesaj" enterkeyhint="enter"></textarea>
+        <button type="submit" class="yuv gonder" aria-label="Gönder">${cizgi('M12 19V5M6 11l6-6 6 6', 2.2).replace('"ikon"', '"ikon yolla"')}<svg class="ikon dur" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button></div></form>
+    </section>
+    <div id="perde"></div><aside id="kagit" aria-label="Durum ve işler"></aside>
+  </div>`;
+
+const bul = (id) => (id === NOTLARIM.id ? NOTLARIM : veri?.projeler.find((p) => p.id === id));
+// Adres geçmişe eklenmez: iPhone'un kendi kenar kaydırması bizim geçişle çakışmasın.
+const adres = (id) => history.replaceState(null, '', id ? `#/s/${id}` : '#/');
+
+function ac(id) {
+  const p = bul(id);
+  if (!p) return;
+  kagitKapat();
+  if (acikSohbet() !== id) sohbetAc(p);
+  $('#kok').classList.add('sohbet-acik');
+  adres(id); git(0); guncelle();
+  if (!mobil()) $('#yazi textarea').focus();
+}
+function geri() {
+  sohbetKapat(); $('#kok').classList.remove('sohbet-acik');
+  adres(null); git(1); guncelle();
 }
 
-function girisHTML(hata = '') {
-  return `
-    <main class="giris">
-      <div class="giris-kutu">
-        <p class="marka">Merkez</p>
-        <h1 class="giris-baslik">Her şey tek yerde.</h1>
-        <form id="giris-form" class="form" autocomplete="on">
-          <label>E-posta<input name="eposta" type="email" required autocomplete="username"></label>
-          <label>Şifre<input name="sifre" type="password" required autocomplete="current-password"></label>
-          ${hata ? `<p class="hata" role="alert">${h(hata)}</p>` : ''}
-          <button class="btn-ana" type="submit">Giriş yap</button>
-        </form>
-        <p class="ipucu">Korkmazgider hesabınla giriş yap.</p>
-      </div>
-    </main>`;
+function guncelle() {
+  if (!hazir) return;
+  listeCiz(veri, sohbetler, acikSohbet(), ac);
+  sohbetVeri(veri, sohbetler);
+  const n = Object.values(sohbetler).filter(okunmadi).length;
+  if (n) navigator.setAppBadge?.(n).catch(() => {}); else navigator.clearAppBadge?.().catch(() => {});
 }
 
-function ozelHTML(uid) {
-  return `
-    <main class="giris">
-      <div class="giris-kutu">
-        <p class="marka">Merkez</p>
-        <h1 class="giris-baslik">Bu uygulama özeldir.</h1>
-        <p class="ipucu">Bu hesapla Merkez'e erişilemez.</p>
-        <p class="kimlik">Hesap kimliği: <code>${h(uid)}</code></p>
-        <button class="btn-ikincil" id="cikis" type="button">Çıkış yap</button>
-      </div>
-    </main>`;
+// Bildirim daveti: yalnız henüz sorulmadıysa ve cihaz destekliyorsa (iPhone'da ana ekrandaki uygulamada).
+function davet() {
+  const k = $('#davet');
+  if (!bildirimDestegi() || Notification.permission !== 'default' || localStorage.getItem('bildirim-sonra')) { k.replaceChildren(); return; }
+  k.innerHTML = '<div class="davet">Yeni mesaj gelince sana bildirim göndereyim mi?<div class="secim"><button type="button">Bildirimleri aç</button><button type="button">Şimdi değil</button></div></div>';
+  const [evet, sonra] = k.querySelectorAll('button');
+  evet.onclick = async () => {
+    evet.disabled = true;
+    try { await bildirimAc(); toast('Bildirimler açık. Birazdan deneme bildirimi gelecek.'); k.replaceChildren(); } catch (e) { toast(e.message || 'Bildirim açılamadı'); evet.disabled = false; if (Notification.permission !== 'default') k.replaceChildren(); }
+  };
+  sonra.onclick = () => { localStorage.setItem('bildirim-sonra', '1'); k.replaceChildren(); };
 }
 
-// Sabit üst bar: solda ana sayfa, sonra bulunulan yerin ikonu/adı; altında sekmeler. Kaydırınca da yerinde kalır.
-function kabukHTML(icerik, r) {
-  const pc = pcAcikMi(son?.pc);
-  const p = r.ad === 'proje' ? son.projeler.find((x) => x.id === r.id) : null;
-  const aktif = r.ad === 'proje' ? '' : r.ad;
-  const kimlik = p ? `${ikon(p.id, 'bar-ikon')}<span>${h(p.ad)}</span>` : `${ikon('gm', 'bar-ikon')}<span>Merkez</span>`;
-  return `
-    <header class="bar">
-      <div class="bar-ic">
-        <div class="bar-ust">
-          <a class="bar-ev" href="#/" aria-label="Ana sayfa">${ikon('ev')}</a>
-          <span class="bar-kimlik">${kimlik}</span>
-          <span class="pc-durum ${pc ? 'acik' : ''}">${pc ? 'PC açık' : 'PC kapalı'}</span>
-        </div>
-        <nav class="sekmeler" aria-label="Bölümler">${SEKMELER.map(([ad, etiket]) =>
-          `<a href="#/${ad}" ${ad === aktif ? 'aria-current="page"' : ''}>${etiket}</a>`).join('')}</nav>
-      </div>
-    </header>
-    <main class="icerik">${icerik}</main>`;
+function kur() {
+  app().innerHTML = kabuk();
+  gecisKur({ geri, acikMi: () => !!acikSohbet() });
+  sohbetKur();
+  $('#geri').onclick = geri;
+  $('#ayrinti').onclick = () => { const p = bul(acikSohbet()); if (p) ayrintiAc(veri, p); };
+  hazir = true;
+  davet(); bildirimTazele();
 }
 
-// Yeniden çizimde yazılan taslak, imleç ve odak korunur.
-function taslakAl() {
-  const a = document.activeElement;
-  return $$('form[id] textarea, form[id] input').map((el) => ({
-    sec: `#${el.form.id} [name="${el.name}"]`, deger: el.value,
-    odak: el === a, bas: el.selectionStart, son: el.selectionEnd,
-  }));
-}
-function taslakKoy(liste) {
-  for (const t of liste) {
-    const el = $(t.sec);
-    if (!el) continue;
-    if (t.deger) { el.value = t.deger; el.dispatchEvent(new Event('input')); }
-    if (t.odak) { el.focus({ preventScroll: true }); try { el.setSelectionRange(t.bas, t.son); } catch {} }
-  }
+function adrestenAc() {
+  const id = istenen ?? (location.hash.match(/^#\/s\/([\w-]+)$/)?.[1] || null);
+  istenen = null;
+  if (id && bul(id)) ac(id); else if (!mobil() && !acikSohbet()) ac('gm');
 }
 
-function ciz() {
-  if (!son) return;
-  if (son.hata) { app().innerHTML = `<main class="giris"><div class="giris-kutu"><p class="marka">Merkez</p><h1 class="giris-baslik">Veriye ulaşılamadı.</h1><p class="ipucu">${h(son.hata)}</p><button class="btn-ikincil" type="button" onclick="location.reload()">Yeniden dene</button></div></main>`; return; }
-  const taslak = taslakAl();
-  const acik = new Set($$('details[open][data-id]').map((x) => x.dataset.id));
-  let r = rota();
-  if (!ekranlar[r.ad]) r = { ad: '', id: null };
-  app().innerHTML = kabukHTML(ekranlar[r.ad].html(son, r.id), r);
-  ekranlar[r.ad].bagla?.(son, r.id);
-  $$('details[data-id]').forEach((x) => { if (acik.has(x.dataset.id)) x.open = true; });
-  taslakKoy(taslak);
-}
+const bilgi = (baslik, metin, dugme) => { app().innerHTML = `<main class="giris"><div class="giris-kutu"><h1>${h(baslik)}</h1><p class="ipucu">${metin}</p><br><button class="btn-ana" type="button">${h(dugme)}</button></div></main>`; return $('.btn-ana'); };
 
-// Odak/yazı kaybolmasın: kullanıcı bir alana yazarken gelen veri yeniden çizimi erteler.
-function yazarken() {
-  const a = document.activeElement;
-  return !!a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT');
-}
-
-let bekleyenCizim = false;
-function veriGeldi(d) {
-  son = d;
-  if (yazarken()) { bekleyenCizim = true; return; }
-  ciz();
-}
-document.addEventListener('focusout', () => {
-  // Tıklama tamamlansın diye kısa bekle (mousedown→click arasında DOM değişmesin).
-  if (bekleyenCizim) setTimeout(() => { if (!yazarken()) { bekleyenCizim = false; ciz(); } }, 350);
-});
-
-function girisGoster(hata) {
-  app().innerHTML = girisHTML(hata);
+function girisGoster(hata = '') {
+  app().innerHTML = `<main class="giris"><div class="giris-kutu"><h1>Merkez'e hoş geldin</h1>
+    <form id="giris-form" class="form"><label>E-posta<input name="eposta" type="email" required autocomplete="username"></label>
+    <label>Şifre<input name="sifre" type="password" required autocomplete="current-password"></label>
+    ${hata ? `<p class="hata" role="alert">${h(hata)}</p>` : ''}<button class="btn-ana" type="submit">Giriş yap</button></form>
+    <p class="ipucu">Korkmazgider hesabınla giriş yap.</p></div></main>`;
   $('#giris-form').onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
-    const btn = $('button[type=submit]', e.target);
-    btn.disabled = true;
-    try {
-      await signInWithEmailAndPassword(auth, String(f.get('eposta')).trim(), String(f.get('sifre')));
-    } catch {
-      girisGoster('E-posta ya da şifre yanlış. Tekrar dene.');
-    }
+    $('.btn-ana').disabled = true;
+    try { await girisYap(String(f.get('eposta')).trim(), String(f.get('sifre'))); } catch { girisGoster('Giriş yapılamadı. E-postanı, şifreni ve internetini kontrol et.'); }
   };
 }
 
+function veriGeldi(d) {
+  veri = d;
+  if (d.hata && !d.yuklendi) { hazir = false; bilgi('Veriye ulaşılamadı', h(d.hata), 'Yeniden dene').onclick = () => location.reload(); return; }
+  if (!sohbetGeldi) return; // sıra baştan doğru olsun, satırlar açılışta yer değiştirmesin
+  if (!hazir) { kur(); guncelle(); adrestenAc(); return; }
+  guncelle();
+}
+
 function basla() {
-  klavyeTakibi();
   zoomEngeli();
-  window.addEventListener('hashchange', () => { ciz(); window.scrollTo(0, 0); });
-  let cozme = null;
-  onAuthStateChanged(auth, async (u) => {
-    cozme?.(); cozme = null;
-    durdur(); son = null;
+  girisDinle((u) => {
+    birak.forEach((f) => f()); birak = [];
+    durdur(); veri = null; hazir = false; sohbetler = {}; sohbetGeldi = false;
     if (!u) return girisGoster();
-    if (!sahipMi(u.uid)) {
-      app().innerHTML = ozelHTML(u.uid);
-      $('#cikis').onclick = () => signOut(auth);
-      return;
-    }
+    if (!sahipMi(u.uid)) { bilgi('Bu uygulama özeldir', `Bu hesapla Merkez'e erişilemez.<br>Hesap kimliği: <code>${h(u.uid)}</code>`, 'Çıkış yap').onclick = () => cikisYap(); return; }
     app().innerHTML = '<div class="yukleniyor">Merkez açılıyor…</div>';
     baslat(u.uid);
-    cozme = abone(veriGeldi);
+    birak = [abone(veriGeldi), sohbetleriDinle((s) => { sohbetler = s; if (sohbetGeldi) guncelle(); else { sohbetGeldi = true; if (veri) veriGeldi(veri); } })];
     tohumla().catch((e) => console.error('[merkez] tohum', e));
   });
+  // PC sinyali kesilince ve gün değişince liste kendiliğinden tazelensin.
+  setInterval(guncelle, 30000);
   if ('serviceWorker' in navigator) swKur();
 }
 
-// Otomatik güncelleme: uygulama arka plandan dönünce / 5 dk'da bir yeni sürüm var mı bakar,
-// yeni service worker devralınca sayfayı bir kez yeniler (açık kalan PWA eski sürümde takılmasın).
+// Yeni sürüm gelince sayfa bir kez yenilenir; yazı yazılıyorsa uygulama arka plana gidene kadar beklenir.
 function swKur() {
   const eskiVardi = !!navigator.serviceWorker.controller;
   let yenilendi = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!eskiVardi || yenilendi) return;
-    yenilendi = true;
-    location.reload();
+  const yenile = () => {
+    if (yenilendi) return;
+    if ($('#yazi textarea')?.value && document.visibilityState === 'visible') { document.addEventListener('visibilitychange', yenile, { once: true }); return; }
+    yenilendi = true; location.reload();
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (eskiVardi) yenile(); });
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    const id = e.data?.tur === 'ac' && String(e.data.url).match(/^#\/s\/([\w-]+)$/)?.[1];
+    if (id) { if (hazir) ac(id); else istenen = id; }
   });
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
     const bak = () => reg.update().catch(() => {});
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bak(); });
-    window.addEventListener('focus', bak);
     setInterval(bak, 5 * 60 * 1000);
   }).catch(() => {});
 }
 
-if (typeof document !== 'undefined') {
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', basla);
-  else basla();
-}
+basla();

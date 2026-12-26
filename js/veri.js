@@ -1,20 +1,26 @@
 // Firestore veri katmanı: merkez/{uid}/...
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js';
 import {
-  initializeAuth, indexedDBLocalPersistence, browserLocalPersistence,
+  initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, signOut,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp, arrayUnion,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
-import { varsayilanProjeler, cevapNotu, ekNotu, soruEki, DOSYA_SINIR } from './model.js';
+import { varsayilanProjeler, DOSYA_SINIR } from './model.js';
 
-export const fb = initializeApp(firebaseConfig);
-export const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+const fb = initializeApp(firebaseConfig);
+const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 const db = initializeFirestore(fb, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
+
+export const girisDinle = (fn) => onAuthStateChanged(auth, fn);
+export const girisYap = (eposta, sifre) => signInWithEmailAndPassword(auth, eposta, sifre);
+export const cikisYap = () => signOut(auth);
+export const belge = (...p) => doc(db, 'merkez', UID, ...p);
+export const koleksiyon = (...p) => collection(db, 'merkez', UID, ...p);
 
 let UID = null;
 const durum = { projeler: [], notlar: [], ileride: [], ayar: {}, yuklendi: false };
@@ -59,45 +65,6 @@ export function baslat(uid) {
       yay();
     }, () => {}),
   ];
-}
-
-// "Terminali kapat": köprü PC'deki o görev penceresini kapatır (diğer terminallere dokunmaz).
-export function terminalKapatIstegi(projeId, gorevId) {
-  return addDoc(kol('istekler'), { tur: 'kapat', projeId: projeId || null, gorevId, durum: 'bekliyor', olusturma: serverTimestamp() });
-}
-
-// İsteği veren cihaz: telefondan gelen işin terminali Remote Control ile açılır, PC'den gelenin açılmaz.
-const cihaz = () => (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ? 'telefon' : 'pc');
-
-// "PC'de başlat": köprü bu isteği görünce ilgili CEO'yu PC'de işle başlatır.
-export async function baslatIstegi(notId, projeId) {
-  const r = await addDoc(kol('istekler'), { tur: 'baslat', notId, projeId, cihaz: cihaz(), durum: 'bekliyor', olusturma: serverTimestamp() });
-  updateDoc(doc(db, 'merkez', UID, 'notlar', notId), { kuyruk: true }).catch(() => {});
-  return r;
-}
-
-// "Tüm notları işleme al": açık notu olan her proje için tek toplu istek (köprü sırayla, GM önce başlatır).
-export async function tumunuIsle(notlar) {
-  const projeler = [...new Set(notlar.filter((n) => n.durum === 'acik' && !n.kuyruk).map((n) => n.projeId))];
-  await Promise.all(projeler.map((projeId) => addDoc(kol('istekler'), {
-    tur: 'toplu', projeId, cihaz: cihaz(), durum: 'bekliyor', olusturma: serverTimestamp(),
-  })));
-  await Promise.all(notlar.filter((n) => n.durum === 'acik' && !n.kuyruk)
-    .map((n) => updateDoc(doc(db, 'merkez', UID, 'notlar', n.id), { kuyruk: true }).catch(() => {})));
-  return projeler.length;
-}
-
-// "Durum sor": CEO'ya rapor işi açar ve PC'de başlatır; CEO raporu projenin kartına yazar.
-export const RAPOR_ISTEGI = "Durum raporu: projenin şu anki durumunu çıkar ve Merkez'deki durum kartına yaz (merkez.mjs rapor). Hangi iş ne aşamada, ne zaman biter, ne yarıda kaldı, ne eksik (kapak vb.), sayılar.";
-export async function raporIste(projeId) {
-  const ref = await notEkle(projeId, RAPOR_ISTEGI);
-  await baslatIstegi(ref.id, projeId);
-  return ref;
-}
-
-// "Ne durumda?": CEO'yu beklemeden köprü anında kısa durum yazar (projeler/<id>.anlik). projeId yoksa hepsi.
-export function anlikSor(projeId = null) {
-  return addDoc(kol('istekler'), { tur: 'anlik', projeId, durum: 'bekliyor', olusturma: serverTimestamp() });
 }
 
 export function durdur() {
@@ -165,36 +132,9 @@ export function ileriSil(id) {
   return deleteDoc(doc(db, 'merkez', UID, 'ileride', id));
 }
 
-// Nota ek: ek notun altında görünür. Not yapılıyorsa CEO'ya ayrı takip notu açılır (PC açıksa sıraya girer);
-// açık nottaysa ek, iş başlayınca görev metnine eklenir.
-export async function notEkYaz(not, metin, pcAcik, dosyalar = []) {
-  const ek = { metin: metin.trim(), zamanMs: Date.now(), ...(dosyalar.length ? { dosyalar } : {}) };
-  await updateDoc(doc(db, 'merkez', UID, 'notlar', not.id), { ekler: arrayUnion(ek), guncelleme: serverTimestamp() });
-  if (not.durum !== 'yapiliyor') return 'eklendi';
-  const ref = await addDoc(kol('notlar'), {
-    projeId: not.projeId, metin: ekNotu(not, ek.metin), durum: 'acik', sonuc: null, ekNotId: not.id,
-    ...(dosyalar.length ? { dosyalar } : {}),
-    olusturma: serverTimestamp(), guncelleme: serverTimestamp(),
-  });
-  if (pcAcik) { await baslatIstegi(ref.id, not.projeId); return 'gonderildi'; }
-  return 'bekliyor';
-}
-
-// "Sana sorular" cevabı: CEO'ya not + soru listeden kalkar; PC açıksa CEO hemen başlatılır.
-export async function soruCevapla(projeId, soru, cevap, pcAcik) {
-  const ref = await notEkle(projeId, cevapNotu(soru, cevap));
-  await updateDoc(doc(db, 'merkez', UID, 'projeler', projeId), { cevaplanan: arrayUnion(soru) });
-  if (pcAcik) await baslatIstegi(ref.id, projeId);
-  return ref;
-}
-
-// Takılan işin sorusuna cevap: soru + cevap nota ek olur, soru kalkar, AYNI iş cevapla yeniden başlatılır
-// (yeni "Kaan'ın cevabı" notu açılmaz). PC kapalıysa istek bekler; PC açılınca köprü "başlasın mı" diye sorar.
-export async function notSoruCevapla(notId, projeId, soru, cevap) {
-  await updateDoc(doc(db, 'merkez', UID, 'notlar', notId), {
-    ekler: arrayUnion({ metin: soruEki(soru, cevap), zamanMs: Date.now() }), sonuc: null, guncelleme: serverTimestamp(),
-  });
-  return baslatIstegi(notId, projeId);
+// CEO raporundaki ❓ satırı cevaplandı: bir daha gösterilmez.
+export function soruIsaretle(projeId, soru) {
+  return updateDoc(doc(db, 'merkez', UID, 'projeler', projeId), { cevaplanan: arrayUnion(soru) });
 }
 
 export function gorunumKaydet(g) {

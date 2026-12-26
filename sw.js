@@ -1,17 +1,16 @@
 // Merkez service worker — kabuk önbelleği (veri Firestore'un kendi çevrimdışı önbelleğinde)
-const SURUM = '1.11.1';
+const SURUM = '2.0.0';
 const ONBELLEK = 'merkez-' + SURUM;
 const KABUK = [
   './', 'index.html', 'manifest.json', 'css/app.css',
-  'js/app.js', 'js/veri.js', 'js/model.js', 'js/ui.js', 'js/sahip.js', 'js/firebase-config.js',
-  'js/ikon.js', 'js/ekran/pano.js', 'js/ekran/projeler.js', 'js/ekran/proje.js', 'js/ekran/ileride.js', 'js/ekran/raporlar.js', 'js/ekran/ortak.js', 'js/ekran/sorular.js',
+  'js/app.js', 'js/veri.js', 'js/sohbet-veri.js', 'js/model.js', 'js/ui.js', 'js/sahip.js', 'js/firebase-config.js', 'js/ikon.js', 'js/dosya.js',
+  'js/ekran/liste.js', 'js/ekran/sohbet.js', 'js/ekran/ayrinti.js', 'js/ekran/gecis.js',
   'icons/icon-192.png', 'icons/apple-touch-icon.png',
 ];
 
 const FB = 'https://www.gstatic.com/firebasejs/13.3.0/';
 const DIS = [
   FB + 'firebase-app.js', FB + 'firebase-auth.js', FB + 'firebase-firestore.js',
-  'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap',
 ];
 
 self.addEventListener('install', (e) => {
@@ -27,13 +26,12 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 
-// Uygulama dosyaları: önce ağ, olmazsa önbellek. Fontlar ve Firebase SDK: önbellek, yoksa ağ.
+// Uygulama dosyaları: önce ağ, olmazsa önbellek. Firebase SDK: önbellek, yoksa ağ.
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
   if (u.hostname.endsWith('googleapis.com') && u.pathname.includes('/google.firestore')) return;
-  const disKaynak = u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com'
-    || u.hostname === 'www.gstatic.com';
+  const disKaynak = u.hostname === 'www.gstatic.com';
   if (disKaynak) {
     e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request).then((cevap) => {
       if (cevap.ok) { const kopya = cevap.clone(); caches.open(ONBELLEK).then((c) => c.put(e.request, kopya)); }
@@ -46,4 +44,23 @@ self.addEventListener('fetch', (e) => {
     if (cevap.ok) { const kopya = cevap.clone(); caches.open(ONBELLEK).then((c) => c.put(e.request, kopya)); }
     return cevap;
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});
+
+// Merkez'in kendi bildirimi: köprü gönderir, dokununca ilgili sohbet açılır.
+self.addEventListener('push', (e) => {
+  let v = {};
+  try { v = e.data.json(); } catch { /* boş bildirim */ }
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(v.baslik || 'Merkez', { body: v.govde || 'Yeni mesajın var', icon: 'icons/icon-192.png', tag: v.url || 'merkez', renotify: true, data: { url: v.url || '#/' } }),
+    self.navigator.setAppBadge?.().catch(() => {}),
+  ]));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = e.notification.data?.url || '#/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((l) => {
+    const c = l.find((x) => x.url.startsWith(self.registration.scope));
+    if (c) { c.postMessage({ tur: 'ac', url }); return c.focus(); }
+    return self.clients.openWindow('./' + url);
+  }));
 });

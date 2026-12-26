@@ -218,3 +218,23 @@ test('sonBitenCumle: son biten işin Yapıldı kısmı tek cümle', async () => 
   assert.equal(sonBitenCumle(notlar, 'b').cumle, 'Logoyu düzelt.');
   assert.equal(sonBitenCumle(notlar, 'c'), null);
 });
+
+test('sohbet sırası: GM ve Sekreter üstte, sonra son konuşulan, sonra proje sırası', async () => {
+  const { sohbetSirasi } = await import('../js/model.js');
+  const p = [{ id: 'a', sira: 0 }, { id: 'b', sira: 1 }, { id: 'c', sira: 2 }, { id: 'sekreter', sira: 9 }, { id: 'gm', sira: 10 }];
+  assert.deepEqual(sohbetSirasi(p, { c: { sonZaman: 5 }, b: { sonZaman: 9 }, sekreter: { sonZaman: 99 } }).map((x) => x.id), ['gm', 'sekreter', 'b', 'c', 'a']);
+});
+test('okunmadı: yalnız CEO sonradan yazdıysa', async () => {
+  const { okunmadi } = await import('../js/model.js');
+  assert.equal(okunmadi({ sonKim: 'ceo', sonZaman: 5, okundu: 4 }), true);
+  assert.equal(okunmadi({ sonKim: 'ceo', sonZaman: 5, okundu: 5 }), false);
+  assert.equal(okunmadi({ sonKim: 'ben', sonZaman: 5 }), false);
+  assert.equal(okunmadi(undefined), false);
+});
+test('mesaj biçimi güvenli', async () => {
+  const { mesajHTML } = await import('../js/model.js');
+  assert.equal(mesajHTML('<img onerror=x> **kalın**'), '&lt;img onerror=x&gt; <b>kalın</b>');
+  assert.equal(mesajHTML('- bir'), '• bir');
+  assert.match(mesajHTML('bak https://a.com/x.'), /href="https:\/\/a\.com\/x"/);
+  assert.ok(!mesajHTML('https://a.com/"onmouseover=x').includes('"onmouseover'));
+});

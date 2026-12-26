@@ -233,3 +233,27 @@ export function boyutMetni(b) {
   const n = Number(b) || 0;
   return n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 }
+
+// Kişi listesi: Genel Müdür ve Sekreter hep üstte; diğerleri en son konuşulan önce, hiç konuşulmayanlar proje sırasıyla.
+export const SABIT = ['gm', 'sekreter'];
+const zamanMs = (t) => t?.toMillis?.() ?? (typeof t === 'number' ? t : 0);
+export function sohbetSirasi(projeler, sohbetler = {}) {
+  const yer = (p) => { const i = SABIT.indexOf(p.id); return i === -1 ? SABIT.length : i; };
+  return [...projeler].sort((a, b) => yer(a) - yer(b)
+    || (yer(a) < SABIT.length ? 0 : zamanMs(sohbetler[b.id]?.sonZaman) - zamanMs(sohbetler[a.id]?.sonZaman))
+    || (a.sira ?? 99) - (b.sira ?? 99));
+}
+export function okunmadi(s) {
+  return !!s && s.sonKim === 'ceo' && zamanMs(s.sonZaman) > zamanMs(s.okundu);
+}
+
+// CEO mesajı: kaçışlanır; yalnız kalın, kod, madde imi ve http(s) bağlantısı biçimlenir.
+const KAC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export function mesajHTML(metin) {
+  return String(metin ?? '').replace(/[&<>"']/g, (c) => KAC[c])
+    .replace(/^#{1,4} +(.+)$/gm, '<b>$1</b>')
+    .replace(/^[-*] +/gm, '• ')
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+    .replace(/https?:\/\/[^\s<]+?(?=[.,;:!?)]*(?:\s|<|$))/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+}

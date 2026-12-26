@@ -1,0 +1,222 @@
+// Sohbet ekranı. Mesajlar kimliğiyle tutulur; gelen veri yalnız değişen mesajı günceller, yazarken de cevap akar.
+import { pcAcikMi, mesajHTML, renkGuvenli, okunmadi } from '../model.js';
+import { mesajlariDinle, mesajYolla, izinCevapla, sohbetIstegi, okunduYaz, gorunenYaz } from '../sohbet-veri.js';
+import { dosyaYukle, ileriEkle, ileriDurum, ileriSil } from '../veri.js';
+import { dosyaBagla, dokununcaGonder, dosyalarHTML } from '../dosya.js';
+import { $, h, toast } from '../ui.js';
+import { NOTLARIM, simge } from './liste.js';
+
+let acik = null, proje = null, kapat = null, mesajlar = [], veri = null, sohbetler = {}, dosya = null, nabiz = null, ilk = true, adet = 60, dahaVar = false;
+const ogeler = new Map();
+const taslaklar = new Map();
+export const acikSohbet = () => acik;
+const akis = () => $('#akis'), kay = () => $('#kaydir'), ta = () => $('#yazi textarea');
+const dipte = () => kay().scrollHeight - kay().scrollTop - kay().clientHeight < 110;
+const dibe = (yumusak = true) => kay().scrollTo({ top: kay().scrollHeight, behavior: yumusak ? 'smooth' : 'instant' });
+const gorunur = () => document.visibilityState === 'visible';
+
+// ---- Akan yazı: gelen parça bir anda değil, kelime kelime görünür ----
+function akit(o) {
+  if (o.sayac) return;
+  const adim = () => {
+    o.sayac = 0;
+    const kalan = o.hedef.length - o.gorunen;
+    if (kalan <= 0) { o.bitti?.(); return; }
+    let son = o.gorunen + Math.max(2, Math.ceil(kalan / 22));
+    while (son < o.hedef.length && !/\s/.test(o.hedef[son])) son++;
+    o.gorunen = son;
+    const asagida = dipte();
+    o.yazi.innerHTML = mesajHTML(o.hedef.slice(0, son));
+    if (asagida) kay().scrollTop = kay().scrollHeight;
+    o.sayac = setTimeout(adim, 34);
+  };
+  adim();
+}
+
+function dugmeler(m, sonuncu) {
+  if (!m.secenekler?.length || m.durum === 'yaziyor') return '';
+  if (m.tur === 'izin') { if (m.cevap) return `<span class="kucuk">${m.cevap === 'Evet' ? 'İzin verdin' : m.cevap === 'Hayır' ? 'İzin vermedin' : 'Cevaplanmadı'}</span>`; }
+  else if (!sonuncu) return '';
+  return `<div class="secim gir">${m.secenekler.map((s) => `<button type="button" data-secenek="${h(s)}">${h(s)}</button>`).join('')}</div>`;
+}
+
+function mesajCiz(m, sonuncu) {
+  let o = ogeler.get(m.id);
+  if (!o) {
+    const el = document.createElement('div');
+    o = { el, gorunen: 0, hedef: '' };
+    el.className = `m ${m.tur === 'ayrac' ? 'ara' : m.kim === 'ben' ? 'ben' : 'o'}${ilk ? '' : ' gir'}`;
+    el.dataset.id = m.id;
+    if (m.kim === 'ceo' && m.tur !== 'ayrac') { el.innerHTML = '<div class="yazi-ic"></div><div class="alt"></div>'; o.yazi = el.firstChild; o.alt = el.lastChild; }
+    ogeler.set(m.id, o);
+  }
+  if (!o.yazi) {
+    const html = m.tur === 'ayrac' ? '<span>Yeni sohbet</span>' : `${h(m.metin)}${dosyalarHTML(m.dosyalar)}`;
+    if (o.html !== html) { o.html = html; o.el.innerHTML = html; }
+    return o.el;
+  }
+  const altHTML = `${m.durum === 'durduruldu' ? '<span class="kucuk">Durduruldu</span>' : ''}${dugmeler(m, sonuncu)}`;
+  const altYaz = () => { if (o.altHTML !== altHTML) { o.altHTML = altHTML; const d = dipte(); o.alt.innerHTML = altHTML; if (d && !ilk) dibe(); } };
+  o.el.classList.toggle('sorunlu', m.durum === 'hata');
+  if (o.hedef !== m.metin) {
+    const canli = !ilk && m.metin.startsWith(o.hedef.trimEnd());
+    o.hedef = m.metin;
+    if (canli) { o.bitti = altYaz; akit(o); return o.el; }
+    clearTimeout(o.sayac); o.sayac = 0; o.gorunen = m.metin.length; o.yazi.innerHTML = mesajHTML(m.metin);
+  }
+  o.bitti = altYaz;
+  if (!o.sayac) altYaz();
+  return o.el;
+}
+
+function durumSatiri() {
+  const s = sohbetler[acik], pc = pcAcikMi(veri?.pc), son = mesajlar.at(-1);
+  const bekliyor = son?.kim === 'ben' && son.durum !== 'iletildi';
+  if (acik === NOTLARIM.id) return null;
+  if (!pc && (bekliyor || s?.calisiyor)) return { metin: 'PC kapalı, açılınca cevaplayacak', duz: true };
+  if (son?.kim === 'ben' && son.gidiyor && son.durum === 'bekliyor') return { metin: navigator.onLine ? 'Gönderiliyor' : 'İnternet gelince gidecek', duz: true };
+  if (son?.kim === 'ceo' && son.durum === 'yaziyor') return null;
+  if (s?.calisiyor && son?.tur === 'izin' && !son.cevap) return null;
+  if (s?.calisiyor) return { metin: s.adim || (son?.kim === 'ben' ? 'İletildi, düşünüyor…' : 'Devam ediyor…') };
+  if (son?.durum === 'sirada') return { metin: 'Sırada, birazdan başlıyor' };
+  if (bekliyor) return { metin: 'Gönderildi', duz: true };
+  return null;
+}
+
+function notMesajlari() {
+  return veri.ileride.filter((x) => x.durum !== 'bitti').slice().reverse().map((x) => ({ id: 'n-' + x.id, not: x, kim: x.kaynak === 'gm' ? 'ceo' : 'ben', tur: 'mesaj', metin: x.metin, durum: 'bitti' }));
+}
+
+function ciz() {
+  if (!acik || !veri) return;
+  const liste = acik === NOTLARIM.id ? notMesajlari() : mesajlar;
+  const asagida = ilk || dipte();
+  const sonuncu = liste.filter((m) => m.tur !== 'ayrac').at(-1);
+  const dizi = liste.map((m) => mesajCiz(m, m === sonuncu));
+  if (acik === NOTLARIM.id) for (const m of liste) {
+    const el = ogeler.get(m.id).el;
+    if (!el.querySelector('.not-is')) el.insertAdjacentHTML('beforeend', '<div class="not-is"><button type="button" data-not="bitti">Bakıldı</button><button type="button" data-not="sil">Sil</button></div>');
+  }
+  if (!liste.length) {
+    const bos = ogeler.get('bos')?.el ?? Object.assign(document.createElement('div'), { className: 'bos' });
+    bos.textContent = acik === NOTLARIM.id ? 'Aklına geleni yaz, burada dursun.' : `${proje.ad} seni dinliyor. Ne yapalım?`;
+    ogeler.set('bos', { el: bos }); dizi.push(bos);
+  } else ogeler.delete('bos');
+  const d = durumSatiri();
+  let ds = ogeler.get('durum')?.el;
+  if (d) {
+    if (!ds) { ds = document.createElement('div'); ds.innerHTML = '<span></span>'; ogeler.set('durum', { el: ds }); }
+    ds.className = 'm adim'; const sp = ds.firstChild; sp.className = d.duz ? '' : 'parilti'; if (sp.textContent !== d.metin) sp.textContent = d.metin;
+    dizi.push(ds);
+  }
+  if (dahaVar && acik !== NOTLARIM.id) {
+    const b = ogeler.get('daha')?.el ?? Object.assign(document.createElement('button'), { type: 'button', className: 'daha', textContent: 'Daha eskiler' });
+    ogeler.set('daha', { el: b }); b.onclick = () => { adet += 60; const y = kay().scrollHeight - kay().scrollTop; ilk = true; dinle(() => { kay().scrollTop = kay().scrollHeight - y; }); };
+    dizi.unshift(b);
+  }
+  const kutu = akis();
+  dizi.forEach((e, i) => { if (kutu.children[i] !== e) kutu.insertBefore(e, kutu.children[i] ?? null); });
+  while (kutu.children.length > dizi.length) kutu.lastChild.remove();
+  if (asagida) dibe(!ilk);
+
+  const s = sohbetler[acik], calisiyor = !!s?.calisiyor && pcAcikMi(veri.pc);
+  const bd = $('#b-durum'), dm = acik === NOTLARIM.id ? 'Yalnız sana görünür' : calisiyor ? 'Çalışıyor…' : proje.ceo && proje.ceo !== proje.ad ? proje.ceo : pcAcikMi(veri.pc) ? 'Hazır' : 'PC kapalı';
+  if (bd.textContent !== dm) bd.textContent = dm;
+  bd.classList.toggle('parilti', calisiyor);
+  $('#sohbet').classList.toggle('calisiyor', calisiyor);
+  dugme();
+  if (okunmadi(s) && gorunur()) okunduYaz(acik);
+}
+function dugme() {
+  const dolu = !!ta().value.trim() || !!dosya?.al().length, dur = $('#sohbet').classList.contains('calisiyor') && !dolu;
+  const g = $('#yazi .gonder');
+  g.classList.toggle('dursun', dur); g.classList.toggle('hazir', dolu || dur);
+  g.setAttribute('aria-label', dur ? 'Durdur' : 'Gönder');
+}
+const boyut = () => { const t = ta(); t.style.height = '44px'; t.style.height = `${Math.min(150, t.scrollHeight)}px`; };
+
+function dinle(sonra) {
+  kapat?.();
+  const p = acik;
+  kapat = mesajlariDinle(p, (l, daha) => {
+    if (acik !== p) return;
+    mesajlar = l; dahaVar = daha; ciz(); sonra?.(); sonra = null; ilk = false;
+  }, adet);
+}
+
+function gorunenGuncelle() {
+  clearInterval(nabiz); nabiz = null;
+  if (acik && acik !== NOTLARIM.id && gorunur()) { gorunenYaz(acik); nabiz = setInterval(() => gorunenYaz(acik), 50000); } else gorunenYaz(null);
+}
+
+function taslakSakla() {
+  if (!acik) return;
+  taslaklar.set(acik, { metin: ta().value, dosyalar: dosya.al() });
+}
+export function sohbetAc(p) {
+  taslakSakla();
+  for (const o of ogeler.values()) clearTimeout(o.sayac);
+  ogeler.clear(); akis().replaceChildren();
+  acik = p.id; proje = p; mesajlar = []; ilk = true; adet = 60; dahaVar = false;
+  $('#sohbet').style.setProperty('--renk', renkGuvenli(p.renk));
+  $('#b-simge').innerHTML = simge(p.id); $('#b-ad').textContent = p.ad;
+  const not = p.id === NOTLARIM.id;
+  $('#ayrinti').style.visibility = not ? 'hidden' : ''; $('#yazi .atac').style.visibility = not ? 'hidden' : '';
+  const t = taslaklar.get(p.id);
+  dosya.temizle(); if (t?.dosyalar.length) dosya.geriKoy(t.dosyalar);
+  ta().value = t?.metin ?? ''; ta().placeholder = not ? 'Not al…' : 'Mesaj yaz…'; boyut();
+  if (not) { kapat?.(); kapat = null; ciz(); ilk = false; } else dinle();
+  gorunenGuncelle();
+}
+export function sohbetKapat() {
+  taslakSakla(); ta().blur();
+  kapat?.(); kapat = null; acik = null; proje = null;
+  gorunenGuncelle();
+}
+export function sohbetVeri(d, s) { veri = d; sohbetler = s; if (acik && (mesajlar.length || !ilk)) ciz(); }
+
+export async function gonder(metin, dosyalar = [], yuklu = []) {
+  const p = acik, m = metin.trim() || (dosyalar.length ? 'Ekteki dosyaya bak.' : '');
+  if (!m || !p) return true;
+  try {
+    if (p === NOTLARIM.id) { ileriEkle(m, 'ben'); requestAnimationFrame(() => dibe()); return true; }
+    const kunye = [...yuklu];
+    if (dosyalar.length) toast('Dosya yükleniyor…');
+    for (const d of dosyalar) kunye.push(await dosyaYukle(d));
+    mesajYolla(p, m, kunye).catch(() => toast('Mesaj gönderilemedi, tekrar dene'));
+    requestAnimationFrame(() => dibe());
+    return true;
+  } catch { toast('Dosya yüklenemedi, tekrar dene'); return false; }
+}
+
+export function sohbetKur() {
+  const form = $('#yazi');
+  dosya = dosyaBagla(form); dokununcaGonder(form);
+  new MutationObserver(dugme).observe($('.dosya-secili', form), { childList: true });
+  ta().addEventListener('input', () => { boyut(); dugme(); });
+  ta().addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); form.requestSubmit(); } });
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const metin = ta().value, dosyalar = dosya.al(), p = acik;
+    if (!metin.trim() && !dosyalar.length) { if ($('#sohbet').classList.contains('calisiyor')) sohbetIstegi(p, 'durdur').catch(() => toast('Durdurulamadı')); return; }
+    ta().value = ''; boyut(); dosya.temizle(); dugme();
+    if (!await gonder(metin, dosyalar) && acik === p && !ta().value) { ta().value = metin; dosya.geriKoy(dosyalar); boyut(); dugme(); }
+  };
+  akis().addEventListener('click', (e) => {
+    const b = e.target.closest('button'), id = e.target.closest('.m')?.dataset.id;
+    if (!b || !id) return;
+    if (b.dataset.secenek) {
+      const m = mesajlar.find((x) => x.id === id);
+      b.parentElement.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+      if (m?.tur === 'izin') izinCevapla(acik, id, b.dataset.secenek).catch(() => toast('Gönderilemedi, tekrar dene'));
+      else gonder(b.dataset.secenek);
+    } else if (b.dataset.not) {
+      const n = veri.ileride.find((x) => 'n-' + x.id === id);
+      if (!n) return;
+      if (b.dataset.not === 'bitti') { ileriDurum(n.id, 'bitti'); toast('Bakıldı', () => ileriDurum(n.id, 'acik')); }
+      else { ileriSil(n.id); toast('Silindi', () => ileriEkle(n.metin, n.kaynak, n.projeId ?? null)); }
+    }
+  });
+  $('#kok').addEventListener('klavye', () => dibe(false));
+  document.addEventListener('visibilitychange', () => { gorunenGuncelle(); if (gorunur()) ciz(); });
+}
