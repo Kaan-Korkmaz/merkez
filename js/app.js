@@ -10,7 +10,7 @@ import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekra
 import { ayrintiAc } from './ekran/ayrinti.js';
 import { gecisKur, git, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.0.1';
+export const SURUM = '2.1.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null;
 
@@ -18,7 +18,7 @@ const cizgi = (d, kalin = 2) => `<svg class="ikon" viewBox="0 0 24 24" fill="non
 const kabuk = () => `
   <div id="kok">
     <section class="kat" id="liste"><header class="ust"><h1>Merkez</h1><span class="pc" id="pc"><i></i><span></span></span></header>
-      <div class="kay"><div id="davet"></div><nav id="satirlar" aria-label="Sohbetler"></nav></div></section>
+      <div class="kay"><div id="kur-davet"></div><div id="davet"></div><nav id="satirlar" aria-label="Sohbetler"></nav></div></section>
     <div class="kat" id="bosluk"><p>Konuşmak için soldan birini seç.</p></div>
     <section class="kat" id="sohbet">
       <header class="bas"><button type="button" class="yuv geri" id="geri" aria-label="Geri">${cizgi('M15 5l-7 7 7 7')}</button>
@@ -59,10 +59,23 @@ function guncelle() {
   if (n) navigator.setAppBadge?.(n).catch(() => {}); else navigator.clearAppBadge?.().catch(() => {});
 }
 
+// Bilgisayarda tek tıkla masaüstü uygulaması olarak kurulum (tarayıcı izin verdiğinde görünür).
+let kurulum = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); kurulum = e; if (hazir) { kurDaveti(); davet(); } });
+addEventListener('appinstalled', () => { kurulum = null; $('#kur-davet')?.replaceChildren(); toast('Merkez bilgisayarına kuruldu'); });
+function kurDaveti() {
+  const k = $('#kur-davet');
+  if (!kurulum || mobil() || localStorage.getItem('kurma-sonra')) { k.replaceChildren(); return; }
+  k.innerHTML = '<div class="davet">Merkez\'i bilgisayarına uygulama olarak kur. Kendi penceresinde ve simgesiyle açılır.<div class="secim"><button type="button">Kur</button><button type="button">Şimdi değil</button></div></div>';
+  const [evet, sonra] = k.querySelectorAll('button');
+  evet.onclick = async () => { const o = kurulum; kurulum = null; k.replaceChildren(); await o.prompt(); davet(); };
+  sonra.onclick = () => { localStorage.setItem('kurma-sonra', '1'); k.replaceChildren(); davet(); };
+}
+
 // Bildirim daveti: yalnız henüz sorulmadıysa ve cihaz destekliyorsa (iPhone'da ana ekrandaki uygulamada).
 function davet() {
   const k = $('#davet');
-  if (!bildirimDestegi() || Notification.permission !== 'default' || localStorage.getItem('bildirim-sonra')) { k.replaceChildren(); return; }
+  if ($('#kur-davet').childElementCount || !bildirimDestegi() || Notification.permission !== 'default' || localStorage.getItem('bildirim-sonra')) { k.replaceChildren(); return; }
   k.innerHTML = '<div class="davet">Yeni mesaj gelince sana bildirim göndereyim mi?<div class="secim"><button type="button">Bildirimleri aç</button><button type="button">Şimdi değil</button></div></div>';
   const [evet, sonra] = k.querySelectorAll('button');
   evet.onclick = async () => {
@@ -79,7 +92,7 @@ function kur() {
   $('#geri').onclick = geri;
   $('#ayrinti').onclick = () => { const p = bul(acikSohbet()); if (p) ayrintiAc(veri, p); };
   hazir = true;
-  davet(); bildirimTazele();
+  kurDaveti(); davet(); bildirimTazele();
 }
 
 function adrestenAc() {

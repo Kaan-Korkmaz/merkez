@@ -123,3 +123,10 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
 .toast{animation-name:tst}@keyframes tst{from{opacity:0;transform:translate(-50%,14px)}}.toast-btn{font-weight:650;text-decoration:underline;text-underline-offset:3px}
 .onay{border:0;border-radius:24px;padding:22px;width:min(340px,calc(100vw - 40px));background:var(--yuzey);color:var(--metin);animation:onay .3s var(--cik)}@keyframes onay{from{opacity:0;transform:scale(.95)}}
 .onay::backdrop{background:rgba(0,0,0,.5)}.onay h2{font-size:19px;line-height:1.3}.onay p{margin-top:8px;color:var(--ikinci)}.onay-dugmeler{display:flex;gap:10px;margin-top:20px}.onay-dugmeler button{flex:1;min-height:46px;border-radius:23px;background:var(--yuzey-2);font-weight:600}.onay-evet{background:var(--ters)!important;color:var(--ters-metin)}
+
+/* Kurulu masaüstü uygulaması: pencere çubuğu tasarımla birleşir, üst şeritten sürüklenir */
+@media (display-mode:window-controls-overlay){
+  #kok::before{content:'';position:absolute;z-index:8;top:0;left:env(titlebar-area-x,0);width:env(titlebar-area-width,100%);height:env(titlebar-area-height,0px);-webkit-app-region:drag;app-region:drag}
+  .kat{top:env(titlebar-area-height,0px)}
+  .ust{padding-top:8px}#kagit{padding-top:calc(env(titlebar-area-height,0px) + 18px)}
+}
