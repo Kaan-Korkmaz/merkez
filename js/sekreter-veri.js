@@ -8,8 +8,8 @@ export function sekreterDinle(fn) {
     fn({ kartlar: l.filter((x) => x.tur), ozet: l.find((x) => x.id === 'ozet') ?? {}, gizli: l.find((x) => x.id === 'ayar')?.gizli ?? [] });
   }, (e) => console.error('[merkez] sekreter', e));
 }
-const DURUM = { cop: 'cop', hepsil: 'cop', geri: 'kalsin', kalsin: 'kalsin', sonra: 'sonra', not: 'not', ac: 'acik' };
-export const kararYolla = (id, is, sonraGun = '') => setDoc(belge('sekreter', id), { istek: is, istekMs: Date.now(), hata: '', durum: DURUM[is], ...(is === 'sonra' ? { sonraGun } : {}) }, { merge: true });
+const DURUM = { cop: 'cop', hepsil: 'cop', geri: 'kalsin', kalsin: 'kalsin', sonra: 'sonra', not: 'not', ac: 'acik', yaptim: 'yaptim', oncelikli: 'oncelik' };
+export const kararYolla = (id, is, sonraGun = '', durum = DURUM[is]) => setDoc(belge('sekreter', id), { istek: is, istekMs: Date.now(), hata: '', durum, ...(is === 'sonra' ? { sonraGun } : {}) }, { merge: true });
 export const notDurumu = (id, durum) => setDoc(belge('sekreter', id), { durum }, { merge: true });
 export const notEkle = (metin) => addDoc(koleksiyon('sekreter'), { tur: 'not', metin, durum: 'not', zaman: serverTimestamp() });
 export const ozetIstegi = (istek, ek = {}) => setDoc(belge('sekreter', 'ozet'), { istek, istekMs: Date.now(), hata: '', ...ek }, { merge: true });

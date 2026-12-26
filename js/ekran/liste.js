@@ -30,7 +30,7 @@ function satir(p, ac) {
 }
 
 // Ana sayfada Sekreter'in altındaki kutucuklar: her biri kendi içine girilen bir uygulama.
-const RENK = { masa: '#e0b45c', mail: '#6fa8ff', kariyer: '#6fce94', not: '#e8d06a', uyelik: '#c79bff' };
+const RENK = { oncelik: '#ff7a6b', masa: '#e0b45c', mail: '#6fa8ff', kariyer: '#6fce94', not: '#e8d06a', uyelik: '#c79bff' };
 const bolumKutu = Object.assign(document.createElement('div'), { className: 'bolumler' });
 function bolumCiz(l, acik, sec) {
   if (!bolumKutu.childElementCount) for (const b of l) {
@@ -41,7 +41,7 @@ function bolumCiz(l, acik, sec) {
   }
   l.forEach((b, i) => {
     const e = bolumKutu.children[i];
-    e.onclick = () => sec(b.id);
+    e.onclick = () => sec(b.id); e.hidden = !!b.gizli;
     yaz(e.querySelector('.ad'), b.ad); yaz(e.querySelector('.son'), b.metin); yaz(e.querySelector('.sayi'), b.sayi ? String(b.sayi) : '');
     e.classList.toggle('secili', acik === b.id);
   });

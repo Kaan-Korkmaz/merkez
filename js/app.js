@@ -10,11 +10,11 @@ import { $, h, toast } from './ui.js';
 import { listeCiz, NOTLARIM } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
-import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc, detayKapat, masaSayisi } from './ekran/sekreter.js';
+import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc, detayKapat, masaSayisi, oncelikSayisi } from './ekran/sekreter.js';
 import { gelenlerCiz, gelenlerKur, soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.8.0';
+export const SURUM = '2.9.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -113,8 +113,8 @@ function guncelle() {
   if (sayfa && !acikSohbet() && document.visibilityState === 'visible' && sk && okunmadi(sk) && kisa && sk.son === kisa) okunduYaz('sekreter');
   sekreterVeri(sekVeri, { pc: pcAcikMi(veri.pc), okunmadi: okunmadi(sk ?? {}) });
   const bolumde = sayfa && !acikSohbet();
-  listeCiz(veri, sohbetler, acikSohbet(), sec, { soru: soruSayisi(veri, masaSayisi()), bolumler: sekreterBolumleri(!!sekVeri), acikBolum: bolumde ? acikBolum() : null, bolumAc: sekreterAc });
-  gelenlerCiz(veri, masaSayisi());
+  listeCiz(veri, sohbetler, acikSohbet(), sec, { soru: soruSayisi(veri, masaSayisi(), oncelikSayisi()), bolumler: sekreterBolumleri(!!sekVeri), acikBolum: bolumde ? acikBolum() : null, bolumAc: sekreterAc });
+  gelenlerCiz(veri, masaSayisi(), oncelikSayisi());
   sohbetVeri(veri, sohbetler);
   const n = Object.values(sohbetler).filter(okunmadi).length;
   if (n) navigator.setAppBadge?.(n).catch(() => {}); else navigator.clearAppBadge?.().catch(() => {});

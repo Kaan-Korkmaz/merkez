@@ -33,3 +33,5 @@ export function neZaman(s, bugun = gunYaz()) {
   return gunOku(s).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', ...(Math.abs(f) > 300 ? { year: 'numeric' } : {}) });
 }
 export const ASAMA = { basvuruldu: 'Başvuruldu', incelendi: 'İncelendi', gorusme: 'Görüşme', teklif: 'Teklif', olumsuz: 'Olumsuz', ilan: 'İlan', mesaj: 'Mesaj' };
+// Öncelikliler: yapılana ya da silinene kadar durur; en eskiden beri bekleyen en üstte.
+export const oncelikliler = (kartlar) => kartlar.filter((k) => k.durum === 'oncelik').sort((a, b) => String(a.tarih).localeCompare(String(b.tarih)));

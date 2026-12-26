@@ -221,3 +221,12 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
 .icinde .sekmeler{display:none}.icinde .detay-alt{padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}
 @media (prefers-color-scheme:light) and (pointer:coarse){.sayi{background:#f0c56c}.bolum .simge{color:color-mix(in srgb,var(--renk) 55%,#000)}}
 @media (min-width:820px){.bolumler{padding:8px 14px 0}.bolum:hover,.bolum.secili{background:var(--yuzey-2)}}
+
+/* Öncelikli: yapılana ya da silinene kadar en üstte */
+#sek,#liste{--o:#ff7a6b}
+.bolum[data-bolum=oncelik]{grid-column:1/-1;min-height:0;background:color-mix(in srgb,var(--o) 17%,var(--zemin))}.bolum[data-bolum=oncelik] .simge{background:color-mix(in srgb,var(--o) 24%,var(--zemin))}.bolum[data-bolum=oncelik] .son{white-space:pre-line;-webkit-line-clamp:4;color:var(--metin)}
+.oncelik{margin-bottom:22px}#sek-ic .oncelik h3{color:var(--o);margin:6px 0 10px}
+.oncelik article{padding:16px 18px;border-radius:18px;background:color-mix(in srgb,var(--o) 13%,var(--zemin));margin-bottom:10px;overflow-wrap:anywhere}.oncelik h2{font-size:19px;line-height:1.3;letter-spacing:-.014em;margin:4px 0}.oncelik .son-tarih{color:var(--o);margin:4px 0}
+.oncelik .secim{margin-top:12px}.oncelik .secim button:not(:first-child){background:transparent}
+.yaklasan.ilk b{color:var(--o)}#gelen .yaklasan{color:inherit}#gelen{--o:#ff7a6b}
+@media (prefers-color-scheme:light) and (pointer:coarse){#sek,#liste,#gelen{--o:#b3261e}}
