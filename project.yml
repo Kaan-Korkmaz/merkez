@@ -13,6 +13,7 @@ targets:
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGNING_ALLOWED: "NO"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: Uygulama/Info.plist
       properties:
@@ -22,3 +23,18 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSPhotoLibraryUsageDescription: Fotoğraflarını kaydırarak ayıklaman ve seçtiklerini silmen için gerekli. Fotoğrafların telefondan çıkmaz.
+  EkranTest:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [EkranTest]
+    dependencies: [{ target: FotoAyikla }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fotoayikla.app.ekrantest
+        GENERATE_INFOPLIST_FILE: "YES"
+        SWIFT_VERSION: "5.0"
+        TEST_TARGET_NAME: FotoAyikla
+schemes:
+  FotoAyikla:
+    build: { targets: { FotoAyikla: all, EkranTest: [test] } }
+    test: { targets: [EkranTest] }
