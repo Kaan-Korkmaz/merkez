@@ -4,20 +4,21 @@ import { sohbetleriDinle, bildirimDestegi, bildirimAc, bildirimTazele } from './
 import { sahipMi } from './sahip.js';
 import { okunmadi } from './model.js';
 import { zoomEngeli } from './dosya.js';
+import { LOGO } from './ikon.js';
 import { $, h, toast } from './ui.js';
 import { listeCiz, NOTLARIM } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
 import { gecisKur, git, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.1.0';
+export const SURUM = '2.2.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null;
 
 const cizgi = (d, kalin = 2) => `<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${kalin}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const kabuk = () => `
   <div id="kok">
-    <section class="kat" id="liste"><header class="ust"><h1>Merkez</h1><span class="pc" id="pc"><i></i><span></span></span></header>
+    <section class="kat" id="liste"><header class="ust"><h1>${LOGO}Merkez</h1><span class="pc" id="pc"><i></i><span></span></span></header>
       <div class="kay"><div id="kur-davet"></div><div id="davet"></div><nav id="satirlar" aria-label="Sohbetler"></nav></div></section>
     <div class="kat" id="bosluk"><p>Konuşmak için soldan birini seç.</p></div>
     <section class="kat" id="sohbet">
@@ -46,6 +47,14 @@ function ac(id) {
   adres(id); git(0); guncelle();
   if (!mobil()) $('#yazi textarea').focus();
 }
+// Bilgisayarda kişiye tıklayınca onun terminali açılır (açıksa öne gelir); telefonda yalnız sohbet açılır.
+const bilgisayar = () => /Windows/.test(navigator.userAgent) && matchMedia('(pointer: fine)').matches;
+function sec(id) {
+  ac(id);
+  if (!bilgisayar() || id === NOTLARIM.id) return;
+  const a = document.createElement('a');
+  a.href = `merkez://ceo/${id}`; document.body.append(a); a.click(); a.remove();
+}
 function geri() {
   sohbetKapat(); $('#kok').classList.remove('sohbet-acik');
   adres(null); git(1); guncelle();
@@ -53,7 +62,7 @@ function geri() {
 
 function guncelle() {
   if (!hazir) return;
-  listeCiz(veri, sohbetler, acikSohbet(), ac);
+  listeCiz(veri, sohbetler, acikSohbet(), sec);
   sohbetVeri(veri, sohbetler);
   const n = Object.values(sohbetler).filter(okunmadi).length;
   if (n) navigator.setAppBadge?.(n).catch(() => {}); else navigator.clearAppBadge?.().catch(() => {});

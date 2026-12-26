@@ -23,6 +23,9 @@ const yol = {
   oneri: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5.9 1.2.9 2V16h5.4v-.2c0-.8.3-1.5.9-2A6 6 0 0 0 12 3z"/>',
 };
 
+// Merkez logosu: ortasında buluşan M; nokta merkezin kendisi.
+export const LOGO = '<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#dcbf85"/><path d="M13 34V15.5l11 11.5 11-11.5V34" fill="none" stroke="#15161a" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="27.4" r="4.6" fill="#15161a"/></svg>';
+
 export function ikon(ad, sinif = '') {
   const ic = yol[ad] ?? '<circle cx="12" cy="12" r="8"/>';
   return `<svg class="ikon ${sinif}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg>`;
