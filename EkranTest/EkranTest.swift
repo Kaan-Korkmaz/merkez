@@ -15,8 +15,9 @@ final class EkranTest: XCTestCase {
         XCTAssertTrue(var_, "\(ne): \(n) fotoğraf kalmalıydı")
     }
     func kaydir(_ dx: CGFloat) {
+        // Parmak ekranın içinde kalır: ortanın iki yanına eşit uzaklıkta başlar ve biter.
         let orta = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
-        orta.press(forDuration: 0.05, thenDragTo: orta.withOffset(CGVector(dx: dx, dy: 0)))
+        orta.withOffset(CGVector(dx: -dx / 2, dy: 0)).press(forDuration: 0.05, thenDragTo: orta.withOffset(CGVector(dx: dx / 2, dy: 0)))
     }
     func sistemDugmesi(_ adlar: [String]) {
         for _ in 0..<15 {

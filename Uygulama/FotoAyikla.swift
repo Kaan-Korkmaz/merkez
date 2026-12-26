@@ -56,6 +56,7 @@ struct Deste: View {
     @EnvironmentObject var g: Galeri
     @State private var kay: CGSize = .zero
     @State private var ucuyor = false
+    @GestureState private var basili = false
     @Environment(\.accessibilityReduceMotion) private var hareketsiz
 
     var body: some View {
@@ -75,6 +76,7 @@ struct Deste: View {
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 8)
+                        .updating($basili) { _, b, _ in b = true }
                         .onChanged { if !ucuyor { kay = CGSize(width: $0.translation.width, height: $0.translation.height * 0.25) } }
                         .onEnded { d in
                             guard !ucuyor else { return }
@@ -83,6 +85,8 @@ struct Deste: View {
                                 ucur(yer < 0 ? .silinsin : .kalsin, ekran.size.width)
                             } else { withAnimation(.spring(duration: 0.35)) { kay = .zero } }
                         })
+                // Kaydırma yarıda kesilirse (arama, bildirim) kart asılı kalmasın.
+                .onChange(of: basili) { _, b in if !b, !ucuyor, kay != .zero { withAnimation(.spring(duration: 0.35)) { kay = .zero } } }
                 .overlay(alignment: .bottom) { dugmeler(ekran.size.width).padding(.bottom, 18) }
             }
         }
