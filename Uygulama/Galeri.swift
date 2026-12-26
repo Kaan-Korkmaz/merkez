@@ -53,7 +53,7 @@ final class Galeri: NSObject, ObservableObject, PHPhotoLibraryChangeObserver {
         sirala()
     }
     private func sirala() {
-        let gorulen = defter.kalan.union(defter.silinecek)
+        let gorulen = defter.kalan.union(defter.silinecek).union(defter.dosya.keys)
         sira = hepsi.filter { !gorulen.contains($0.localIdentifier) }
     }
 
