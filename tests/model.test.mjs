@@ -20,7 +20,7 @@ test('varsayilanProjeler: CEO adları', () => {
   assert.deepEqual(ceo, {
     korkmazgider: 'Finansçı', bpt: 'Kişisel Trainer', wtiffy: 'Kanal Yöneticisi',
     awkward: 'Kanal Yöneticisi', eticaret: 'E-ticaret Müdürü', mailer: 'Mailer Sorumlusu',
-    oyun: 'Oyun Stüdyosu', apptech: 'Video Editörü', sistem:'Sistem Yöneticisi', sekreter: 'Sekreter', molam: 'Mola Sorumlusu', gm: 'Genel Müdür',
+    oyun: 'Oyun Stüdyosu', apptech: 'Video Editörü', sistem:'Sistem Yöneticisi', sekreter: 'Sekreter', molam: 'SabırSayar Sorumlusu', gm: 'Genel Müdür',
   });
 });
 

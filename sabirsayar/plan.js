@@ -50,21 +50,43 @@ export function gunAkisi(v) {
 
 const GUN = [['pazartesi', 'pzt', 'pts'], ['salı', 'sali', 'sal'], ['çarşamba', 'carsamba', 'çar', 'çrş', 'car'], ['perşembe', 'persembe', 'per', 'prş'], ['cuma', 'cum'], ['cumartesi', 'cmt', 'cts'], ['pazar', 'paz', 'pzr']];
 const IZIN = /izin|off|tatil|boş|bos|\bhtt?\b/i;
-/** Yazıdan vardiya: her gün için { gun: 0-6, bas } ya da { gun, izin: true }. Tarih saat sanılmaz. */
-export function vardiyaOku(metin) {
-  const t = String(metin ?? '').toLocaleLowerCase('tr'), yer = [];
+const saatler = (p) => [...p.matchAll(/(?<!\d)(\d{1,2})(?:([:.,;])?(\d{2}))?(?!\d)/g)].map((m) => ({ i: m.index, son: m.index + m[0].length, d: +m[1] * 60 + +(m[3] ?? 0), tam: m[2] === ':', ok: +m[1] <= 24 && +(m[3] ?? 0) < 60 })).filter((x) => x.ok);
+const ciftMi = (a, b) => a && b && (b.d - a.d + 1440) % 1440 === KURAL.vardiya;
+const tarihsiz = (p) => p.replace(/(?<!\d)\d{1,2}([./])(0?[1-9]|1[0-2])\1(20)?\d{2}(?!\d)/g, (m) => ' '.repeat(m.length));
+const duz = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/** Çizelge: günler bir satırda, saatler altındaki satırlarda. Kişi adı verilirse o satır okunur. */
+function cizelgeOku(satirlar, gunler, ad) {
+  const bas = satirlar.findIndex((s) => gunler(s).length >= 5); if (bas < 0) return null;
+  const sira = gunler(satirlar[bas]).map((x) => x[2]);
+  const hucre = (s) => {
+    const p = tarihsiz(s), l = saatler(p), c = [];
+    for (let i = 0; i < l.length - 1; i++) if (ciftMi(l[i], l[i + 1])) { c.push([l[i].i, { bas: l[i].d }]); i++; }
+    for (const m of p.matchAll(/izinli|izin|off|tatil/gi)) c.push([m.index, { izin: true }]);
+    return c.sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  };
+  const dolu = satirlar.slice(bas + 1).map((s) => [s, hucre(s)]).filter((x) => x[1].length);
+  const benim = ad ? dolu.filter((x) => duz(x[0]).includes(duz(ad))) : [];
+  const sec = benim.length === 1 ? benim[0] : dolu.length === 1 ? dolu[0] : null;
+  if (!sec) return { hata: dolu.length > 1 ? 'kisi' : 'satir' };
+  if (sec[1].length !== sira.length) return { hata: 'satir' };   // hücre eksikse günler kayar; yanlış yazmaktansa sorulur
+  return { l: sira.map((gun, i) => ({ gun, ...sec[1][i] })) };
+}
+
+/** Yazıdan vardiya: { l: [{ gun: 0-6, bas } | { gun, izin: true }], hata }. hata 'kisi': listede birden çok kişi var. */
+export function vardiyaOku(metin, ad = '') {
+  const t = String(metin ?? '').toLocaleLowerCase('tr');
   const adlar = GUN.flatMap((l, i) => l.map((a) => [a, i])).sort((a, b) => b[0].length - a[0].length);
   const re = new RegExp(`(?<!\\p{L})(${adlar.map((x) => x[0]).join('|')})(?!\\p{L})`, 'gu');
-  for (const m of t.matchAll(re)) yer.push([m.index, m.index + m[0].length, adlar.find((x) => x[0] === m[1])[1]]);
-  const sonuc = new Map();
+  const gunler = (s) => [...s.matchAll(re)].map((m) => [m.index, m.index + m[0].length, adlar.find((x) => x[0] === m[1])[1]]);
+  const c = cizelgeOku(t.split('\n'), gunler, ad); if (c) return { l: (c.l ?? []).sort((a, b) => a.gun - b.gun), hata: c.hata ?? null };
+  const yer = gunler(t), sonuc = new Map();
   yer.forEach(([, bit, gun], i) => {
     if (sonuc.has(gun)) return;
-    const p = t.slice(bit, yer[i + 1]?.[0]).replace(/(?<!\d)\d{1,2}([./])(0?[1-9]|1[0-2])\1(20)?\d{2}(?!\d)/g, ' ');
-    const l = [...p.matchAll(/(?<!\d)(\d{1,2})(?:([:.])(\d{2}))?(?!\d)/g)].map((m) => ({ d: +m[1] * 60 + +(m[3] ?? 0), tam: m[2] === ':', ok: +m[1] <= 24 && +(m[3] ?? 0) < 60 })).filter((x) => x.ok);
-    const cift = l.findIndex((x, n) => l[n + 1] && (l[n + 1].d - x.d + 1440) % 1440 === KURAL.vardiya);
-    const s = cift >= 0 ? l[cift] : l.find((x) => x.tam) ?? (l.length === 1 ? l[0] : null);
+    const p = tarihsiz(t.slice(bit, yer[i + 1]?.[0])), l = saatler(p);
+    const cift = l.findIndex((x, n) => ciftMi(x, l[n + 1])), s = cift >= 0 ? l[cift] : l.find((x) => x.tam) ?? (l.length === 1 ? l[0] : null);
     if (s && s.d < 1440) sonuc.set(gun, { gun, bas: s.d });
     else if (IZIN.test(p)) sonuc.set(gun, { gun, izin: true });
   });
-  return [...sonuc.values()].sort((a, b) => a.gun - b.gun);
+  return { l: [...sonuc.values()].sort((a, b) => a.gun - b.gun), hata: null };
 }
