@@ -1,12 +1,12 @@
 // Sohbet ekranı. Mesajlar kimliğiyle tutulur; gelen veri yalnız değişen mesajı günceller, yazarken de cevap akar.
 import { pcAcikMi, mesajHTML, renkGuvenli, okunmadi } from '../model.js';
-import { mesajlariDinle, mesajYolla, izinCevapla, sohbetIstegi, okunduYaz, gorunenYaz } from '../sohbet-veri.js';
+import { mesajlariDinle, mesajYolla, izinCevapla, sohbetIstegi, okunduYaz, gorduYaz } from '../sohbet-veri.js';
 import { dosyaYukle, ileriEkle, ileriDurum, ileriSil } from '../veri.js';
 import { dosyaBagla, dokununcaGonder, dosyalarHTML } from '../dosya.js';
 import { $, h, toast } from '../ui.js';
 import { NOTLARIM, simge } from './liste.js';
 
-let acik = null, proje = null, kapat = null, mesajlar = [], veri = null, sohbetler = {}, dosya = null, nabiz = null, ilk = true, adet = 60, dahaVar = false;
+let acik = null, proje = null, kapat = null, mesajlar = [], veri = null, sohbetler = {}, dosya = null, ilk = true, adet = 60, dahaVar = false;
 const ogeler = new Map();
 const taslaklar = new Map();
 export const acikSohbet = () => acik;
@@ -126,6 +126,7 @@ function ciz() {
   $('#sohbet').classList.toggle('calisiyor', calisiyor);
   dugme();
   if (okunmadi(s) && gorunur()) okunduYaz(acik);
+  if (gorunur() && sonuncu?.kim === 'ceo' && sonuncu.durum !== 'yaziyor' && acik !== NOTLARIM.id) gorduYaz(sonuncu.id);
 }
 function dugme() {
   const dolu = !!ta().value.trim() || !!dosya?.al().length, dur = $('#sohbet').classList.contains('calisiyor') && !dolu;
@@ -142,11 +143,6 @@ function dinle(sonra) {
     if (acik !== p) return;
     mesajlar = l; dahaVar = daha; ciz(); sonra?.(); sonra = null; ilk = false;
   }, adet);
-}
-
-function gorunenGuncelle() {
-  clearInterval(nabiz); nabiz = null;
-  if (acik && acik !== NOTLARIM.id && gorunur()) { gorunenYaz(acik); nabiz = setInterval(() => gorunenYaz(acik), 50000); } else gorunenYaz(null);
 }
 
 function taslakSakla() {
@@ -166,12 +162,10 @@ export function sohbetAc(p) {
   dosya.temizle(); if (t?.dosyalar.length) dosya.geriKoy(t.dosyalar);
   ta().value = t?.metin ?? ''; ta().placeholder = not ? 'Not al…' : 'Mesaj yaz…'; boyut();
   if (not) { kapat?.(); kapat = null; ciz(); ilk = false; } else dinle();
-  gorunenGuncelle();
 }
 export function sohbetKapat() {
   taslakSakla(); ta().blur();
   kapat?.(); kapat = null; acik = null; proje = null;
-  gorunenGuncelle();
 }
 export function sohbetVeri(d, s) { veri = d; sohbetler = s; if (acik && (mesajlar.length || !ilk)) ciz(); }
 
@@ -218,5 +212,5 @@ export function sohbetKur() {
     }
   });
   $('#kok').addEventListener('klavye', () => dibe(false));
-  document.addEventListener('visibilitychange', () => { gorunenGuncelle(); if (gorunur()) ciz(); });
+  document.addEventListener('visibilitychange', () => { if (gorunur()) ciz(); });
 }

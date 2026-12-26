@@ -1,6 +1,6 @@
 // Sohbet verisi: merkez/{uid}/sohbetler/{proje} ve altındaki mesajlar; ayrıca telefon bildirimi aboneliği.
 import {
-  onSnapshot, query, orderBy, limit, addDoc, setDoc, getDoc, serverTimestamp,
+  onSnapshot, query, orderBy, limit, addDoc, setDoc, updateDoc, getDoc, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { belge, koleksiyon } from './veri.js';
 
@@ -20,7 +20,14 @@ export function mesajYolla(p, metin, dosyalar = []) {
 export const izinCevapla = (p, id, cevap) => setDoc(belge('sohbetler', p, 'mesajlar', id), { cevap }, { merge: true });
 export const sohbetIstegi = (p, istek) => setDoc(belge('sohbetler', p), { istek }, { merge: true });
 export const okunduYaz = (p) => setDoc(belge('sohbetler', p), { okundu: serverTimestamp() }, { merge: true }).catch(() => {});
-export const gorunenYaz = (p) => setDoc(belge('ayar', 'gorunen'), { projeId: p, ms: Date.now() }).catch(() => {});
+// Bu cihaz mesajı ekranda gördü: köprü aynı mesaj için bu cihaza bildirim göndermez.
+let gorulen = null;
+export function gorduYaz(mesajId) {
+  const cihaz = localStorage.getItem('cihaz');
+  if (!cihaz || gorulen === mesajId) return;
+  gorulen = mesajId;
+  updateDoc(belge('cihazlar', cihaz), { gordu: mesajId }).catch(() => { gorulen = null; });
+}
 
 // ---- Telefon bildirimi ----
 export const bildirimDestegi = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -36,7 +43,9 @@ async function aboneOl(dene) {
   if (eski && new Uint8Array(eski).join() !== bayt(acik).join()) { await a.unsubscribe(); a = null; }
   a = a ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bayt(acik) });
   const abonelik = a.toJSON();
-  await setDoc(belge('cihazlar', await cihazNo(abonelik.endpoint)), { abonelik, ad: /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Bilgisayar', zaman: serverTimestamp(), ...(dene ? { dene: true } : {}) }, { merge: true });
+  const no = await cihazNo(abonelik.endpoint);
+  await setDoc(belge('cihazlar', no), { abonelik, ad: /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Bilgisayar', zaman: serverTimestamp(), ...(dene ? { dene: true } : {}) }, { merge: true });
+  localStorage.setItem('cihaz', no);
 }
 // İzin penceresi yalnız dokunuşla açılabilir (iPhone kuralı): ilk iş izin istenir.
 export async function bildirimAc() {
