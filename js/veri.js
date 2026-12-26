@@ -4,17 +4,21 @@ import {
   initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, signOut,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
 import {
-  initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager, persistentSingleTabManager,
   collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp, arrayUnion, enableNetwork, disableNetwork,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 import { varsayilanProjeler, DOSYA_SINIR } from './model.js';
 import { tazeleyici } from './baglanti.js';
 
+const SURUM = '2.9.4';
+
 const fb = initializeApp(firebaseConfig);
 const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+// Telefonda tek pencere vardır: sekmeler arası kilit kapalıdır ki donmuş eski bir pencere bağlantıyı elinde tutamasın.
+const telefonda = /iPhone|iPad|Android/.test(navigator.userAgent);
 const db = initializeFirestore(fb, {
-  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  localCache: persistentLocalCache({ tabManager: telefonda ? persistentSingleTabManager({ forceOwnership: true }) : persistentMultipleTabManager() }),
 });
 
 export const girisDinle = (fn) => onAuthStateChanged(auth, fn);
@@ -28,7 +32,25 @@ const gorunur = () => document.visibilityState === 'visible';
 const tazele = tazeleyici({ kes: () => disableNetwork(db), bagla: () => enableNetwork(db), teyit: () => teyitMs, gorunur: () => !!UID && gorunur() });
 document.addEventListener('visibilitychange', () => { if (gorunur()) tazele(true); });
 for (const o of ['online', 'pageshow', 'focus']) addEventListener(o, () => tazele(true));
-setInterval(tazele, 15000, false);
+setInterval(() => { if (tazele.takildi()) kurtar(); tazele(); }, 15000);
+
+// Son çare: Firestore'dan bağımsız düz bir istekle internet yoklanır ve teknik durum yazılır (mesaj içeriği yok).
+// İnternet varsa sayfa yenilenir; gönderilmemiş mesajlar telefonda kayıtlıdır, açılınca gider.
+let kurtariliyor = false;
+async function kurtar() {
+  if (kurtariliyor || !auth.currentUser) return;
+  kurtariliyor = true;
+  try {
+    const son = +(sessionStorage.getItem('kurtarma') || 0), alan = { surum: SURUM, cevrimici: String(navigator.onLine), sessizSn: teyitMs ? String(Math.round((Date.now() - teyitMs) / 1000)) : 'hiç', cihaz: telefonda ? 'telefon' : 'bilgisayar', zaman: new Date().toISOString() };
+    const c = await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/merkez/${UID}/tani/${localStorage.getItem('cihaz') || alan.cihaz}`, {
+      method: 'PATCH', signal: AbortSignal.timeout(10000), headers: { authorization: 'Bearer ' + await auth.currentUser.getIdToken(), 'content-type': 'application/json' },
+      body: JSON.stringify({ fields: Object.fromEntries(Object.entries(alan).map(([k, v]) => [k, { stringValue: v }])) }) });
+    durum.agYok = false;
+    const yaziyor = [...document.querySelectorAll('textarea')].some((t) => t.value.trim());
+    if (c.ok && !yaziyor && Date.now() - son > 120000) { sessionStorage.setItem('kurtarma', Date.now()); location.reload(); }
+  } catch { durum.agYok = true; }
+  finally { kurtariliyor = false; yay(); }
+}
 const durum = { projeler: [], notlar: [], ileride: [], ayar: {}, yuklendi: false };
 const aboneler = new Set();
 let kapat = [];
@@ -66,7 +88,7 @@ export function baslat(uid) {
     dinle('ileride', (l) => { durum.ileride = l.sort((a, b) => zaman(b.olusturma) - zaman(a.olusturma)); }),
     onSnapshot(doc(db, 'merkez', uid, 'ayar', 'genel'), (d) => { durum.ayar = d.data() ?? {}; yay(); }),
     onSnapshot(doc(db, 'merkez', uid, 'ayar', 'pc'), { includeMetadataChanges: true }, (d) => {
-      if (!d.metadata.fromCache) teyitMs = Date.now();
+      if (!d.metadata.fromCache) { teyitMs = Date.now(); durum.agYok = false; }
       const v = d.data({ serverTimestamps: 'estimate' });
       durum.pc = v ? { teyitMs, sonGorulmeMs: zaman(v.sonGorulme) || null, ad: v.ad, gmTerminal: v.gmTerminal ?? 0, terminaller: v.terminaller ?? [] } : null;
       yay();

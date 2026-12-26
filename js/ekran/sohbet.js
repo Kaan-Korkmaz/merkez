@@ -88,7 +88,7 @@ function durumSatiri() {
   const s = sohbetler[acik], pc = pcDurumu(veri?.pc), son = mesajlar.at(-1);
   const bekliyor = son?.kim === 'ben' && son.durum !== 'iletildi';
   if (acik === NOTLARIM.id) return null;
-  if (son?.kim === 'ben' && son.gidiyor && !navigator.onLine) return { metin: 'Telefonda internet yok, gelince gidecek', duz: true };
+  if (son?.kim === 'ben' && son.gidiyor && (!navigator.onLine || veri?.agYok)) return { metin: 'Telefon internete ulaşamıyor, mesajın kayıtlı', duz: true };
   if (pc === 'baglaniyor' && (bekliyor || s?.calisiyor)) return { metin: bekliyor && son.gidiyor ? 'Bağlanıyor, mesajın kaydedildi' : 'Bağlanıyor', duz: true };
   if (pc === 'kapali' && (bekliyor || s?.calisiyor)) return { metin: 'PC kapalı, açılınca cevaplayacak', duz: true };
   if (son?.kim === 'ben' && son.gidiyor && son.durum === 'bekliyor') return { metin: 'Gönderiliyor', duz: true };
