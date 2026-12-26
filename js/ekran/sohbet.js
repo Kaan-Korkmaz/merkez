@@ -3,7 +3,7 @@ import { pcAcikMi, mesajHTML, renkGuvenli, okunmadi } from '../model.js';
 import { mesajlariDinle, mesajYolla, izinCevapla, sohbetIstegi, okunduYaz, gorduYaz } from '../sohbet-veri.js';
 import { dosyaYukle, ileriEkle, ileriDurum, ileriSil } from '../veri.js';
 import { dosyaBagla, dokununcaGonder, dosyalarHTML } from '../dosya.js';
-import { $, h, toast } from '../ui.js';
+import { $, h, toast, onay } from '../ui.js';
 import { sesKur } from '../ses.js';
 import { NOTLARIM, simge } from './liste.js';
 
@@ -45,6 +45,15 @@ function dugmeler(m, sonuncu) {
 function icerikHTML(m, metin) {
   const i = m.tur === 'izin' ? metin.indexOf('\n\n') : -1;
   return i < 0 ? mesajHTML(metin) : `${mesajHTML(metin.slice(0, i))}<details class="komut"><summary>Ayrıntı</summary><pre>${h(metin.slice(i + 2))}</pre></details>`;
+}
+// Gönder düğmesi iş sürerken Durdur'a dönüşür; yanlış dokunuş işi kesmesin diye önce sorulur.
+async function durdurSor(p) {
+  const suruyor = () => $('#sohbet').classList.contains('calisiyor');
+  if (!suruyor()) return;
+  const ad = proje.ad;
+  if (!await onay({ baslik: 'İş durdurulsun mu?', metin: `${ad} şu an çalışıyor. Durdurursan iş yarıda kalır.`, evet: 'Durdur', hayir: 'Devam etsin', tehlikeli: true })) return;
+  if (acik !== p || !suruyor()) { toast('İş zaten bitmiş'); return; }
+  sohbetIstegi(p, 'durdur').catch(() => toast('Durdurulamadı'));
 }
 function mesajCiz(m, sonuncu) {
   let o = ogeler.get(m.id);
@@ -199,7 +208,7 @@ export function sohbetKur() {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const metin = ta().value, dosyalar = dosya.al(), p = acik;
-    if (!metin.trim() && !dosyalar.length) { if ($('#sohbet').classList.contains('calisiyor')) sohbetIstegi(p, 'durdur').catch(() => toast('Durdurulamadı')); return; }
+    if (!metin.trim() && !dosyalar.length) { durdurSor(p); return; }
     ta().value = ''; boyut(); dosya.temizle(); dugme();
     if (!await gonder(metin, dosyalar) && acik === p && !ta().value) { ta().value = metin; dosya.geriKoy(dosyalar); boyut(); dugme(); }
   };

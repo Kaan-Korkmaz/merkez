@@ -11,7 +11,7 @@ import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekra
 import { ayrintiAc } from './ekran/ayrinti.js';
 import { gecisKur, git, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.5.0';
+export const SURUM = '2.5.1';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null;
 
