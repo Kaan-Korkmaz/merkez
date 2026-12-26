@@ -6,11 +6,11 @@ import {
 
 const D = 'C:\\Users\\xxx\\Desktop\\';
 
-test('varsayilanProjeler: 11 sabit kimlikli proje, gm en sonda', () => {
+test('varsayilanProjeler: 10 sabit kimlikli proje, gm en sonda', () => {
   const p = varsayilanProjeler();
   assert.deepEqual(p.map((x) => x.id),
-    ['korkmazgider', 'bpt', 'wtiffy', 'awkward', 'eticaret', 'mailer', 'oyun', 'poe2', 'apptech', 'sistem', 'gm']);
-  assert.equal(new Set(p.map((x) => x.id)).size, 11);
+    ['korkmazgider', 'bpt', 'wtiffy', 'awkward', 'eticaret', 'mailer', 'oyun', 'apptech', 'sistem', 'gm']);
+  assert.equal(new Set(p.map((x) => x.id)).size, 10);
   assert.equal(p.at(-1).id, 'gm');
   assert.ok(p.every((x, i) => x.sira === i));
 });
@@ -20,7 +20,7 @@ test('varsayilanProjeler: CEO adları', () => {
   assert.deepEqual(ceo, {
     korkmazgider: 'Finansçı', bpt: 'Kişisel Trainer', wtiffy: 'Kanal Yöneticisi',
     awkward: 'Kanal Yöneticisi', eticaret: 'E-ticaret Müdürü', mailer: 'Mailer Sorumlusu',
-    oyun: 'Oyun Stüdyosu', poe2: 'Build Ustası', apptech: 'Video Editörü', sistem:'Sistem Yöneticisi', gm: 'Genel Müdür',
+    oyun: 'Oyun Stüdyosu', apptech: 'Video Editörü', sistem:'Sistem Yöneticisi', gm: 'Genel Müdür',
   });
 });
 
@@ -34,10 +34,8 @@ test('varsayilanProjeler: klasör yolları', () => {
   assert.ok(yol.mailer.includes(D + 'mailer'));
   assert.ok(yol.eticaret.includes(D + 'reklam'));
   assert.ok(yol.sistem.includes(D + 'ajan-ofisi'));
-  assert.ok(yol.poe2.includes(D + 'poe2'));
   assert.ok(yol.apptech.includes(D + 'apptech'));
   assert.ok(yol.apptech.includes(D + 'apptech\\ham'));
-  assert.ok(yol.poe2.includes('C:\\Users\\xxx\\Documents\\Path of Building (PoE2)\\Builds'));
 });
 
 const projeler = [

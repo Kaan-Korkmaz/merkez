@@ -11,7 +11,7 @@ import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekra
 import { ayrintiAc } from './ekran/ayrinti.js';
 import { gecisKur, git, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.2.0';
+export const SURUM = '2.3.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null;
 
@@ -99,7 +99,7 @@ function kur() {
   gecisKur({ geri, acikMi: () => !!acikSohbet() });
   sohbetKur();
   $('#geri').onclick = geri;
-  $('#ayrinti').onclick = () => { const p = bul(acikSohbet()); if (p) ayrintiAc(veri, p); };
+  $('#ayrinti').onclick = () => { const p = bul(acikSohbet()); if (p) ayrintiAc(veri, p, sohbetler[p.id]); };
   hazir = true;
   kurDaveti(); davet(); bildirimTazele();
 }

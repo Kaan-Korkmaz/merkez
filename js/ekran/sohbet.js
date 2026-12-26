@@ -120,8 +120,8 @@ function ciz() {
   if (asagida) dibe(!ilk);
 
   const s = sohbetler[acik], calisiyor = !!s?.calisiyor && pcAcikMi(veri.pc);
-  const bd = $('#b-durum'), dm = acik === NOTLARIM.id ? 'Yalnız sana görünür' : calisiyor ? 'Çalışıyor…' : proje.ceo && proje.ceo !== proje.ad ? proje.ceo : pcAcikMi(veri.pc) ? 'Hazır' : 'PC kapalı';
-  if (bd.textContent !== dm) bd.textContent = dm;
+  const bd = $('#b-durum'), dm = acik === NOTLARIM.id ? 'Yalnız sana görünür' : calisiyor ? 'Çalışıyor…' : proje.ceo && proje.ceo !== proje.ad ? proje.ceo : pcAcikMi(veri.pc) ? 'Hazır' : 'PC kapalı', ek = s?.terminal && acik !== NOTLARIM.id && pcAcikMi(veri.pc) ? ' · terminal açık' : '';
+  if (bd.textContent !== dm + ek) bd.textContent = dm + ek;
   bd.classList.toggle('parilti', calisiyor);
   $('#sohbet').classList.toggle('calisiyor', calisiyor);
   dugme();

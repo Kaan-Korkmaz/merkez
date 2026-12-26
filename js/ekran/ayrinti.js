@@ -10,13 +10,13 @@ const RAPOR_NOTU = 'Durum raporu:';
 const isler = (d, id) => d.notlar.filter((n) => n.projeId === id && n.durum !== 'bitti' && !String(n.metin ?? '').startsWith(RAPOR_NOTU));
 export const beklenen = (d, id) => bekleyenSorular(d.projeler.filter((p) => p.id === id), d.notlar);
 
-export function ayrintiAc(d, p) {
+export function ayrintiAc(d, p, sohbet) {
   const sorular = beklenen(d, p.id), acikIs = isler(d, p.id).filter((n) => !sorular.some((s) => s.notId === n.id)), biten = bitenIsler(d.notlar, p.id);
   const rapor = raporSatirlari(p.rapor).filter((s) => s.tur !== 'soru');
   const bolum = (ad, ic) => (ic ? `<section><h3>${ad}</h3>${ic}</section>` : '');
   $('#kagit').innerHTML = `
     <div class="tut"></div>
-    <header><h2>${h(p.ad)}</h2><button type="button" class="hap" data-is="sor">Son durumu sor</button><button type="button" class="hap" data-is="yeni">Yeni sohbet</button></header>
+    <header><h2>${h(p.ad)}</h2><button type="button" class="hap" data-is="sor">Son durumu sor</button><button type="button" class="hap" data-is="yeni">Yeni sohbet</button>${sohbet?.terminal ? '<button type="button" class="hap" data-is="terminal">Terminali kapat</button>' : ''}</header>
     ${bolum('Senden beklenen', sorular.map((s, i) => { const q = soruParcala(s.soru); return `<div class="is"><p>${h(q.soru)}</p><div class="secim"><button type="button" data-soru="${i}" data-cevap="Evet">Evet</button><button type="button" data-soru="${i}" data-cevap="Hayır">Hayır</button></div></div>`; }).join(''))}
     ${bolum(`Durum${p.raporZaman ? ` · ${h(zamanMetni(p.raporZaman))}` : ''}`, rapor.length ? `<ul>${rapor.map((s) => `<li class="r r-${s.tur}">${h(s.metin)}</li>`).join('')}</ul>` : '')}
     ${bolum('Bekleyen işler', acikIs.map((n) => `<div class="is" data-id="${h(n.id)}"><p>${h(notOzet(n.metin, 240))}</p><div class="is-alt"><button type="button" data-is="konus">Sohbette başlat</button><button type="button" data-is="bitti">Tamamlandı</button><button type="button" data-is="sil">Sil</button></div></div>`).join(''))}
@@ -37,8 +37,11 @@ export function ayrintiAc(d, p) {
     const is = b.dataset.is, n = d.notlar.find((x) => x.id === b.closest('[data-id]')?.dataset.id);
     if (is === 'sor') { kagitKapat(); gonder('Son durum ne? Kısaca anlat.'); }
     else if (is === 'yeni') {
-      if (!await onay({ baslik: 'Yeni sohbet açılsın mı?', metin: `${p.ad} bu konuşmayı bırakıp temiz başlar. Eski mesajların ekranda kalır.`, evet: 'Yeni sohbet' })) return;
+      if (!await onay({ baslik: 'Yeni sohbet açılsın mı?', metin: `${p.ad} bu konuşmayı bırakıp temiz başlar${sohbet?.terminal ? ', bilgisayardaki terminali de kapanır' : ''}. Eski mesajların ekranda kalır.${sohbet?.calisiyor ? ' Şu an süren işi yarıda kalır.' : ''}`, evet: 'Yeni sohbet' })) return;
       kagitKapat(); sohbetIstegi(p.id, 'sifirla').catch(() => toast('Gönderilemedi, tekrar dene'));
+    } else if (is === 'terminal') {
+      if (!await onay({ baslik: 'Terminal kapansın mı?', metin: `${sohbet.calisiyor ? 'Şu an süren işi yarıda kalır. ' : 'Arkada süren işi varsa durur. '}Konuşma silinmez, buradan devam edebilirsin.`, evet: 'Kapat' })) return;
+      kagitKapat(); sohbetIstegi(p.id, 'terminalKapat').catch(() => toast('Gönderilemedi, tekrar dene'));
     } else if (!n) return;
     else if (is === 'konus') { kagitKapat(); if (await gonder([n.metin, ...(n.ekler ?? []).map((x) => 'Ek: ' + x.metin)].join('\n\n'), [], [...(n.dosyalar ?? []), ...(n.ekler ?? []).flatMap((x) => x.dosyalar ?? [])])) notDurum(n.id, 'bitti', 'Yapıldı: Sohbete taşındı'); }
     else if (is === 'bitti') { b.closest('.is').remove(); notDurum(n.id, 'bitti'); toast('Tamamlandı', () => notDurum(n.id, n.durum)); }
