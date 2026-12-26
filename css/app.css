@@ -133,3 +133,19 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
   .kat{top:env(titlebar-area-height,0px)}
   .ust{padding-top:8px}#kagit{padding-top:calc(env(titlebar-area-height,0px) + 18px)}
 }
+
+/* Konuşarak yazma */
+.mik .ikon{width:21px;height:21px}
+.kutu{position:relative}
+.ses-cubuk{position:absolute;inset:0;z-index:2;display:flex;align-items:center;gap:8px;padding:0 6px;border-radius:inherit;background:var(--yuzey);animation:ses-gir .22s var(--cik)}
+.ses-cubuk[hidden]{display:none}
+@keyframes ses-gir{from{opacity:0;transform:scale(.985)}}
+.ses-dalga{flex:1;min-width:0;height:26px;display:flex;align-items:center;justify-content:space-between;overflow:hidden}
+.ses-dalga i{width:3px;height:100%;border-radius:3px;background:currentColor;opacity:.75;transform:scaleY(.12);transition:transform .09s linear}
+.ses-sure{font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--ikinci)}
+.ses-tamam{background:var(--ters);color:var(--ters-metin)}
+.kutu[data-ses=yaziyor] :is(.ses-iptal,.ses-dalga,.ses-tamam){display:none}
+.kutu[data-ses=yaziyor] .ses-sure{flex:1;text-align:center;animation:ses-nefes 1.4s ease-in-out infinite}
+@keyframes ses-nefes{50%{opacity:.45}}
+.komut{margin-top:6px}.komut summary{width:max-content;padding:6px 0;font-size:13.5px;color:var(--soluk);cursor:pointer}
+.komut pre{margin:4px 0 0;padding:10px 12px;border-radius:12px;background:var(--yuzey);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}

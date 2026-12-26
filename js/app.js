@@ -11,7 +11,7 @@ import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekra
 import { ayrintiAc } from './ekran/ayrinti.js';
 import { gecisKur, git, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.4.0';
+export const SURUM = '2.5.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null;
 
@@ -29,6 +29,8 @@ const kabuk = () => `
       <form class="yazi" id="yazi" novalidate><div class="dosya-secili" hidden></div><div class="kutu">
         <label class="yuv atac" title="Dosya ya da görsel ekle">${cizgi('M12 5v14M5 12h14', 1.8)}<input type="file" multiple hidden aria-label="Dosya ya da görsel ekle"></label>
         <textarea name="metin" rows="1" aria-label="Mesaj" enterkeyhint="enter"></textarea>
+        <button type="button" class="yuv mik" aria-label="Konuşarak yaz">${cizgi('M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8', 1.7)}</button>
+        <div class="ses-cubuk" hidden><button type="button" class="yuv ses-iptal" aria-label="Vazgeç">${cizgi('M6 6l12 12M18 6L6 18', 1.8)}</button><div class="ses-dalga" aria-hidden="true"></div><span class="ses-sure" role="status"></span><button type="button" class="yuv ses-tamam" aria-label="Yazıya çevir">${cizgi('M5 12.5l4.5 4.5L19 7.5', 2.2)}</button></div>
         <button type="submit" class="yuv gonder" aria-label="Gönder">${cizgi('M12 19V5M6 11l6-6 6 6', 2.2).replace('"ikon"', '"ikon yolla"')}<svg class="ikon dur" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button></div></form>
     </section>
     <div id="perde"></div><aside id="kagit" aria-label="Durum ve işler"></aside>

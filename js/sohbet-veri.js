@@ -1,6 +1,6 @@
 // Sohbet verisi: merkez/{uid}/sohbetler/{proje} ve altındaki mesajlar; ayrıca telefon bildirimi aboneliği.
 import {
-  onSnapshot, query, orderBy, limit, addDoc, setDoc, updateDoc, getDoc, serverTimestamp,
+  onSnapshot, query, orderBy, limit, addDoc, setDoc, updateDoc, deleteDoc, doc, getDoc, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { belge, koleksiyon } from './veri.js';
 
@@ -27,6 +27,27 @@ export function gorduYaz(mesajId) {
   if (!cihaz || gorulen === mesajId) return;
   gorulen = mesajId;
   updateDoc(belge('cihazlar', cihaz), { gordu: mesajId }).catch(() => { gorulen = null; });
+}
+
+// ---- Mikrofon: ses belgesi açılınca PC modeli ısıtır; yazı gelince belge silinir ----
+export function sesAc() {
+  const r = doc(koleksiyon('sesler'));
+  setDoc(r, { durum: 'kaydediyor', ms: Date.now() }).catch(() => {});
+  return r.id;
+}
+export const sesSil = (id) => deleteDoc(belge('sesler', id)).catch(() => {});
+export async function sesYolla(id, blob) {
+  const u8 = new Uint8Array(await blob.arrayBuffer());
+  if (u8.length > 700 * 1024) throw new Error('uzun');
+  let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  let birak, saat;
+  try {
+    return await new Promise((coz, at) => {
+      saat = setTimeout(() => at(new Error('zaman aşımı')), 60000);
+      birak = onSnapshot(belge('sesler', id), (d) => { const v = d.data(); if (v?.durum === 'tamam') coz(v.metin); else if (v?.durum === 'hata') at(new Error('hata')); }, at);
+      setDoc(belge('sesler', id), { durum: 'bekliyor', ms: Date.now(), veri: btoa(s) }).catch(at);
+    });
+  } finally { clearTimeout(saat); birak?.(); sesSil(id); }
 }
 
 // ---- Telefon bildirimi ----

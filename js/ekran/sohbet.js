@@ -4,6 +4,7 @@ import { mesajlariDinle, mesajYolla, izinCevapla, sohbetIstegi, okunduYaz, gordu
 import { dosyaYukle, ileriEkle, ileriDurum, ileriSil } from '../veri.js';
 import { dosyaBagla, dokununcaGonder, dosyalarHTML } from '../dosya.js';
 import { $, h, toast } from '../ui.js';
+import { sesKur } from '../ses.js';
 import { NOTLARIM, simge } from './liste.js';
 
 let acik = null, proje = null, kapat = null, mesajlar = [], veri = null, sohbetler = {}, dosya = null, ilk = true, adet = 60, dahaVar = false;
@@ -40,6 +41,11 @@ function dugmeler(m, sonuncu) {
   return `<div class="secim gir">${m.secenekler.map((s) => `<button type="button" data-secenek="${h(s)}">${h(s)}</button>`).join('')}</div>`;
 }
 
+// İzin sorusunda bilgisayar komutu kapalı "Ayrıntı" satırında durur; Kaan yalnız soruyu görür.
+function icerikHTML(m, metin) {
+  const i = m.tur === 'izin' ? metin.indexOf('\n\n') : -1;
+  return i < 0 ? mesajHTML(metin) : `${mesajHTML(metin.slice(0, i))}<details class="komut"><summary>Ayrıntı</summary><pre>${h(metin.slice(i + 2))}</pre></details>`;
+}
 function mesajCiz(m, sonuncu) {
   let o = ogeler.get(m.id);
   if (!o) {
@@ -59,10 +65,10 @@ function mesajCiz(m, sonuncu) {
   const altYaz = () => { if (o.altHTML !== altHTML) { o.altHTML = altHTML; const d = dipte(); o.alt.innerHTML = altHTML; if (d && !ilk) dibe(); } };
   o.el.classList.toggle('sorunlu', m.durum === 'hata');
   if (o.hedef !== m.metin) {
-    const canli = !ilk && m.metin.startsWith(o.hedef.trimEnd());
+    const canli = !ilk && m.tur !== 'izin' && m.metin.startsWith(o.hedef.trimEnd());
     o.hedef = m.metin;
     if (canli) { o.bitti = altYaz; akit(o); return o.el; }
-    clearTimeout(o.sayac); o.sayac = 0; o.gorunen = m.metin.length; o.yazi.innerHTML = mesajHTML(m.metin);
+    clearTimeout(o.sayac); o.sayac = 0; o.gorunen = m.metin.length; o.yazi.innerHTML = icerikHTML(m, m.metin);
   }
   o.bitti = altYaz;
   if (!o.sayac) altYaz();
@@ -186,6 +192,7 @@ export async function gonder(metin, dosyalar = [], yuklu = []) {
 export function sohbetKur() {
   const form = $('#yazi');
   dosya = dosyaBagla(form); dokununcaGonder(form);
+  sesKur({ form, pcAcik: () => pcAcikMi(veri?.pc), yazildi: (m) => { const t = ta(); t.value = t.value.trim() ? `${t.value.trimEnd()} ${m}` : m; boyut(); dugme(); if (matchMedia('(pointer: fine)').matches) t.focus(); } });
   new MutationObserver(dugme).observe($('.dosya-secili', form), { childList: true });
   ta().addEventListener('input', () => { boyut(); dugme(); });
   ta().addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); form.requestSubmit(); } });
