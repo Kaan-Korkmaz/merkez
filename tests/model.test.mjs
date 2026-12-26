@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  varsayilanProjeler, projeOzeti, bugunBekleyen, notOzet, sonrakiDurum, pcAcikMi, raporMaddeleri, sonIslem,
+  varsayilanProjeler, projeOzeti, bugunBekleyen, notOzet, sonrakiDurum, pcAcikMi, pcDurumu, raporMaddeleri, sonIslem,
 } from '../js/model.js';
 
 const D = 'C:\\Users\\xxx\\Desktop\\';
@@ -235,4 +235,9 @@ test('mesaj biçimi güvenli', async () => {
   assert.equal(mesajHTML('- bir'), '• bir');
   assert.match(mesajHTML('bak https://a.com/x.'), /href="https:\/\/a\.com\/x"/);
   assert.ok(!mesajHTML('https://a.com/"onmouseover=x').includes('"onmouseover'));
+});
+
+test('pcDurumu: sunucudan taze haber yoksa kapalı denmez', () => {
+  const s = 100_000_000, dk = 60_000, d = (g, t) => pcDurumu({ sonGorulmeMs: s - g * dk, teyitMs: t == null ? 0 : s - t * dk }, s);
+  assert.deepEqual([d(1, 1), d(10, 0), d(10, null), d(10, 10), d(10, 8), pcDurumu(null, s)], ['acik', 'kapali', 'baglaniyor', 'baglaniyor', 'baglaniyor', 'baglaniyor']);
 });

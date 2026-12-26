@@ -61,6 +61,13 @@ export function bugunBekleyen(notlar, ileride, projeler) {
 export function pcAcikMi(pc, simdiMs = Date.now()) {
   return !!pc && typeof pc.sonGorulmeMs === 'number' && simdiMs - pc.sonGorulmeMs < 3 * 60 * 1000;
 }
+// 'acik' | 'kapali' | 'baglaniyor'. Kapalı demek için sunucudan taze haber gerekir (teyitMs); yoksa bağlantı telefonda kopuktur.
+export function pcDurumu(pc, simdiMs = Date.now()) {
+  if (pcAcikMi(pc, simdiMs)) return 'acik';
+  const t = pc?.teyitMs; if (!t || simdiMs - t > 3 * 60 * 1000) return 'baglaniyor';
+  return t - (pc.sonGorulmeMs || 0) >= 3 * 60 * 1000 ? 'kapali' : 'baglaniyor';
+}
+export const PC_YAZI = { acik: 'PC açık', kapali: 'PC kapalı', baglaniyor: 'Bağlanıyor' };
 
 // "Tüm notları işleme al" için: henüz sıraya alınmamış açık notlar.
 export function islenecekSayisi(notlar) {

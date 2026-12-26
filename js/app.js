@@ -3,7 +3,7 @@ import { girisDinle, girisYap, cikisYap, abone, baslat, durdur, tohumla } from '
 import { sohbetleriDinle, bildirimDestegi, bildirimAc, bildirimTazele, okunduYaz } from './sohbet-veri.js';
 import { sahipMi } from './sahip.js';
 import { sekreterDinle } from './sekreter-veri.js';
-import { okunmadi, pcAcikMi, SABIT } from './model.js';
+import { okunmadi, pcDurumu, SABIT } from './model.js';
 import { zoomEngeli } from './dosya.js';
 import { LOGO, ikon } from './ikon.js';
 import { $, h, toast } from './ui.js';
@@ -14,7 +14,7 @@ import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolum
 import { gelenlerCiz, gelenlerKur, soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.9.2';
+export const SURUM = '2.9.3';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -111,7 +111,7 @@ function guncelle() {
   const sk = sohbetler.sekreter, kisa = sekreterKisa().replace(/[*]/g, '').replace(/\s+/g, ' ').slice(0, 160);
   // Sabah özeti sayfanın kendisinde görünüyor: sayfa açılınca o mesaj okunmuş sayılır.
   if (sayfa && !acikSohbet() && document.visibilityState === 'visible' && sk && okunmadi(sk) && kisa && sk.son === kisa) okunduYaz('sekreter');
-  sekreterVeri(sekVeri, { pc: pcAcikMi(veri.pc), okunmadi: okunmadi(sk ?? {}) });
+  sekreterVeri(sekVeri, { pc: pcDurumu(veri.pc) !== 'kapali', okunmadi: okunmadi(sk ?? {}) });
   const bolumde = sayfa && !acikSohbet();
   listeCiz(veri, sohbetler, acikSohbet(), sec, { soru: soruSayisi(veri, masaSayisi(), oncelikSayisi()), bolumler: sekreterBolumleri(!!sekVeri), acikBolum: bolumde ? acikBolum() : null, bolumAc: sekreterAc });
   gelenlerCiz(veri, masaSayisi(), oncelikSayisi());

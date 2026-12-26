@@ -1,5 +1,5 @@
 // Sohbet ekranı. Mesajlar kimliğiyle tutulur; gelen veri yalnız değişen mesajı günceller, yazarken de cevap akar.
-import { pcAcikMi, mesajHTML, renkGuvenli, okunmadi } from '../model.js';
+import { pcAcikMi, pcDurumu, PC_YAZI, mesajHTML, renkGuvenli, okunmadi } from '../model.js';
 import { mesajlariDinle, mesajYolla, izinCevapla, sohbetIstegi, okunduYaz, gorduYaz } from '../sohbet-veri.js';
 import { dosyaYukle, ileriEkle, ileriDurum, ileriSil } from '../veri.js';
 import { dosyaBagla, dokununcaGonder, dosyalarHTML } from '../dosya.js';
@@ -85,11 +85,13 @@ function mesajCiz(m, sonuncu) {
 }
 
 function durumSatiri() {
-  const s = sohbetler[acik], pc = pcAcikMi(veri?.pc), son = mesajlar.at(-1);
+  const s = sohbetler[acik], pc = pcDurumu(veri?.pc), son = mesajlar.at(-1);
   const bekliyor = son?.kim === 'ben' && son.durum !== 'iletildi';
   if (acik === NOTLARIM.id) return null;
-  if (!pc && (bekliyor || s?.calisiyor)) return { metin: 'PC kapalı, açılınca cevaplayacak', duz: true };
-  if (son?.kim === 'ben' && son.gidiyor && son.durum === 'bekliyor') return { metin: navigator.onLine ? 'Gönderiliyor' : 'İnternet gelince gidecek', duz: true };
+  if (son?.kim === 'ben' && son.gidiyor && !navigator.onLine) return { metin: 'Telefonda internet yok, gelince gidecek', duz: true };
+  if (pc === 'baglaniyor' && (bekliyor || s?.calisiyor)) return { metin: bekliyor && son.gidiyor ? 'Bağlanıyor, mesajın kaydedildi' : 'Bağlanıyor', duz: true };
+  if (pc === 'kapali' && (bekliyor || s?.calisiyor)) return { metin: 'PC kapalı, açılınca cevaplayacak', duz: true };
+  if (son?.kim === 'ben' && son.gidiyor && son.durum === 'bekliyor') return { metin: 'Gönderiliyor', duz: true };
   if (son?.kim === 'ceo' && son.durum === 'yaziyor') return null;
   if (s?.calisiyor && son?.tur === 'izin' && !son.cevap) return null;
   if (s?.calisiyor) return { metin: s.adim || (son?.kim === 'ben' ? 'İletildi, düşünüyor…' : 'Devam ediyor…') };
@@ -135,7 +137,7 @@ function ciz() {
   if (asagida) dibe(!ilk);
 
   const s = sohbetler[acik], calisiyor = !!s?.calisiyor && pcAcikMi(veri.pc);
-  const bd = $('#b-durum'), dm = acik === NOTLARIM.id ? 'Yalnız sana görünür' : calisiyor ? 'Çalışıyor…' : proje.ceo && proje.ceo !== proje.ad ? proje.ceo : pcAcikMi(veri.pc) ? 'Hazır' : 'PC kapalı', ek = s?.terminal && acik !== NOTLARIM.id && pcAcikMi(veri.pc) ? ' · terminal açık' : '';
+  const bd = $('#b-durum'), dm = acik === NOTLARIM.id ? 'Yalnız sana görünür' : calisiyor ? 'Çalışıyor…' : proje.ceo && proje.ceo !== proje.ad ? proje.ceo : pcAcikMi(veri.pc) ? 'Hazır' : PC_YAZI[pcDurumu(veri.pc)], ek = s?.terminal && acik !== NOTLARIM.id && pcAcikMi(veri.pc) ? ' · terminal açık' : '';
   if (bd.textContent !== dm + ek) bd.textContent = dm + ek;
   bd.classList.toggle('parilti', calisiyor);
   $('#sohbet').classList.toggle('calisiyor', calisiyor);
@@ -201,7 +203,7 @@ export async function gonder(metin, dosyalar = [], yuklu = []) {
 export function sohbetKur() {
   const form = $('#yazi');
   dosya = dosyaBagla(form); dokununcaGonder(form);
-  sesKur({ form, pcAcik: () => pcAcikMi(veri?.pc), yazildi: (m) => { const t = ta(); t.value = t.value.trim() ? `${t.value.trimEnd()} ${m}` : m; boyut(); dugme(); if (matchMedia('(pointer: fine)').matches) t.focus(); } });
+  sesKur({ form, pcAcik: () => pcDurumu(veri?.pc) !== 'kapali', yazildi: (m) => { const t = ta(); t.value = t.value.trim() ? `${t.value.trimEnd()} ${m}` : m; boyut(); dugme(); if (matchMedia('(pointer: fine)').matches) t.focus(); } });
   new MutationObserver(dugme).observe($('.dosya-secili', form), { childList: true });
   ta().addEventListener('input', () => { boyut(); dugme(); });
   ta().addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); form.requestSubmit(); } });

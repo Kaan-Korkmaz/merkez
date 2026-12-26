@@ -5,10 +5,11 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp, arrayUnion,
+  collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, getDocs, serverTimestamp, arrayUnion, enableNetwork, disableNetwork,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 import { varsayilanProjeler, DOSYA_SINIR } from './model.js';
+import { tazeleyici } from './baglanti.js';
 
 const fb = initializeApp(firebaseConfig);
 const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
@@ -22,7 +23,12 @@ export const cikisYap = () => signOut(auth);
 export const belge = (...p) => doc(db, 'merkez', UID, ...p);
 export const koleksiyon = (...p) => collection(db, 'merkez', UID, ...p);
 
-let UID = null;
+let UID = null, teyitMs = 0;
+const gorunur = () => document.visibilityState === 'visible';
+const tazele = tazeleyici({ kes: () => disableNetwork(db), bagla: () => enableNetwork(db), teyit: () => teyitMs, gorunur: () => !!UID && gorunur() });
+document.addEventListener('visibilitychange', () => { if (gorunur()) tazele(true); });
+for (const o of ['online', 'pageshow', 'focus']) addEventListener(o, () => tazele(true));
+setInterval(tazele, 15000, false);
 const durum = { projeler: [], notlar: [], ileride: [], ayar: {}, yuklendi: false };
 const aboneler = new Set();
 let kapat = [];
@@ -40,7 +46,7 @@ export function abone(fn) {
 
 export function baslat(uid) {
   durdur();
-  UID = uid;
+  UID = uid; teyitMs = 0;
   const gelen = new Set();
   const dinle = (ad, isle) => onSnapshot(kol(ad), (snap) => {
     isle(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })));
@@ -59,9 +65,10 @@ export function baslat(uid) {
     dinle('notlar', (l) => { durum.notlar = l.sort((a, b) => zaman(b.olusturma) - zaman(a.olusturma)); }),
     dinle('ileride', (l) => { durum.ileride = l.sort((a, b) => zaman(b.olusturma) - zaman(a.olusturma)); }),
     onSnapshot(doc(db, 'merkez', uid, 'ayar', 'genel'), (d) => { durum.ayar = d.data() ?? {}; yay(); }),
-    onSnapshot(doc(db, 'merkez', uid, 'ayar', 'pc'), (d) => {
+    onSnapshot(doc(db, 'merkez', uid, 'ayar', 'pc'), { includeMetadataChanges: true }, (d) => {
+      if (!d.metadata.fromCache) teyitMs = Date.now();
       const v = d.data({ serverTimestamps: 'estimate' });
-      durum.pc = v ? { sonGorulmeMs: zaman(v.sonGorulme) || null, ad: v.ad, gmTerminal: v.gmTerminal ?? 0, terminaller: v.terminaller ?? [] } : null;
+      durum.pc = v ? { teyitMs, sonGorulmeMs: zaman(v.sonGorulme) || null, ad: v.ad, gmTerminal: v.gmTerminal ?? 0, terminaller: v.terminaller ?? [] } : null;
       yay();
     }, () => {}),
   ];

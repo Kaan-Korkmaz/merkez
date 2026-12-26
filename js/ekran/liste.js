@@ -1,5 +1,5 @@
 // Kişi listesi. Satırlar bir kez kurulur; veri gelince yalnız değişen yazı ve sıra güncellenir.
-import { sohbetSirasi, okunmadi, pcAcikMi, renkGuvenli, SABIT } from '../model.js';
+import { sohbetSirasi, okunmadi, pcDurumu, PC_YAZI, renkGuvenli, SABIT } from '../model.js';
 import { $ } from '../ui.js';
 import { ikon } from '../ikon.js';
 
@@ -48,8 +48,8 @@ function bolumCiz(l, acik, sec) {
 }
 
 export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumAc, soru }) {
-  const pc = pcAcikMi(d.pc), hepsi = sohbetSirasi(d.projeler, sohbetler), projede = (p) => !SABIT.includes(p.id);
-  yaz($('#pc span'), pc ? 'PC açık' : 'PC kapalı'); $('#pc').classList.toggle('acik', pc);
+  const pc = pcDurumu(d.pc), hepsi = sohbetSirasi(d.projeler, sohbetler), projede = (p) => !SABIT.includes(p.id);
+  yaz($('#pc span'), PC_YAZI[pc]); $('#pc').classList.toggle('acik', pc === 'acik');
   const okunmamis = (f) => hepsi.some((p) => f(p) && okunmadi(sohbetler[p.id]) && acikId !== p.id);
   $('#liste-sekme [data-sekme=projeler]').classList.toggle('yeni', okunmamis(projede));
   $('#liste-sekme [data-sekme=ana]').classList.toggle('yeni', okunmamis((p) => !projede(p)));
