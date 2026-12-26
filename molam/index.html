@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Molam</title>
+  <meta name="description" content="Vardiyana göre mola ve takip saatleri">
+  <meta name="theme-color" content="#101312" media="(prefers-color-scheme:dark)">
+  <meta name="theme-color" content="#f7f8f6" media="(prefers-color-scheme:light)">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Molam">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <main id="sayfa"></main>
+  <nav aria-label="Bölümler">
+    <button type="button" data-sekme="bugun">Bugün</button>
+    <button type="button" data-sekme="hafta">Hafta</button>
+  </nav>
+  <dialog id="pencere"></dialog>
+  <div id="bilgi" role="status" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

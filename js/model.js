@@ -14,6 +14,7 @@ const PROJELER = [
   ['apptech', 'AppTech', '📱', 'Video Editörü', '#22d3ee', [k('Çalışma', D + 'apptech'), k('Ham videolar', D + 'apptech\\ham'), k('Biten videolar', D + 'apptech\\cikti')]],
   ['sistem', 'Sistem', '🖥', 'Sistem Yöneticisi', '#94a3b8', [k('Ajan ofisi', D + 'ajan-ofisi'), k('Merkez', D + 'merkez')]],
   ['sekreter', 'Sekreter', '📬', 'Sekreter', '#e879f9', []],
+  ['molam', 'Molam', '☕', 'Mola Sorumlusu', '#7fd6a4', [k('Uygulama', D + 'merkez\\app\\molam')]],
   ['gm', 'Genel Müdür', '👔', 'Genel Müdür', '#e5c07b', []],
 ];
 

@@ -1,0 +1,9 @@
+// Molam: çevrimdışı kabuk. Veri yalnız telefonda (localStorage). Güncellemede SURUM artar.
+const SURUM = 'molam-1.0.0';
+const KABUK = ['./', 'index.html', 'app.css', 'app.js', 'plan.js', 'manifest.json', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+self.addEventListener('install', (e) => e.waitUntil(caches.open(SURUM).then((c) => c.addAll(KABUK.map((u) => new Request(u, { cache: 'no-cache' })))).then(() => self.skipWaiting())));
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('molam-') && x !== SURUM).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(caches.open(SURUM).then((c) => fetch(e.request, { cache: 'no-cache' }).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => c.match(e.request, { ignoreSearch: true }))));
+});
