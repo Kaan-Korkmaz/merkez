@@ -230,3 +230,6 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
 .oncelik .secim{margin-top:12px}.oncelik .secim button:not(:first-child){background:transparent}
 .yaklasan.ilk b{color:var(--o)}#gelen .yaklasan{color:inherit}#gelen{--o:#ff7a6b}
 @media (prefers-color-scheme:light) and (pointer:coarse){#sek,#liste,#gelen{--o:#b3261e}}
+.bag p{overflow-wrap:anywhere}
+.bag-dugmeler{display:grid;gap:8px;margin-top:18px}.bag-dugmeler>*{display:grid;place-items:center;width:100%;min-height:50px;text-decoration:none}
+.bag .onay-evet,.bag .onay-hayir{border-radius:25px;font-weight:600}.bag .onay-hayir{background:var(--yuzey-2);color:var(--metin)}

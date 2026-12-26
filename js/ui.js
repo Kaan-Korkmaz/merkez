@@ -52,3 +52,25 @@ export function onay({ baslik, metin, evet = 'Evet', hayir = 'Vazgeç', tehlikel
     d.showModal();
   });
 }
+
+// Telefonda bağlantıya dokununca doğrudan açılmaz: aç ya da kopyala seçilir. Bilgisayarda her zamanki gibi açılır.
+async function kopyala(metin) {
+  try { await navigator.clipboard.writeText(metin); return true; } catch { /* eski yol denenir */ }
+  const t = Object.assign(document.createElement('textarea'), { value: metin, readOnly: true });
+  t.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; ($('dialog[open]') ?? document.body).append(t); t.select(); t.setSelectionRange(0, metin.length);
+  const oldu = document.execCommand('copy'); t.remove(); return oldu;
+}
+export function baglantiMenusu() {
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href^="http"]');
+    if (!a || a.closest('.bag') || !matchMedia('(pointer: coarse)').matches) return;
+    e.preventDefault();
+    const d = document.createElement('dialog'); d.className = 'onay bag';
+    d.innerHTML = `<h2>Bağlantı</h2><p>${h(a.href)}</p><div class="bag-dugmeler"><button type="button" class="onay-evet">Bağlantıyı kopyala</button><a class="onay-hayir" href="${h(a.href)}" target="_blank" rel="noopener">Aç</a><button type="button" class="bag-vazgec">Vazgeç</button></div>`;
+    document.body.append(d); d.addEventListener('close', () => d.remove());
+    d.addEventListener('click', async (x) => {
+      if (x.target.closest('.onay-evet')) { const oldu = await kopyala(a.href); d.close(); toast(oldu ? 'Bağlantı kopyalandı' : 'Kopyalanamadı'); } else if (x.target === d || x.target.closest('a,.bag-vazgec')) setTimeout(() => d.close());
+    });
+    d.showModal();
+  });
+}

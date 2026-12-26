@@ -6,7 +6,7 @@ import { sekreterDinle } from './sekreter-veri.js';
 import { okunmadi, pcDurumu, SABIT } from './model.js';
 import { zoomEngeli } from './dosya.js';
 import { LOGO, ikon } from './ikon.js';
-import { $, h, toast } from './ui.js';
+import { $, h, toast, baglantiMenusu } from './ui.js';
 import { listeCiz, NOTLARIM } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
@@ -14,7 +14,7 @@ import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolum
 import { gelenlerCiz, gelenlerKur, soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.9.5';
+export const SURUM = '2.9.6';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -191,6 +191,7 @@ function veriGeldi(d) {
 
 function basla() {
   zoomEngeli();
+  baglantiMenusu();
   girisDinle((u) => {
     birak.forEach((f) => f()); birak = [];
     durdur(); veri = null; sekVeri = null; sayfa = false; hazir = false; sohbetler = {}; sohbetGeldi = false;
