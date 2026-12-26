@@ -1,30 +1,35 @@
 # iPhone uygulamasını Mac'te derler, simülatörde açıp ekran görüntüsü alır, imzasız .ipa üretir.
 name: derle
-on: { push: { branches: [main] }, workflow_dispatch: {} }
-permissions: { contents: read }
+on: { push: { branches: [foto-ayikla] }, workflow_dispatch: {} }
+permissions: { contents: write }
 jobs:
   ipa:
     runs-on: macos-latest
     timeout-minutes: 25
+    defaults: { run: { shell: 'bash -eo pipefail {0}' } }
     steps:
       - uses: actions/checkout@v4
       - name: Mantık denemesi
-        run: swiftc Uygulama/Defter.swift Test/main.swift -o /tmp/deneme && /tmp/deneme
+        run: mkdir -p cikti && (swiftc Uygulama/Defter.swift Test/main.swift -o /tmp/deneme && /tmp/deneme) 2>&1 | tee cikti/gunluk.txt
       - run: brew install xcodegen && xcodegen
       - name: iPhone için derle
         run: |
-          xcodebuild -project FotoAyikla.xcodeproj -scheme FotoAyikla -configuration Release -sdk iphoneos -derivedDataPath d CODE_SIGNING_ALLOWED=NO -quiet build
+          xcodebuild -project FotoAyikla.xcodeproj -scheme FotoAyikla -configuration Release -sdk iphoneos -derivedDataPath d CODE_SIGNING_ALLOWED=NO -quiet build 2>&1 | tee -a cikti/gunluk.txt
           mkdir -p cikti/Payload && cp -R d/Build/Products/Release-iphoneos/FotoAyikla.app cikti/Payload/
           (cd cikti && zip -qry FotoAyikla.ipa Payload && rm -r Payload)
       - name: Simülatörde aç
         run: |
-          xcodebuild -project FotoAyikla.xcodeproj -scheme FotoAyikla -configuration Debug -sdk iphonesimulator -derivedDataPath s CODE_SIGNING_ALLOWED=NO -quiet build
+          xcodebuild -project FotoAyikla.xcodeproj -scheme FotoAyikla -configuration Debug -sdk iphonesimulator -derivedDataPath s CODE_SIGNING_ALLOWED=NO -quiet build 2>&1 | tee -a cikti/gunluk.txt
           C=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [^(]*\(([0-9A-F-]{36})' | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$C" && xcrun simctl bootstatus "$C" -b
           xcrun simctl install "$C" s/Build/Products/Debug-iphonesimulator/FotoAyikla.app
           xcrun simctl privacy "$C" grant photos com.fotoayikla.app
           xcrun simctl launch "$C" com.fotoayikla.app && sleep 12
           xcrun simctl io "$C" screenshot cikti/ekran.png
-      - uses: actions/upload-artifact@v4
+      - name: Çıktıyı yayınla
         if: always()
-        with: { name: FotoAyikla, path: cikti }
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          echo "sonuç: ${{ job.status }}" >> cikti/gunluk.txt
+          gh release view foto-ayikla >/dev/null 2>&1 || gh release create foto-ayikla --target "$GITHUB_SHA" --prerelease --latest=false --title "Foto Ayıkla" --notes "Foto Ayıkla iPhone uygulaması, imzasız derleme."
+          gh release upload foto-ayikla cikti/* --clobber
