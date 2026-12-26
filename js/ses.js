@@ -5,16 +5,15 @@ import { $, toast } from './ui.js';
 const EN_UZUN = 120, TUR = ['audio/webm;codecs=opus', 'audio/mp4'];
 export const sesDestegi = () => !!navigator.mediaDevices?.getUserMedia && 'MediaRecorder' in window;
 let akis = null, kayit = null;
-// iPhone her mikrofon açılışında yeniden izin sorar; akış uygulama ekrandayken elde tutulur, arka plana geçince bırakılır.
+// Kayıt biter bitmez mikrofon bırakılır; telefonun "mikrofon açık" işareti yalnız konuşurken yanar.
 const birak = () => { akis?.getTracks().forEach((t) => t.stop()); akis = null; };
-const canli = () => akis?.getAudioTracks().some((t) => t.readyState === 'live');
 
 export function sesKur({ form, yazildi, pcAcik }) {
   const dugme = $('.mik', form), cubuk = $('.ses-cubuk', form), sure = $('.ses-sure', form), dalga = $('.ses-dalga', form), kutu = $('.kutu', form);
   if (!sesDestegi()) { dugme.remove(); return; }
   dalga.innerHTML = '<i></i>'.repeat(28);
   const hal = (h) => { kutu.dataset.ses = h; cubuk.hidden = !h; if (h === 'yaziyor') sure.textContent = 'Yazıya çeviriyorum…'; };
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !kayit) birak(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') dur(); });
 
   async function basla() {
     if (kayit) return;
@@ -22,7 +21,7 @@ export function sesKur({ form, yazildi, pcAcik }) {
     kayit = { iptal: false };
     const k = kayit;
     try {
-      if (!canli()) akis = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      akis = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
     } catch { kayit = null; toast('Mikrofona izin verilmedi. Telefon ayarlarından açabilirsin.'); return; }
     k.id = sesAc();
     const mime = TUR.find((t) => MediaRecorder.isTypeSupported(t)), parca = [];
@@ -47,7 +46,7 @@ export function sesKur({ form, yazildi, pcAcik }) {
   function dur(iptal = false) { if (!kayit?.r || kayit.r.state === 'inactive') return; kayit.iptal = iptal; kayit.r.stop(); }
   async function bitti(k, blob) {
     k.temizle();
-    if (document.visibilityState === 'hidden') birak();
+    birak();
     if (k.iptal || performance.now() - k.t0 < 500) { kayit = null; hal(''); sesSil(k.id); if (!k.iptal) toast('Çok kısa oldu, konuşup bitince ✓ yap'); return; }
     hal('yaziyor');
     try {
