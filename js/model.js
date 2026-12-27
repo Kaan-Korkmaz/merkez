@@ -251,8 +251,8 @@ export function sohbetSirasi(projeler, sohbetler = {}) {
     || (yer(a) < SABIT.length ? 0 : zamanMs(sohbetler[b.id]?.sonZaman) - zamanMs(sohbetler[a.id]?.sonZaman))
     || (a.sira ?? 99) - (b.sira ?? 99));
 }
-// Ana sayfadaki aktif projeler: çalışan ya da son 2 saatte konuşulan. "Bitti" denince Kaan yeniden yazana kadar gelmez.
-export const AKTIF_MS = 2 * 3600 * 1000;
+// Ana sayfadaki aktif projeler: çalışan ya da son 1 saatte konuşulan. "Bitti" denince Kaan yeniden yazana kadar gelmez.
+export const AKTIF_MS = 3600 * 1000;
 export function calisiyorMu(id, s, pc, simdiMs = Date.now()) {
   if (!pc || pcDurumu(pc, simdiMs) === 'kapali') return false;
   return !!s?.calisiyor || s?.arkada > 0 || (pc.terminaller ?? []).some((t) => t.projeId === id && !t.gm && !t.bitti);
