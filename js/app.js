@@ -7,14 +7,14 @@ import { okunmadi, pcDurumu, SABIT } from './model.js';
 import { zoomEngeli } from './dosya.js';
 import { LOGO, ikon } from './ikon.js';
 import { $, h, toast, baglantiMenusu } from './ui.js';
-import { listeCiz, NOTLARIM } from './ekran/liste.js';
+import { listeCiz, NOTLARIM, anaSayfada } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
 import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc, detayKapat, masaSayisi, oncelikSayisi } from './ekran/sekreter.js';
 import { gelenlerCiz, gelenlerKur, soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.9.8';
+export const SURUM = '2.10.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -56,7 +56,7 @@ function ac(id) {
   kagitKapat();
   if (acikSohbet() !== id) sohbetAc(p);
   sayfaKoy(id === 'sekreter' && sayfa); // sayfasından açılan sohbet kapanınca o sayfaya dönülür
-  if (sekme !== 'gelen') sekmeGit(SABIT.includes(id) ? 'ana' : 'projeler');
+  if (sekme !== 'gelen') sekmeGit(SABIT.includes(id) || (sekme === 'ana' && anaSayfada(id)) ? 'ana' : 'projeler');
   $('#kok').classList.add('sohbet-acik');
   katlar('#sohbet', sayfa ? '#sek' : '#liste');
   adres(id); git(0); guncelle();

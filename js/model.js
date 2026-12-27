@@ -251,6 +251,17 @@ export function sohbetSirasi(projeler, sohbetler = {}) {
     || (yer(a) < SABIT.length ? 0 : zamanMs(sohbetler[b.id]?.sonZaman) - zamanMs(sohbetler[a.id]?.sonZaman))
     || (a.sira ?? 99) - (b.sira ?? 99));
 }
+// Ana sayfadaki aktif projeler: çalışan ya da son 2 saatte konuşulan. "Bitti" denince Kaan yeniden yazana kadar gelmez.
+export const AKTIF_MS = 2 * 3600 * 1000;
+export function calisiyorMu(id, s, pc, simdiMs = Date.now()) {
+  if (!pc || pcDurumu(pc, simdiMs) === 'kapali') return false;
+  return !!s?.calisiyor || s?.arkada > 0 || (pc.terminaller ?? []).some((t) => t.projeId === id && !t.gm && !t.bitti);
+}
+export function aktifMi(s, calisiyor, simdiMs = Date.now()) {
+  const kapat = zamanMs(s?.anaKapat);
+  if (kapat && kapat >= zamanMs(s.benZaman)) return false;
+  return calisiyor || simdiMs - zamanMs(s?.sonZaman) < AKTIF_MS;
+}
 export function okunmadi(s) {
   return !!s && s.sonKim === 'ceo' && zamanMs(s.sonZaman) > zamanMs(s.okundu);
 }

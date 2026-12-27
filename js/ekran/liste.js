@@ -1,6 +1,7 @@
 // Kişi listesi. Satırlar bir kez kurulur; veri gelince yalnız değişen yazı ve sıra güncellenir.
-import { sohbetSirasi, okunmadi, pcDurumu, PC_YAZI, renkGuvenli, SABIT } from '../model.js';
-import { $ } from '../ui.js';
+import { sohbetSirasi, okunmadi, pcDurumu, PC_YAZI, renkGuvenli, SABIT, calisiyorMu, aktifMi } from '../model.js';
+import { $, onay, toast } from '../ui.js';
+import { anaSayfadanKaldir } from '../sohbet-veri.js';
 import { ikon } from '../ikon.js';
 
 export const NOTLARIM = { id: 'ileride', ad: 'Notlarım', renk: '#96a3b5' };
@@ -18,15 +19,39 @@ function saat(t) {
 }
 const yaz = (el, metin) => { if (el.textContent !== metin) el.textContent = metin; };
 
-function satir(p, ac) {
-  if (satirlar.has(p.id)) return satirlar.get(p.id);
+function satir(p, ac, kayit = satirlar) {
+  if (kayit.has(p.id)) return kayit.get(p.id);
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'satir'; b.dataset.id = p.id;
   b.style.setProperty('--renk', renkGuvenli(p.renk));
   b.innerHTML = `<span class="simge">${simge(p.id)}</span><span class="orta"><span class="ad"></span><span class="son"></span></span><span class="yan"><span class="saat"></span><i class="rozet"></i></span>`;
   b.onclick = () => ac(p.id);
-  satirlar.set(p.id, b);
+  kayit.set(p.id, b);
   return b;
+}
+
+// Ana sayfadaki aktif proje: solda çalışma noktası, sağda "Bitti".
+const aktifSatir = new Map(), aktifKutu = new Map();
+let sonVeri = null;
+const suruyor = (p) => calisiyorMu(p.id, sonVeri.sohbetler[p.id], sonVeri.d.pc);
+export const anaSayfada = (id) => !!sonVeri && !SABIT.includes(id) && aktifMi(sonVeri.sohbetler[id], suruyor({ id }));
+async function bitti(p) {
+  if (suruyor(p)) {
+    const adim = sonVeri.sohbetler[p.id]?.adim;
+    if (!await onay({ baslik: `${p.ad} bitti mi?`, metin: `İş hâlâ devam ediyor${adim ? `: ${adim}` : ''}. Kaldırırsan iş durmaz, yalnız ana sayfadan kalkar. Sonucu Projeler'de görürsün.`, evet: 'Kaldır', hayir: 'Kalsın' })) return;
+  }
+  anaSayfadanKaldir(p.id).catch(() => toast('Kaldırılamadı, tekrar dene'));
+  toast(`${p.ad} ana sayfadan kalktı`, () => anaSayfadanKaldir(p.id, false).catch(() => toast('Geri alınamadı')));
+}
+function aktifEl(p, ac) {
+  if (aktifKutu.has(p.id)) return aktifKutu.get(p.id);
+  const k = document.createElement('div'); k.className = 'aktif';
+  k.innerHTML = '<i class="is-nokta"></i><button type="button" class="hap">Bitti</button>';
+  k.firstChild.after(satir(p, ac, aktifSatir));
+  k.lastChild.setAttribute('aria-label', `${p.ad} bitti, ana sayfadan kaldır`);
+  k.lastChild.onclick = () => bitti(p);
+  aktifKutu.set(p.id, k);
+  return k;
 }
 
 // Ana sayfada Sekreter'in altındaki kutucuklar: her biri kendi içine girilen bir uygulama.
@@ -48,18 +73,19 @@ function bolumCiz(l, acik, sec) {
 }
 
 export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumAc, soru }) {
+  sonVeri = { d, sohbetler };
   const pc = pcDurumu(d.pc), hepsi = sohbetSirasi(d.projeler, sohbetler), projede = (p) => !SABIT.includes(p.id);
   yaz($('#pc span'), PC_YAZI[pc]); $('#pc').classList.toggle('acik', pc === 'acik');
   const okunmamis = (f) => hepsi.some((p) => f(p) && okunmadi(sohbetler[p.id]) && acikId !== p.id);
   $('#liste-sekme [data-sekme=projeler]').classList.toggle('yeni', okunmamis(projede));
-  $('#liste-sekme [data-sekme=ana]').classList.toggle('yeni', okunmamis((p) => !projede(p)));
+  $('#liste-sekme [data-sekme=ana]').classList.toggle('yeni', okunmamis((p) => !projede(p) || anaSayfada(p.id)));
   $('#liste-sekme [data-sekme=gelen]').classList.toggle('yeni', soru > 0);
 
-  const ciz = (p) => {
-    const el = satir(p, ac), s = sohbetler[p.id];
-    const calisiyor = !!s?.calisiyor && pc, yeni = okunmadi(s) && acikId !== p.id;
+  const ciz = (p, kayit = satirlar) => {
+    const el = satir(p, ac, kayit), s = sohbetler[p.id];
+    const calisiyor = suruyor(p), yeni = okunmadi(s) && acikId !== p.id;
     yaz(el.querySelector('.ad'), p.ad);
-    yaz(el.querySelector('.son'), calisiyor ? (s.adim || 'Yazıyor…') : s?.son || (p.ceo && p.ceo !== p.ad ? p.ceo : 'Konuşmaya başla'));
+    yaz(el.querySelector('.son'), calisiyor ? (s?.adim || (s?.calisiyor ? 'Yazıyor…' : 'Arkada çalışıyor…')) : s?.son || (p.ceo && p.ceo !== p.ad ? p.ceo : 'Konuşmaya başla'));
     el.querySelector('.son').classList.toggle('parilti', calisiyor);
     yaz(el.querySelector('.saat'), saat(s?.sonZaman));
     el.classList.toggle('yeni', yeni);
@@ -68,8 +94,14 @@ export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumA
     return el;
   };
   bolumCiz(bolumler, acikBolum, bolumAc);
-  yerlestir($('#ana-satirlar'), [...hepsi.filter((p) => !projede(p)).map(ciz), bolumKutu]);
-  yerlestir($('#proje-satirlar'), hepsi.filter(projede).map(ciz));
+  const aktifler = hepsi.filter((p) => anaSayfada(p.id)).map((p) => {
+    const k = aktifEl(p, ac), c = suruyor(p); ciz(p, aktifSatir);
+    k.classList.toggle('suruyor', c); k.firstChild.title = c ? 'Çalışıyor' : 'İşi bitti';
+    return k;
+  });
+  const sabit = hepsi.filter((p) => !projede(p)).map((p) => ciz(p));
+  yerlestir($('#ana-satirlar'), [...sabit.slice(0, 1), ...aktifler, ...sabit.slice(1), bolumKutu]);
+  yerlestir($('#proje-satirlar'), hepsi.filter(projede).map((p) => ciz(p)));
 }
 function yerlestir(kutu, dizi) {
   const eski = [...kutu.children];

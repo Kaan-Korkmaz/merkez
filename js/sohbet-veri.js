@@ -14,12 +14,13 @@ export function mesajlariDinle(p, fn, adet = 60) {
     (s) => fn(s.docs.map(oku).reverse(), s.docs.length >= adet), (e) => console.error('[merkez] mesajlar', e));
 }
 export function mesajYolla(p, metin, dosyalar = []) {
-  setDoc(belge('sohbetler', p), { son: 'Sen: ' + metin.replace(/\s+/g, ' ').slice(0, 150), sonKim: 'ben', sonZaman: serverTimestamp() }, { merge: true }).catch(() => {});
+  setDoc(belge('sohbetler', p), { son: 'Sen: ' + metin.replace(/\s+/g, ' ').slice(0, 150), sonKim: 'ben', sonZaman: serverTimestamp(), benZaman: serverTimestamp() }, { merge: true }).catch(() => {});
   return addDoc(koleksiyon('sohbetler', p, 'mesajlar'), { kim: 'ben', tur: 'mesaj', metin, durum: 'bekliyor', zaman: serverTimestamp(), ...(dosyalar.length ? { dosyalar } : {}) });
 }
 export const izinCevapla = (p, id, cevap) => setDoc(belge('sohbetler', p, 'mesajlar', id), { cevap }, { merge: true });
 export const sohbetIstegi = (p, istek) => setDoc(belge('sohbetler', p), { istek }, { merge: true });
 export const okunduYaz = (p) => setDoc(belge('sohbetler', p), { okundu: serverTimestamp() }, { merge: true }).catch(() => {});
+export const anaSayfadanKaldir = (p, kaldir = true) => setDoc(belge('sohbetler', p), { anaKapat: kaldir ? serverTimestamp() : null }, { merge: true });
 // Bu cihaz mesajı ekranda gördü: köprü aynı mesaj için bu cihaza bildirim göndermez.
 let gorulen = null;
 export function gorduYaz(mesajId) {

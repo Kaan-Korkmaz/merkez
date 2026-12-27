@@ -241,3 +241,19 @@ test('pcDurumu: sunucudan taze haber yoksa kapalı denmez', () => {
   const s = 100_000_000, dk = 60_000, d = (g, t) => pcDurumu({ sonGorulmeMs: s - g * dk, teyitMs: t == null ? 0 : s - t * dk }, s);
   assert.deepEqual([d(1, 1), d(10, 0), d(10, null), d(10, 10), d(10, 8), pcDurumu(null, s)], ['acik', 'kapali', 'baglaniyor', 'baglaniyor', 'baglaniyor', 'baglaniyor']);
 });
+
+test('ana sayfada aktif proje: çalışan ya da son 2 saatte konuşulan; Bitti denince yeniden yazılana kadar gelmez', async () => {
+  const { aktifMi, calisiyorMu, AKTIF_MS } = await import('../js/model.js');
+  const n = 1e12, pc = { sonGorulmeMs: n, teyitMs: n, terminaller: [{ projeId: 'b', bitti: false }, { projeId: 'c', bitti: true }] };
+  assert.equal(aktifMi({ sonZaman: n - 1000 }, false, n), true);
+  assert.equal(aktifMi({ sonZaman: n - AKTIF_MS - 1 }, false, n), false);
+  assert.equal(aktifMi({ sonZaman: n - AKTIF_MS - 1 }, true, n), true);
+  assert.equal(aktifMi(undefined, false, n), false);
+  assert.equal(aktifMi({ sonZaman: n, benZaman: n - 50, anaKapat: n - 20 }, true, n), false);
+  assert.equal(aktifMi({ sonZaman: n, benZaman: n - 10, anaKapat: n - 20 }, false, n), true);
+  assert.equal(calisiyorMu('a', { calisiyor: true }, pc, n), true);
+  assert.equal(calisiyorMu('a', { calisiyor: false, arkada: 1 }, pc, n), true);
+  assert.equal(calisiyorMu('b', undefined, pc, n), true);
+  assert.equal(calisiyorMu('c', {}, pc, n), false);
+  assert.equal(calisiyorMu('a', { calisiyor: true }, { sonGorulmeMs: n - 1e6, teyitMs: n }, n), false);
+});

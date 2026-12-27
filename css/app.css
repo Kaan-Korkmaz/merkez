@@ -236,3 +236,9 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
 .kopyala{display:block;min-height:44px;padding-right:18px;margin-bottom:-14px;font-size:14.5px;color:var(--soluk)}
 .kopya{width:min(440px,calc(100vw - 32px))}.kopya[open]{display:flex;flex-direction:column;max-height:82dvh}.kopya .bag-dugmeler{flex:none}
 .parcalar{overflow-y:auto;overscroll-behavior:contain;display:grid;gap:8px;margin-top:14px}.parcalar button{text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 14px;border-radius:14px;background:var(--yuzey-2);font-size:15px;line-height:1.45}.parcalar button:active{opacity:.6}
+
+/* Ana sayfadaki aktif projeler */
+.aktif{position:relative;display:flex;align-items:center;padding-right:20px}.aktif .satir{flex:1;min-width:0;width:auto;margin-right:0}.aktif .hap{flex:none;font-size:14.5px}
+.aktif .saat{display:none}.aktif .yan{align-self:center;padding:0;min-width:0}
+.is-nokta{position:absolute;z-index:1;left:6px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--soluk);opacity:.45;pointer-events:none}
+.suruyor .is-nokta{background:var(--yesil);opacity:1;animation:nabiz 1.8s ease-in-out infinite}@keyframes nabiz{50%{opacity:.4}}
