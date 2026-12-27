@@ -14,11 +14,13 @@ import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolum
 import { gelenlerCiz, gelenlerKur, soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.10.1';
+export const SURUM = '2.10.3';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
 const cizgi = (d, kalin = 2) => `<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${kalin}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+// Alt çubuk Sekreter'in bölümlerinde de aynıdır: her yerden Notlar, Ana sayfa ve Projeler'e dönülür.
+const altCubuk = (kimlik) => `<nav class="sekmeler ana-cubuk" id="${kimlik}" role="tablist" aria-label="Merkez">${[['gelen', 'rapor', 'Notlar'], ['ana', 'ev', 'Ana sayfa'], ['projeler', 'klasor', 'Projeler']].map(([id, i, ad]) => `<button type="button" role="tab" data-sekme="${id}">${ikon(i)}<i></i><span>${ad}</span></button>`).join('')}</nav>`;
 const kabuk = () => `
   <div id="kok">
     <section class="kat" id="liste"><header class="ust"><h1>${LOGO}Merkez</h1><span class="pc" id="pc"><i></i><span></span></span></header>
@@ -27,9 +29,9 @@ const kabuk = () => `
         <div class="kay" data-sayfa="ana"><div id="kur-davet"></div><div id="davet"></div><nav id="ana-satirlar" aria-label="Genel Müdür ve Sekreter"></nav></div>
         <div class="kay" data-sayfa="projeler"><nav id="proje-satirlar" aria-label="Projeler"></nav></div>
       </div>
-      <nav class="sekmeler" id="liste-sekme" role="tablist" aria-label="Merkez">${[['gelen', 'rapor', 'Notlar'], ['ana', 'ev', 'Ana sayfa'], ['projeler', 'klasor', 'Projeler']].map(([id, i, ad]) => `<button type="button" role="tab" data-sekme="${id}">${ikon(i)}<i></i><span>${ad}</span></button>`).join('')}</nav></section>
+      ${altCubuk('liste-sekme')}</section>
     <div class="kat" id="bosluk"><p>Konuşmak için soldan birini seç.</p></div>
-    ${sekreterSayfasi(cizgi('M15 5l-7 7 7 7'))}
+    ${sekreterSayfasi(cizgi('M15 5l-7 7 7 7'), altCubuk('sek-sekme'))}
     <section class="kat" id="sohbet">
       <header class="bas"><button type="button" class="yuv geri" id="geri" aria-label="Geri">${cizgi('M15 5l-7 7 7 7')}</button>
         <span class="simge" id="b-simge"></span><div class="kim"><b id="b-ad"></b><span id="b-durum"></span></div>
@@ -87,7 +89,7 @@ function geri() {
 
 // Üç sayfa yan yana durur, ana sayfa ortada: parmakla kaydırılır ya da alttan seçilir.
 const SAYFALAR = ['gelen', 'ana', 'projeler'];
-const sekmeIsaretle = () => document.querySelectorAll('#liste-sekme button').forEach((b) => b.setAttribute('aria-selected', b.dataset.sekme === sekme));
+const sekmeIsaretle = () => document.querySelectorAll('.ana-cubuk button').forEach((b) => b.setAttribute('aria-selected', b.dataset.sekme === sekme));
 function sekmeGit(yeni, yumusak = false) {
   sekme = yeni; sekmeIsaretle();
   const k = $('.sayfalar');
@@ -97,6 +99,7 @@ function sayfalarKur() {
   const k = $('.sayfalar');
   let hedefte = 0;
   $('#liste-sekme').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; hedefte = Date.now(); if (b.dataset.sekme === sekme) $(`[data-sayfa=${sekme}]`).scrollTo({ top: 0, behavior: 'smooth' }); sekmeGit(b.dataset.sekme, true); };
+  $('#sek-sekme').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; hedefte = Date.now(); sekmeGit(b.dataset.sekme); git(1); sayfaKoy(false); adres(null); guncelle(); };
   k.addEventListener('scroll', () => {
     if (Date.now() - hedefte < 600 || !k.clientWidth) return;
     const y = SAYFALAR[Math.round(k.scrollLeft / k.clientWidth)];

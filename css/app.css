@@ -210,7 +210,7 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
 .bolum .ad{margin-top:12px}.bolum .son{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
 .bolum[data-bolum=masa]{grid-column:1/-1;min-height:112px}
 .sayi{position:absolute;top:14px;right:14px;min-width:26px;height:26px;padding:0 8px;border-radius:13px;background:var(--k);color:#1c1608;font:650 14px/26px system-ui,sans-serif;text-align:center}.sayi:empty{display:none}
-#liste-sekme i{display:block;min-width:0;width:9px;height:9px;padding:0;top:7px;left:calc(50% + 9px);background:var(--nokta);transform:scale(0);transition:transform .3s var(--cik)}#liste-sekme .yeni i{transform:scale(1)}
+.sekmeler.ana-cubuk i{display:block;min-width:0;width:9px;height:9px;padding:0;top:7px;left:calc(50% + 9px);background:var(--nokta);transform:scale(0);transition:transform .3s var(--cik)}.sekmeler.ana-cubuk .yeni i{transform:scale(1)}
 /* Notlar ve sorular */
 #gelen{padding:0 20px}#gelen .cevap{margin-top:4px}#gelen h3{font-size:14.5px;font-weight:600;color:var(--ikinci);margin:24px 0 6px}#gelen .notlar{margin-top:0}#gelen .bos-not{padding:8px 0;margin:0}
 .soru{padding:12px 0 14px;border-top:1px solid var(--cizgi);overflow-wrap:anywhere}.soru small{font-size:13.5px;color:var(--k)}
@@ -218,7 +218,7 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
 .detay{padding-top:4px;overflow-wrap:anywhere;animation:gir .32s var(--cik)}.detay h2{font-size:23px;line-height:1.25;letter-spacing:-.018em;margin:6px 0 4px;text-wrap:balance}
 .govde{white-space:pre-wrap;font-size:15.5px;margin-bottom:14px}.bekle{color:var(--soluk)}
 .detay-alt{position:sticky;bottom:0;margin:auto -20px -28px;padding:14px 20px 16px;background:linear-gradient(transparent,var(--zemin) 14px)}
-.icinde .sekmeler{display:none}.icinde .detay-alt{padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}
+@media (min-width:820px){#sek-sekme{display:none}}
 @media (prefers-color-scheme:light) and (pointer:coarse){.sayi{background:#f0c56c}.bolum .simge{color:color-mix(in srgb,var(--renk) 55%,#000)}}
 @media (min-width:820px){.bolumler{padding:8px 14px 0}.bolum:hover,.bolum.secili{background:var(--yuzey-2)}}
 

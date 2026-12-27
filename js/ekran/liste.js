@@ -76,10 +76,11 @@ export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumA
   sonVeri = { d, sohbetler };
   const pc = pcDurumu(d.pc), hepsi = sohbetSirasi(d.projeler, sohbetler), projede = (p) => !SABIT.includes(p.id);
   yaz($('#pc span'), PC_YAZI[pc]); $('#pc').classList.toggle('acik', pc === 'acik');
+  const isaret = (id, yeni) => document.querySelectorAll(`.ana-cubuk [data-sekme=${id}]`).forEach((b) => b.classList.toggle('yeni', yeni));
   const okunmamis = (f) => hepsi.some((p) => f(p) && okunmadi(sohbetler[p.id]) && acikId !== p.id);
-  $('#liste-sekme [data-sekme=projeler]').classList.toggle('yeni', okunmamis(projede));
-  $('#liste-sekme [data-sekme=ana]').classList.toggle('yeni', okunmamis((p) => !projede(p) || anaSayfada(p.id)));
-  $('#liste-sekme [data-sekme=gelen]').classList.toggle('yeni', soru > 0);
+  isaret('projeler', okunmamis(projede));
+  isaret('ana', okunmamis((p) => !projede(p) || anaSayfada(p.id)));
+  isaret('gelen', soru > 0);
 
   const ciz = (p, kayit = satirlar) => {
     const el = satir(p, ac, kayit), s = sohbetler[p.id];
@@ -100,7 +101,7 @@ export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumA
     return k;
   });
   const sabit = hepsi.filter((p) => !projede(p)).map((p) => ciz(p));
-  yerlestir($('#ana-satirlar'), [...sabit.slice(0, 1), ...aktifler, ...sabit.slice(1), bolumKutu]);
+  yerlestir($('#ana-satirlar'), [...sabit, ...aktifler, bolumKutu]);
   yerlestir($('#proje-satirlar'), hepsi.filter(projede).map((p) => ciz(p)));
 }
 function yerlestir(kutu, dizi) {

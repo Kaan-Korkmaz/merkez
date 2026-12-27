@@ -1,4 +1,4 @@
-// Sekreter: kendi sekmeleri olan ayrı bir sayfa. Masa tek tek sorar; Mailler, Kariyer, Notlar ve Üyelikler kayıtları tutar.
+// Sekreter: ana sayfadaki kutucuklardan açılan bölümler. Masa tek tek sorar; Mailler, Kariyer, Notlar ve Üyelikler kayıtları tutar.
 import { $, h, toast } from '../ui.js';
 import { govdeIste, kararYolla, notDurumu, notEkle, ozetIstegi, gizliYaz } from '../sekreter-veri.js';
 import { mesajYolla } from '../sohbet-veri.js';
@@ -105,8 +105,6 @@ function uyelikCiz() {
 function ciz() {
   const kok = $('#sek');
   if (!kok || ucan) return;
-  const n = masa(v.kartlar).length + oncelikliler(v.kartlar).length;
-  kok.querySelectorAll('.sekmeler button').forEach((b) => { b.setAttribute('aria-selected', b.dataset.git === sekme); b.querySelector('i').textContent = b.dataset.git === 'masa' && n ? (n > 99 ? '99' : n) : ''; });
   if (acik && !bul(acik)) acik = null;
   const k = acik && bul(acik);
   kok.classList.toggle('icinde', !!k); $('#sek-ad').textContent = k ? '' : SEKME[sekme][0];
@@ -155,10 +153,10 @@ async function gonder(f) {
   toast('Sekreter’e yazdım, cevabı sohbete gelir');
 }
 
-export const sekreterSayfasi = (geri) => `<section class="kat" id="sek" aria-label="Sekreter"><header class="bas"><button type="button" class="yuv geri" id="sek-geri" aria-label="Geri">${geri}</button>
+export const sekreterSayfasi = (geri, cubuk) => `<section class="kat" id="sek" aria-label="Sekreter"><header class="bas"><button type="button" class="yuv geri" id="sek-geri" aria-label="Geri">${geri}</button>
   <h1 id="sek-ad">Sekreter</h1><button type="button" class="hap sohbet-ac" id="sek-sohbet">Sohbet<i></i></button></header>
   <div class="kay"><div id="sek-ic"></div></div>
-  <nav class="sekmeler" role="tablist" aria-label="Sekreter bölümleri">${Object.entries(SEKME).map(([id, [ad, d]]) => `<button type="button" role="tab" data-git="${id}">${cizgi(d)}<i></i><span>${ad}</span></button>`).join('')}</nav></section>`;
+  ${cubuk}</section>`;
 
 export function sekreterKur({ geri, sohbet, degisti }) {
   cizilen = '';
