@@ -199,7 +199,7 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
 @media (prefers-color-scheme:light) and (pointer:coarse){#sek,#liste{--k:#8a5a00}.sekmeler i{background:#f0c56c}}
 @media (min-width:820px){#sek .bas{padding-left:24px}#sek-ic{padding-top:14px}.kayit>button:hover b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}.kararlar button:hover{opacity:.85}}
 
-/* Yan yana üç sayfa: projeler, ana sayfa, notlar */
+/* Yan yana üç sayfa: notlar, ana sayfa, projeler */
 .sayfalar{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}.sayfalar::-webkit-scrollbar{display:none}
 .sayfalar>.kay{flex:0 0 100%;min-width:0;overscroll-behavior:auto contain;overflow-x:hidden;scroll-snap-align:start;scroll-snap-stop:always;padding-bottom:16px}
 /* Sekreter kutucukları */
@@ -233,3 +233,6 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
 .bag p{overflow-wrap:anywhere}
 .bag-dugmeler{display:grid;gap:8px;margin-top:18px}.bag-dugmeler>*{display:grid;place-items:center;width:100%;min-height:50px;text-decoration:none}
 .bag .onay-evet,.bag .onay-hayir{border-radius:25px;font-weight:600}.bag .onay-hayir{background:var(--yuzey-2);color:var(--metin)}
+.kopyala{display:block;min-height:44px;padding-right:18px;margin-bottom:-14px;font-size:14.5px;color:var(--soluk)}
+.kopya{width:min(440px,calc(100vw - 32px))}.kopya[open]{display:flex;flex-direction:column;max-height:82dvh}.kopya .bag-dugmeler{flex:none}
+.parcalar{overflow-y:auto;overscroll-behavior:contain;display:grid;gap:8px;margin-top:14px}.parcalar button{text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 14px;border-radius:14px;background:var(--yuzey-2);font-size:15px;line-height:1.45}.parcalar button:active{opacity:.6}

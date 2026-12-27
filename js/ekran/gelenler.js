@@ -1,4 +1,4 @@
-// Sağdaki sayfa: ekipten gelen sorular ve bütün notlar (Kaan'ın yazdıkları ve maillerden ayırdıkları) tek yerde.
+// Soldaki sayfa: ekipten gelen sorular ve bütün notlar (Kaan'ın yazdıkları ve maillerden ayırdıkları) tek yerde.
 import { bekleyenSorular, soruParcala } from '../model.js';
 import { ileriEkle, ileriDurum, notDurum, soruIsaretle } from '../veri.js';
 import { mesajYolla } from '../sohbet-veri.js';

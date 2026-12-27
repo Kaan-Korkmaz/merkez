@@ -14,7 +14,7 @@ import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolum
 import { gelenlerCiz, gelenlerKur, soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.9.7';
+export const SURUM = '2.9.8';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -23,11 +23,11 @@ const kabuk = () => `
   <div id="kok">
     <section class="kat" id="liste"><header class="ust"><h1>${LOGO}Merkez</h1><span class="pc" id="pc"><i></i><span></span></span></header>
       <div class="sayfalar">
-        <div class="kay" data-sayfa="projeler"><nav id="proje-satirlar" aria-label="Projeler"></nav></div>
-        <div class="kay" data-sayfa="ana"><div id="kur-davet"></div><div id="davet"></div><nav id="ana-satirlar" aria-label="Genel Müdür ve Sekreter"></nav></div>
         <div class="kay" data-sayfa="gelen"><div id="gelen"><form class="cevap" id="gelen-not"><textarea name="metin" rows="1" placeholder="Aklına geleni yaz" aria-label="Yeni not" enterkeyhint="done"></textarea><button type="submit" class="yuv gonder" aria-label="Notu ekle">${cizgi('M12 5v14M5 12h14')}</button></form><div id="gelen-ic"></div></div></div>
+        <div class="kay" data-sayfa="ana"><div id="kur-davet"></div><div id="davet"></div><nav id="ana-satirlar" aria-label="Genel Müdür ve Sekreter"></nav></div>
+        <div class="kay" data-sayfa="projeler"><nav id="proje-satirlar" aria-label="Projeler"></nav></div>
       </div>
-      <nav class="sekmeler" id="liste-sekme" role="tablist" aria-label="Merkez">${[['projeler', 'klasor', 'Projeler'], ['ana', 'ev', 'Ana sayfa'], ['gelen', 'rapor', 'Notlar']].map(([id, i, ad]) => `<button type="button" role="tab" data-sekme="${id}">${ikon(i)}<i></i><span>${ad}</span></button>`).join('')}</nav></section>
+      <nav class="sekmeler" id="liste-sekme" role="tablist" aria-label="Merkez">${[['gelen', 'rapor', 'Notlar'], ['ana', 'ev', 'Ana sayfa'], ['projeler', 'klasor', 'Projeler']].map(([id, i, ad]) => `<button type="button" role="tab" data-sekme="${id}">${ikon(i)}<i></i><span>${ad}</span></button>`).join('')}</nav></section>
     <div class="kat" id="bosluk"><p>Konuşmak için soldan birini seç.</p></div>
     ${sekreterSayfasi(cizgi('M15 5l-7 7 7 7'))}
     <section class="kat" id="sohbet">
@@ -86,7 +86,7 @@ function geri() {
 }
 
 // Üç sayfa yan yana durur, ana sayfa ortada: parmakla kaydırılır ya da alttan seçilir.
-const SAYFALAR = ['projeler', 'ana', 'gelen'];
+const SAYFALAR = ['gelen', 'ana', 'projeler'];
 const sekmeIsaretle = () => document.querySelectorAll('#liste-sekme button').forEach((b) => b.setAttribute('aria-selected', b.dataset.sekme === sekme));
 function sekmeGit(yeni, yumusak = false) {
   sekme = yeni; sekmeIsaretle();

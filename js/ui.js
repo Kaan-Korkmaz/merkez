@@ -60,6 +60,24 @@ async function kopyala(metin) {
   t.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; ($('dialog[open]') ?? document.body).append(t); t.select(); t.setSelectionRange(0, metin.length);
   const oldu = document.execCommand('copy'); t.remove(); return oldu;
 }
+// Metin seçiliyken ekran kaydırılmaz ve geri hareketi başlamaz.
+export const seciliMi = () => { const s = getSelection(); return !!s && !s.isCollapsed; };
+
+// Mesajı kopyala: tek paragrafsa hemen, çoksa tamamı ya da dokunulan paragraf.
+const duz = (m) => String(m).replace(/^#{1,4} +/gm, '').replace(/^[-*] +/gm, '• ').replace(/`([^`\n]+)`/g, '$1').replace(/\*\*([^*\n]+)\*\*/g, '$1').trim();
+export async function mesajKopyala(ham) {
+  const metin = duz(ham), parca = metin.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+  const bildir = (oldu) => toast(oldu ? 'Kopyalandı' : 'Kopyalanamadı');
+  if (parca.length < 2) return bildir(await kopyala(metin));
+  const d = document.createElement('dialog'); d.className = 'onay bag kopya';
+  d.innerHTML = `<h2>Kopyala</h2><p>Yalnız bir paragraf için ona dokun.</p><div class="parcalar">${parca.map((x, i) => `<button type="button" data-i="${i}">${h(x)}</button>`).join('')}</div><div class="bag-dugmeler"><button type="button" class="onay-evet" data-i="hepsi">Tamamını kopyala</button><button type="button" class="bag-vazgec">Vazgeç</button></div>`;
+  document.body.append(d); d.addEventListener('close', () => d.remove());
+  d.addEventListener('click', async (x) => {
+    const i = x.target.closest('[data-i]')?.dataset.i;
+    if (i !== undefined) { const oldu = await kopyala(i === 'hepsi' ? metin : parca[+i]); d.close(); bildir(oldu); } else if (x.target === d || x.target.closest('.bag-vazgec')) d.close();
+  });
+  d.showModal();
+}
 export function baglantiMenusu() {
   document.addEventListener('click', (e) => {
     const a = e.target.closest?.('a[href^="http"]');

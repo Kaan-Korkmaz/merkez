@@ -3,7 +3,7 @@ import { pcAcikMi, pcDurumu, PC_YAZI, mesajHTML, renkGuvenli, okunmadi } from '.
 import { mesajlariDinle, mesajYolla, izinCevapla, sohbetIstegi, okunduYaz, gorduYaz } from '../sohbet-veri.js';
 import { dosyaYukle, ileriEkle, ileriDurum, ileriSil } from '../veri.js';
 import { dosyaBagla, dokununcaGonder, dosyalarHTML } from '../dosya.js';
-import { $, h, toast, onay } from '../ui.js';
+import { $, h, toast, onay, seciliMi, mesajKopyala } from '../ui.js';
 import { sesKur } from '../ses.js';
 import { NOTLARIM, simge } from './liste.js';
 
@@ -12,7 +12,7 @@ const ogeler = new Map();
 const taslaklar = new Map();
 export const acikSohbet = () => acik;
 const akis = () => $('#akis'), kay = () => $('#kaydir'), ta = () => $('#yazi textarea');
-const dipte = () => kay().scrollHeight - kay().scrollTop - kay().clientHeight < 110;
+const dipte = () => !seciliMi() && kay().scrollHeight - kay().scrollTop - kay().clientHeight < 110;
 const dibe = (yumusak = true) => kay().scrollTo({ top: kay().scrollHeight, behavior: yumusak ? 'smooth' : 'instant' });
 const gorunur = () => document.visibilityState === 'visible';
 
@@ -70,7 +70,7 @@ function mesajCiz(m, sonuncu) {
     if (o.html !== html) { o.html = html; o.el.innerHTML = html; }
     return o.el;
   }
-  const altHTML = `${m.durum === 'durduruldu' ? '<span class="kucuk">Durduruldu</span>' : ''}${dugmeler(m, sonuncu)}`;
+  const altHTML = `${m.durum === 'durduruldu' ? '<span class="kucuk">Durduruldu</span>' : ''}${dugmeler(m, sonuncu)}${m.durum === 'yaziyor' || m.tur === 'izin' || !m.metin ? '' : '<button type="button" class="kopyala" data-kopya>Kopyala</button>'}`;
   const altYaz = () => { if (o.altHTML !== altHTML) { o.altHTML = altHTML; const d = dipte(); o.alt.innerHTML = altHTML; if (d && !ilk) dibe(); } };
   o.el.classList.toggle('sorunlu', m.durum === 'hata');
   if (o.hedef !== m.metin) {
@@ -218,7 +218,8 @@ export function sohbetKur() {
   akis().addEventListener('click', (e) => {
     const b = e.target.closest('button'), id = e.target.closest('.m')?.dataset.id;
     if (!b || !id) return;
-    if (b.dataset.secenek) {
+    if ('kopya' in b.dataset) mesajKopyala(ogeler.get(id).hedef);
+    else if (b.dataset.secenek) {
       const m = mesajlar.find((x) => x.id === id);
       b.parentElement.querySelectorAll('button').forEach((x) => { x.disabled = true; });
       if (m?.tur === 'izin') izinCevapla(acik, id, b.dataset.secenek).catch(() => toast('Gönderilemedi, tekrar dene'));

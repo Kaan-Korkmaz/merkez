@@ -1,5 +1,5 @@
 // Ekran geçişleri: sayfa (sohbet ya da Sekreter) sağdan gelir, parmakla sağa çekilince geri gider; ayrıntı alttan açılır. Klavye ölçüsü de burada.
-import { $ } from '../ui.js';
+import { $, seciliMi } from '../ui.js';
 
 const EGRI = 'cubic-bezier(.32,.72,0,1)';
 export const mobil = () => !matchMedia('(min-width: 820px)').matches;
@@ -45,6 +45,7 @@ export function gecisKur({ geri, acikMi }) {
     if (!s || !e.isPrimary) return;
     const dx = e.clientX - s.x, dy = e.clientY - s.y;
     if (!s.surer) {
+      if (seciliMi()) { s = null; return; } // metin seçiliyor, geri gitme
       if (Math.abs(dy) > 10 && Math.abs(dy) > dx) { s = null; return; }
       if (dx < 10) return;
       s.surer = true; sira++; gecis('none'); sohbet.style.visibility = liste.style.visibility = 'visible';
