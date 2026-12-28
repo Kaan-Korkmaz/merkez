@@ -192,6 +192,8 @@ export function sekreterBolumleri(hazir) {
 }
 export const acikBolum = () => sekme;
 export const bolumAc = (id = 'masa') => { sekme = id === 'oncelik' ? 'masa' : id; acik = null; tekTek = false; cizilen = ''; ciz(); $('#sek .kay').scrollTop = 0; };
+export const sekreterMailleri = () => yeniden(mailler().filter((k) => k.durum !== 'cop')).map((k) => ({ id: k.id, ad: k.baslik, alt: `${gonderen(k.kimden)}${k.ozet ? `, ${k.ozet}` : ''}` }));
+export function mailAc(id) { acik = id; listeYer = 0; const k = bul(id); if (k && !k.govde && !k.govdeIstek) govdeIste(id).catch(() => {}); cizilen = ''; ciz(); }
 export function notKapat(id) {
   const k = bul(id), koy = (n) => (k.tur === 'not' ? notDurumu(id, n ? 'not' : 'bitti') : kararYolla(id, n ? 'not' : 'kalsin'));
   koy(false); toast('Not kapandı', () => koy(true));

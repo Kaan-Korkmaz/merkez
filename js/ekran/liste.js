@@ -6,6 +6,8 @@ import { ikon } from '../ikon.js';
 
 export const NOTLARIM = { id: 'ileride', ad: 'Notlarım', renk: '#96a3b5' };
 const satirlar = new Map();
+// Sekreter kendi kutucuklarıyla aynı mor tonda durur.
+export const renk = (p) => (p.id === 'sekreter' ? '#b18cff' : renkGuvenli(p.renk));
 export const simge = (id) => ikon(id === NOTLARIM.id ? 'rapor' : id);
 
 function saat(t) {
@@ -23,8 +25,8 @@ function satir(p, ac, kayit = satirlar) {
   if (kayit.has(p.id)) return kayit.get(p.id);
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'satir'; b.dataset.id = p.id;
-  b.style.setProperty('--renk', renkGuvenli(p.renk));
-  b.innerHTML = `<span class="simge">${simge(p.id)}</span><span class="orta"><span class="ad"></span><span class="son"></span></span><span class="yan"><span class="saat"></span><i class="rozet"></i></span>`;
+  b.style.setProperty('--renk', renk(p));
+  b.innerHTML = `<span class="simge">${simge(p.id)}</span><span class="orta"><span class="ad"></span>${p.id === 'gm' ? '<span class="hal"></span>' : ''}<span class="son"></span></span><span class="yan"><span class="saat"></span><i class="rozet"></i><span class="cal">Çalışıyor</span></span>`;
   b.onclick = () => ac(p.id);
   kayit.set(p.id, b);
   return b;
@@ -56,22 +58,29 @@ function aktifEl(p, ac) {
 
 // Ana sayfada Sekreter'in altındaki kutucuklar: her biri kendi içine girilen bir uygulama.
 const RENK = { oncelik: '#ff7a6b', masa: '#e0b45c', mail: '#6fa8ff', kariyer: '#6fce94', not: '#e8d06a', uyelik: '#c79bff' };
-const bolumKutu = Object.assign(document.createElement('div'), { className: 'bolumler' });
+const bolumKutu = Object.assign(document.createElement('div'), { className: 'bolumler' }), oncelikKutu = Object.assign(document.createElement('div'), { className: 'bolumler' });
+const baslik = (metin) => Object.assign(document.createElement('h2'), { className: 'grup', textContent: metin });
+const B_EKIP = baslik('Yapay zekâ sorumluları'), B_SON = baslik('Son çalışılan projeler'), B_MASA = baslik('Sekreter masası ve modüller');
+const genis = matchMedia('(min-width: 1180px)'); // üç bölme: öncelikli işler ve kutucuklar sağda durur
 function bolumCiz(l, acik, sec) {
   if (!bolumKutu.childElementCount) for (const b of l) {
     const e = Object.assign(document.createElement('button'), { type: 'button', className: 'bolum' });
     e.dataset.bolum = b.id; e.style.setProperty('--renk', RENK[b.id]);
-    e.innerHTML = `<span class="simge">${b.ikon}</span><i class="sayi"></i><span class="ad"></span><span class="son"></span>`;
-    bolumKutu.append(e);
+    e.innerHTML = `<span class="simge">${b.ikon}</span><i class="sayi"></i><span class="orta"><span class="ad"></span><span class="son"></span></span>${b.id === 'oncelik' ? '<span class="bekler">Bekliyor</span>' : ''}`;
+    (b.id === 'oncelik' ? oncelikKutu : bolumKutu).append(e);
   }
-  l.forEach((b, i) => {
-    const e = bolumKutu.children[i];
+  l.forEach((b) => {
+    const e = b.id === 'oncelik' ? oncelikKutu.firstChild : bolumKutu.querySelector(`[data-bolum=${b.id}]`);
     e.onclick = () => sec(b.id); e.hidden = !!b.gizli;
-    yaz(e.querySelector('.ad'), b.ad); yaz(e.querySelector('.son'), b.metin); yaz(e.querySelector('.sayi'), b.sayi ? String(b.sayi) : '');
+    yaz(e.querySelector('.ad'), b.ad);
+    const son = e.querySelector('.son');
+    if (b.id !== 'oncelik') yaz(son, b.metin);
+    else if (son.dataset.metin !== b.metin) { son.dataset.metin = b.metin; son.replaceChildren(...b.metin.split('\n').slice(0, 4).map((x) => Object.assign(document.createElement('span'), { textContent: x }))); } yaz(e.querySelector('.sayi'), b.sayi ? String(b.sayi) : '');
     e.classList.toggle('secili', acik === b.id);
   });
 }
 
+export const genisDinle = (fn) => genis.addEventListener('change', fn);
 export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumAc, soru }) {
   sonVeri = { d, sohbetler };
   const pc = pcDurumu(d.pc), hepsi = sohbetSirasi(d.projeler, sohbetler), projede = (p) => !SABIT.includes(p.id);
@@ -88,6 +97,8 @@ export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumA
     yaz(el.querySelector('.ad'), p.ad);
     yaz(el.querySelector('.son'), calisiyor ? (s?.adim || (s?.calisiyor ? 'Yazıyor…' : 'Arkada çalışıyor…')) : s?.son || (p.ceo && p.ceo !== p.ad ? p.ceo : 'Konuşmaya başla'));
     el.querySelector('.son').classList.toggle('parilti', calisiyor);
+    if (el.querySelector('.hal')) yaz(el.querySelector('.hal'), calisiyor ? (s?.terminal ? 'Terminal açık' : 'İş sürüyor') : `${pc === 'acik' ? 'Hazır' : PC_YAZI[pc]}${s?.terminal && pc === 'acik' ? ' · terminal açık' : ''}`);
+    el.classList.toggle('calisan', calisiyor);
     yaz(el.querySelector('.saat'), saat(s?.sonZaman));
     el.classList.toggle('yeni', yeni);
     el.classList.toggle('secili', acikId === p.id);
@@ -101,7 +112,9 @@ export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumA
     return k;
   });
   const sabit = hepsi.filter((p) => !projede(p)).map((p) => ciz(p));
-  yerlestir($('#ana-satirlar'), [...sabit, ...aktifler, bolumKutu]);
+  const oncelikVar = !oncelikKutu.firstChild.hidden, son = aktifler.length ? [B_SON, ...aktifler] : [], yan = [...(oncelikVar ? [oncelikKutu] : []), B_MASA, bolumKutu];
+  yerlestir($('#yan'), genis.matches ? yan : []);
+  yerlestir($('#ana-satirlar'), [B_EKIP, ...sabit, ...(genis.matches ? son : [...(oncelikVar ? [oncelikKutu] : []), ...son, B_MASA, bolumKutu])]);
   yerlestir($('#proje-satirlar'), hepsi.filter(projede).map((p) => ciz(p)));
 }
 function yerlestir(kutu, dizi) {

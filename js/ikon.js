@@ -12,6 +12,8 @@ const yol = {
   molam: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="4.9 1.77"/><path d="M12 7.5V12l3 1.8"/>',
   sekreter: '<path d="M4 13.5V7a2.5 2.5 0 0 1 2.5-2.5h11A2.5 2.5 0 0 1 20 7v6.5"/><path d="M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20V17a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17z"/><path d="M8.5 8.5h7"/>',
   gm: '<rect x="3" y="7.5" width="18" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5"/><path d="M3 12.5h18"/>',
+  ara: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  mik: '<path d="M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8"/>',
   klasor: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   terminal: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/>',
   ev: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
@@ -25,7 +27,7 @@ const yol = {
 };
 
 // Merkez logosu: ortasında buluşan M; nokta merkezin kendisi.
-export const LOGO = '<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#dcbf85"/><path d="M13 34V15.5l11 11.5 11-11.5V34" fill="none" stroke="#15161a" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="27.4" r="4.6" fill="#15161a"/></svg>';
+export const LOGO = '<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="altin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d98f"/><stop offset="1" stop-color="#c8923c"/></linearGradient></defs><g fill="none" stroke="url(#altin)" stroke-width="5" stroke-linejoin="miter"><path d="M5.5 43V20.5L24 36l18.5-15.5V43"/><path d="M5.5 14V8L24 23.5 42.5 8v6"/></g></svg>';
 
 export function ikon(ad, sinif = '') {
   const ic = yol[ad] ?? '<circle cx="12" cy="12" r="8"/>';

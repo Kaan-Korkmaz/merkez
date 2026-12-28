@@ -1,11 +1,11 @@
 // Sohbet ekranı. Mesajlar kimliğiyle tutulur; gelen veri yalnız değişen mesajı günceller, yazarken de cevap akar.
-import { pcAcikMi, pcDurumu, PC_YAZI, mesajHTML, renkGuvenli, okunmadi } from '../model.js';
+import { pcAcikMi, pcDurumu, PC_YAZI, mesajHTML, okunmadi } from '../model.js';
 import { mesajlariDinle, mesajYolla, izinCevapla, sohbetIstegi, okunduYaz, gorduYaz } from '../sohbet-veri.js';
 import { dosyaYukle, ileriEkle, ileriDurum, ileriSil } from '../veri.js';
 import { dosyaBagla, dokununcaGonder, dosyalarHTML } from '../dosya.js';
 import { $, h, toast, onay, seciliMi, mesajKopyala } from '../ui.js';
 import { sesKur } from '../ses.js';
-import { NOTLARIM, simge } from './liste.js';
+import { NOTLARIM, simge, renk } from './liste.js';
 
 let acik = null, proje = null, kapat = null, mesajlar = [], veri = null, sohbetler = {}, dosya = null, ilk = true, adet = 60, dahaVar = false;
 const ogeler = new Map();
@@ -55,6 +55,7 @@ async function durdurSor(p) {
   if (acik !== p || !suruyor()) { toast('İş zaten bitmiş'); return; }
   sohbetIstegi(p, 'durdur').catch(() => toast('Durdurulamadı'));
 }
+const saatHTML = (m) => { const d = m.zaman?.toDate?.(); return d ? `<time>${d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</time>` : ''; };
 function mesajCiz(m, sonuncu) {
   let o = ogeler.get(m.id);
   if (!o) {
@@ -62,15 +63,15 @@ function mesajCiz(m, sonuncu) {
     o = { el, gorunen: 0, hedef: '' };
     el.className = `m ${m.tur === 'ayrac' ? 'ara' : m.kim === 'ben' ? 'ben' : 'o'}${ilk ? '' : ' gir'}`;
     el.dataset.id = m.id;
-    if (m.kim === 'ceo' && m.tur !== 'ayrac') { el.innerHTML = '<div class="yazi-ic"></div><div class="alt"></div>'; o.yazi = el.firstChild; o.alt = el.lastChild; }
+    if (m.kim === 'ceo' && m.tur !== 'ayrac') { el.innerHTML = `<span class="simge yuz">${simge(acik)}</span><div class="yazi-ic"></div><div class="alt"></div>`; o.yazi = el.children[1]; o.alt = el.lastChild; }
     ogeler.set(m.id, o);
   }
   if (!o.yazi) {
-    const html = m.tur === 'ayrac' ? '<span>Yeni sohbet</span>' : `${h(m.metin)}${dosyalarHTML(m.dosyalar)}`;
+    const html = m.tur === 'ayrac' ? '<span>Yeni sohbet</span>' : `${h(m.metin)}${dosyalarHTML(m.dosyalar)}${saatHTML(m)}`;
     if (o.html !== html) { o.html = html; o.el.innerHTML = html; }
     return o.el;
   }
-  const altHTML = `${m.durum === 'durduruldu' ? '<span class="kucuk">Durduruldu</span>' : ''}${dugmeler(m, sonuncu)}${m.durum === 'yaziyor' || m.tur === 'izin' || !m.metin ? '' : '<button type="button" class="kopyala" data-kopya>Kopyala</button>'}`;
+  const altHTML = `${m.durum === 'durduruldu' ? '<span class="kucuk">Durduruldu</span>' : ''}${dugmeler(m, sonuncu)}${m.durum === 'yaziyor' || m.tur === 'izin' || !m.metin ? '' : `<div class="alt-satir"><button type="button" class="kopyala" data-kopya>Kopyala</button>${saatHTML(m)}</div>`}`;
   const altYaz = () => { if (o.altHTML !== altHTML) { o.altHTML = altHTML; const d = dipte(); o.alt.innerHTML = altHTML; if (d && !ilk) dibe(); } };
   o.el.classList.toggle('sorunlu', m.durum === 'hata');
   if (o.hedef !== m.metin) {
@@ -171,7 +172,7 @@ export function sohbetAc(p) {
   for (const o of ogeler.values()) clearTimeout(o.sayac);
   ogeler.clear(); akis().replaceChildren();
   acik = p.id; proje = p; mesajlar = []; ilk = true; adet = 60; dahaVar = false;
-  $('#sohbet').style.setProperty('--renk', renkGuvenli(p.renk));
+  $('#sohbet').style.setProperty('--renk', renk(p));
   $('#b-simge').innerHTML = simge(p.id); $('#b-ad').textContent = p.ad;
   const not = p.id === NOTLARIM.id;
   $('#ayrinti').style.visibility = not ? 'hidden' : ''; $('#yazi .atac').style.visibility = not ? 'hidden' : '';
@@ -231,6 +232,8 @@ export function sohbetKur() {
       else { ileriSil(n.id); toast('Silindi', () => ileriEkle(n.metin, n.kaynak, n.projeId ?? null)); }
     }
   });
+  $('#b-durdur').onclick = () => durdurSor(acik);
+  $('#b-kopya').onclick = () => { const m = mesajlar.filter((x) => x.kim === 'ceo' && x.tur === 'mesaj' && x.metin).at(-1); if (m) mesajKopyala(m.metin); else toast('Kopyalanacak cevap yok'); };
   $('#kok').addEventListener('klavye', () => dibe(false));
   document.addEventListener('visibilitychange', () => { if (gorunur()) ciz(); });
 }

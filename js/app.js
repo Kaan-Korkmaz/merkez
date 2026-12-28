@@ -7,14 +7,16 @@ import { okunmadi, pcDurumu, SABIT } from './model.js';
 import { zoomEngeli } from './dosya.js';
 import { LOGO, ikon } from './ikon.js';
 import { $, h, toast, baglantiMenusu } from './ui.js';
-import { listeCiz, NOTLARIM, anaSayfada } from './ekran/liste.js';
+import { listeCiz, genisDinle, NOTLARIM, anaSayfada } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
-import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc, detayKapat, masaSayisi, oncelikSayisi } from './ekran/sekreter.js';
+import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc, detayKapat, masaSayisi, oncelikSayisi, sekreterMailleri, sekreterNotlari, mailAc } from './ekran/sekreter.js';
+import { araAc } from './ekran/ara.js';
+import { sesDestegi } from './ses.js';
 import { gelenlerCiz, gelenlerKur, soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.10.3';
+export const SURUM = '2.11.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -23,18 +25,21 @@ const cizgi = (d, kalin = 2) => `<svg class="ikon" viewBox="0 0 24 24" fill="non
 const altCubuk = (kimlik) => `<nav class="sekmeler ana-cubuk" id="${kimlik}" role="tablist" aria-label="Merkez">${[['gelen', 'rapor', 'Notlar'], ['ana', 'ev', 'Ana sayfa'], ['projeler', 'klasor', 'Projeler']].map(([id, i, ad]) => `<button type="button" role="tab" data-sekme="${id}">${ikon(i)}<i></i><span>${ad}</span></button>`).join('')}</nav>`;
 const kabuk = () => `
   <div id="kok">
-    <section class="kat" id="liste"><header class="ust"><h1>${LOGO}Merkez</h1><span class="pc" id="pc"><i></i><span></span></span></header>
+    <section class="kat" id="liste"><header class="ust"><h1>${LOGO}<span>Merkez</span></h1><span class="pc" id="pc"><i></i><span></span></span>
+        <div class="ust-sag"><button type="button" class="yuv ara-ac" id="ara" aria-label="Merkez'de ara">${ikon('ara')}<span>Merkez'de ara…</span></button>${sesDestegi() ? `<button type="button" class="yuv" id="konus" aria-label="Genel Müdür'e konuşarak yaz">${ikon('mik')}</button>` : ''}</div></header>
       <div class="sayfalar">
         <div class="kay" data-sayfa="gelen"><div id="gelen"><form class="cevap" id="gelen-not"><textarea name="metin" rows="1" placeholder="Aklına geleni yaz" aria-label="Yeni not" enterkeyhint="done"></textarea><button type="submit" class="yuv gonder" aria-label="Notu ekle">${cizgi('M12 5v14M5 12h14')}</button></form><div id="gelen-ic"></div></div></div>
         <div class="kay" data-sayfa="ana"><div id="kur-davet"></div><div id="davet"></div><nav id="ana-satirlar" aria-label="Genel Müdür ve Sekreter"></nav></div>
         <div class="kay" data-sayfa="projeler"><nav id="proje-satirlar" aria-label="Projeler"></nav></div>
       </div>
+      <aside class="kay" id="yan" aria-label="Öncelikli işler ve Sekreter"></aside>
       ${altCubuk('liste-sekme')}</section>
     <div class="kat" id="bosluk"><p>Konuşmak için soldan birini seç.</p></div>
     ${sekreterSayfasi(cizgi('M15 5l-7 7 7 7'), altCubuk('sek-sekme'))}
     <section class="kat" id="sohbet">
       <header class="bas"><button type="button" class="yuv geri" id="geri" aria-label="Geri">${cizgi('M15 5l-7 7 7 7')}</button>
         <span class="simge" id="b-simge"></span><div class="kim"><b id="b-ad"></b><span id="b-durum"></span></div>
+        <button type="button" class="bas-is" id="b-durdur">Durdur</button><button type="button" class="bas-is" id="b-kopya">Cevabı kopyala</button>
         <button type="button" class="yuv" id="ayrinti" aria-label="Durum ve işler"><svg class="ikon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></header>
       <div class="kay" id="kaydir"><div class="akis" id="akis" role="log" aria-label="Mesajlar"></div></div>
       <form class="yazi" id="yazi" novalidate><div class="dosya-secili" hidden></div><div class="kutu">
@@ -87,6 +92,15 @@ function geri() {
   adres(null); guncelle();
 }
 
+// Arama: projeler, notlar ve mailler. Seçilen kayıt kendi ekranında açılır.
+function ara() {
+  const notlar = [...veri.ileride.filter((x) => x.durum !== 'bitti').map((x) => ({ ad: x.metin })), ...sekreterNotlari().map((n) => ({ ad: n.metin, alt: n.alt }))];
+  araAc([...veri.projeler.map((p) => ({ tur: 'proje', id: p.id, ad: p.ad, alt: p.ceo !== p.ad ? p.ceo : '' })), ...notlar.map((n) => ({ tur: 'not', ...n })), ...sekreterMailleri().map((m) => ({ tur: 'mail', ...m }))], (x) => {
+    if (x.tur === 'proje') sec(x.id);
+    else if (x.tur === 'mail') { sekreterAc('mail'); mailAc(x.id); }
+    else sekmeGit('gelen', true);
+  });
+}
 // Üç sayfa yan yana durur, ana sayfa ortada: parmakla kaydırılır ya da alttan seçilir.
 const SAYFALAR = ['gelen', 'ana', 'projeler'];
 const sekmeIsaretle = () => document.querySelectorAll('.ana-cubuk button').forEach((b) => b.setAttribute('aria-selected', b.dataset.sekme === sekme));
@@ -156,6 +170,8 @@ function kur() {
   sohbetKur();
   $('#geri').onclick = geri;
   $('#ayrinti').onclick = () => { const p = bul(acikSohbet()); if (p) ayrintiAc(veri, p, sohbetler[p.id]); };
+  $('#ara').onclick = ara;
+  if ($('#konus')) $('#konus').onclick = () => { ac('gm'); $('#yazi .mik').click(); };
   hazir = true;
   sayfalarKur(); gelenlerKur({ masaAc: sekreterAc, sohbetAc: ac });
   kurDaveti(); davet(); bildirimTazele();
@@ -207,6 +223,7 @@ function basla() {
   });
   // PC sinyali kesilince ve gün değişince liste kendiliğinden tazelensin.
   setInterval(guncelle, 30000);
+  genisDinle(guncelle);
   if ('serviceWorker' in navigator) swKur();
 }
 
