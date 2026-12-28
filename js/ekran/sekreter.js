@@ -7,11 +7,11 @@ import { oncelikliler, masa, yeniden, yenilenme, aylikToplam, paraYaz, neZaman, 
 let v = { kartlar: [], ozet: {}, gizli: [] }, sekme = 'masa', acik = null, tekTek = false, pcAcik = false, cizilen = '', ucan = false, listeYer = 0;
 const cizgi = (d) => `<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const SEKME = {
-  masa: ['Masa', '<path d="M5 9.5h14v10H5z"/><path d="M7 6.5h10M9 3.5h6"/>'],
+  masa: ['Masa', '<path d="M22 12.5h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.61L2 12.5V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.5l-3.45-6.89A2 2 0 0 0 16.76 4.5H7.24a2 2 0 0 0-1.79 1.11z"/>'],
   mail: ['Mailler', '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/>'],
-  kariyer: ['Kariyer', '<rect x="3" y="7.5" width="18" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3 12.5h18"/>'],
-  not: ['Notlar', '<path d="M5 4h14v10.5L13.5 20H5z"/><path d="M19 14.5h-5.5V20M8.5 8.5h7M8.5 12h4"/>'],
-  uyelik: ['Üyelikler', '<path d="M19.5 9A8 8 0 0 0 5.2 7.5L3.5 10M4.5 15a8 8 0 0 0 14.3 1.5l1.7-2.5"/><path d="M3.5 5.5V10H8M20.5 18.5V14H16"/>'],
+  kariyer: ['Kariyer', '<rect x="2.5" y="7" width="19" height="13" rx="2.5"/><path d="M8.5 7V5.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V7M2.5 11.5c2.3 1.5 4.6 2.2 7 2.4M14.5 13.9c2.4-.2 4.7-.9 7-2.4"/><rect x="9.5" y="12.3" width="5" height="3.4" rx="1"/>'],
+  not: ['Notlar', '<path d="M14.5 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10.5z"/><path d="M14.5 21v-3.5a2 2 0 0 1 2-2H20M8 8h8M8 12h5"/>'],
+  uyelik: ['Üyelikler', '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'],
 };
 const hesapAdi = (x) => String(x ?? '').split('@')[0];
 const gonderen = (k) => String(k).replace(/<[^>]*>\s*$/, '').replace(/["']/g, '').trim() || String(k).replace(/[<>]/g, '');
@@ -188,7 +188,7 @@ export function sekreterBolumleri(hazir) {
   const o = oncelikliler(v.kartlar);
   const metin = { masa: m.length ? m[0].baslik : 'Kararını bekleyen mail yok', mail: mail[0]?.baslik ?? 'Henüz mail yok', kariyer: kar.length ? `${kar[0].kariyer?.sirket || kar[0].baslik}${kar[0].kariyer ? `, ${ASAMA[kar[0].kariyer.asama].toLocaleLowerCase('tr')}` : ''}` : 'Henüz başvuru maili yok',
     not: n.length ? n[0].metin || n[0].notMetni || n[0].baslik : 'Not yok', uyelik: sira ? `${sira.a.ad}, ${neZaman(sira.y.tarih)} yenilenir` : u.length ? `${u.length} üyelik` : 'Üyelik bulunmadı' };
-  return [{ id: 'oncelik', ad: o.length > 1 ? `Öncelikli, ${o.length} iş` : 'Öncelikli', ikon: cizgi('<path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/>'), metin: o.map((k) => k.baslik + (k.son ? `, son tarih ${k.son}` : '')).join('\n'), sayi: 0, gizli: !hazir || !o.length }, ...Object.entries(SEKME).map(([id, [ad, d]]) => ({ id, ad, ikon: cizgi(d), metin: hazir ? metin[id] : '', sayi: hazir && id === 'masa' ? m.length : 0 }))];
+  return [{ id: 'oncelik', ad: o.length > 1 ? `Öncelikli, ${o.length} iş` : 'Öncelikli', ikon: cizgi('<path d="M4.5 21.5V4c2.5-1.5 5-1.5 7.5 0s5 1.5 7.5 0v10.5c-2.5 1.5-5 1.5-7.5 0s-5-1.5-7.5 0"/>'), metin: o.map((k) => k.baslik + (k.son ? `, son tarih ${k.son}` : '')).join('\n'), sayi: 0, gizli: !hazir || !o.length }, ...Object.entries(SEKME).map(([id, [ad, d]]) => ({ id, ad, ikon: cizgi(d), metin: hazir ? metin[id] : '', sayi: hazir && id === 'masa' ? m.length : 0 }))];
 }
 export const acikBolum = () => sekme;
 export const bolumAc = (id = 'masa') => { sekme = id === 'oncelik' ? 'masa' : id; acik = null; tekTek = false; cizilen = ''; ciz(); $('#sek .kay').scrollTop = 0; };

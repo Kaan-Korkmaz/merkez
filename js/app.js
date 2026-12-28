@@ -6,7 +6,7 @@ import { sekreterDinle } from './sekreter-veri.js';
 import { okunmadi, pcDurumu, SABIT } from './model.js';
 import { zoomEngeli } from './dosya.js';
 import { LOGO, ikon } from './ikon.js';
-import { $, h, toast, baglantiMenusu } from './ui.js';
+import { $, h, toast, onay, baglantiMenusu } from './ui.js';
 import { listeCiz, genisDinle, NOTLARIM, anaSayfada } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
@@ -16,7 +16,7 @@ import { sesDestegi } from './ses.js';
 import { gelenlerCiz, gelenlerKur, soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.11.0';
+export const SURUM = '2.12.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -26,28 +26,30 @@ const altCubuk = (kimlik) => `<nav class="sekmeler ana-cubuk" id="${kimlik}" rol
 const kabuk = () => `
   <div id="kok">
     <section class="kat" id="liste"><header class="ust"><h1>${LOGO}<span>Merkez</span></h1><span class="pc" id="pc"><i></i><span></span></span>
-        <div class="ust-sag"><button type="button" class="yuv ara-ac" id="ara" aria-label="Merkez'de ara">${ikon('ara')}<span>Merkez'de ara…</span></button>${sesDestegi() ? `<button type="button" class="yuv" id="konus" aria-label="Genel Müdür'e konuşarak yaz">${ikon('mik')}</button>` : ''}</div></header>
+        <div class="ust-sag"><button type="button" class="yuv ara-ac" id="ara" aria-label="Merkez'de ara">${ikon('ara')}<span>Merkez'de ara…</span></button>${sesDestegi() ? `<button type="button" class="yuv" id="konus" aria-label="Genel Müdür'e konuşarak yaz">${ikon('mik')}</button>` : ''}<button type="button" class="yuv" id="zil" aria-label="Sana sorulanlar">${ikon('zil')}<i></i></button></div></header>
       <div class="sayfalar">
         <div class="kay" data-sayfa="gelen"><div id="gelen"><form class="cevap" id="gelen-not"><textarea name="metin" rows="1" placeholder="Aklına geleni yaz" aria-label="Yeni not" enterkeyhint="done"></textarea><button type="submit" class="yuv gonder" aria-label="Notu ekle">${cizgi('M12 5v14M5 12h14')}</button></form><div id="gelen-ic"></div></div></div>
         <div class="kay" data-sayfa="ana"><div id="kur-davet"></div><div id="davet"></div><nav id="ana-satirlar" aria-label="Genel Müdür ve Sekreter"></nav></div>
         <div class="kay" data-sayfa="projeler"><nav id="proje-satirlar" aria-label="Projeler"></nav></div>
       </div>
       <aside class="kay" id="yan" aria-label="Öncelikli işler ve Sekreter"></aside>
+      <button type="button" id="ayar">${ikon('ayar')}Ayarlar</button>
       ${altCubuk('liste-sekme')}</section>
     <div class="kat" id="bosluk"><p>Konuşmak için soldan birini seç.</p></div>
     ${sekreterSayfasi(cizgi('M15 5l-7 7 7 7'), altCubuk('sek-sekme'))}
     <section class="kat" id="sohbet">
       <header class="bas"><button type="button" class="yuv geri" id="geri" aria-label="Geri">${cizgi('M15 5l-7 7 7 7')}</button>
-        <span class="simge" id="b-simge"></span><div class="kim"><b id="b-ad"></b><span id="b-durum"></span></div>
-        <button type="button" class="bas-is" id="b-durdur">Durdur</button><button type="button" class="bas-is" id="b-kopya">Cevabı kopyala</button>
+        <span class="simge" id="b-simge"></span><div class="kim"><b id="b-ad"></b><span id="b-durum"></span></div><span class="cal">Çalışıyor</span>
+        <button type="button" class="bas-is" id="b-durdur">${ikon('durdur')}Durdur</button><button type="button" class="bas-is" id="b-kopya">${ikon('kopya')}Cevabı Kopyala</button>
         <button type="button" class="yuv" id="ayrinti" aria-label="Durum ve işler"><svg class="ikon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></header>
       <div class="kay" id="kaydir"><div class="akis" id="akis" role="log" aria-label="Mesajlar"></div></div>
       <form class="yazi" id="yazi" novalidate><div class="dosya-secili" hidden></div><div class="kutu">
-        <label class="yuv atac" title="Dosya ya da görsel ekle">${cizgi('M12 5v14M5 12h14', 1.8)}<input type="file" multiple hidden aria-label="Dosya ya da görsel ekle"></label>
+        <label class="yuv atac" title="Dosya ya da görsel ekle">${cizgi('M12 5v14M5 12h14', 1.8)}<input type="file" id="dosya-sec" multiple hidden aria-label="Dosya ya da görsel ekle"></label>
         <textarea name="metin" rows="1" aria-label="Mesaj" enterkeyhint="enter"></textarea>
+        <label class="yuv atac ikinci" for="dosya-sec" title="Dosya ya da görsel ekle">${ikon('atac')}</label>
         <button type="button" class="yuv mik" aria-label="Konuşarak yaz">${cizgi('M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8', 1.7)}</button>
         <div class="ses-cubuk" hidden><button type="button" class="yuv ses-iptal" aria-label="Vazgeç">${cizgi('M6 6l12 12M18 6L6 18', 1.8)}</button><div class="ses-dalga" aria-hidden="true"></div><span class="ses-sure" role="status"></span><button type="button" class="yuv ses-tamam" aria-label="Yazıya çevir">${cizgi('M5 12.5l4.5 4.5L19 7.5', 2.2)}</button></div>
-        <button type="submit" class="yuv gonder" aria-label="Gönder">${cizgi('M12 19V5M6 11l6-6 6 6', 2.2).replace('"ikon"', '"ikon yolla"')}<svg class="ikon dur" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button></div></form>
+        <button type="submit" class="yuv gonder" aria-label="Gönder"><svg class="ikon yolla" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.5 3.5L22.5 12 2.5 20.5 6 13l9-1-9-1z"/></svg><svg class="ikon dur" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button></div></form>
     </section>
     <div id="perde"></div><aside id="kagit" aria-label="Durum ve işler"></aside>
   </div>`;
@@ -63,7 +65,7 @@ function ac(id) {
   kagitKapat();
   if (acikSohbet() !== id) sohbetAc(p);
   sayfaKoy(id === 'sekreter' && sayfa); // sayfasından açılan sohbet kapanınca o sayfaya dönülür
-  if (sekme !== 'gelen') sekmeGit(SABIT.includes(id) || (sekme === 'ana' && anaSayfada(id)) ? 'ana' : 'projeler');
+  if (sekme !== 'gelen') sekmeGit(SABIT.includes(id) || (sekme === 'ana' && (anaSayfada(id) || !mobil())) ? 'ana' : 'projeler');
   $('#kok').classList.add('sohbet-acik');
   katlar('#sohbet', sayfa ? '#sek' : '#liste');
   adres(id); git(0); guncelle();
@@ -100,6 +102,23 @@ function ara() {
     else if (x.tur === 'mail') { sekreterAc('mail'); mailAc(x.id); }
     else sekmeGit('gelen', true);
   });
+}
+// Ayarlar: bildirim, yenileme ve çıkış.
+function ayarlar() {
+  const d = document.createElement('dialog'), destek = bildirimDestegi(), izin = destek ? Notification.permission : '';
+  const durum = !destek ? 'Bu tarayıcıda bildirim yok' : izin === 'granted' ? 'Bildirimler açık' : izin === 'denied' ? 'Bildirimler tarayıcı ayarından kapatılmış' : 'Bildirimler kapalı';
+  d.className = 'onay bag';
+  d.innerHTML = `<h2>Ayarlar</h2><p>${durum}. Sürüm ${SURUM}</p><div class="bag-dugmeler">${izin === 'default' ? '<button type="button" class="onay-evet" data-a="bildirim">Bildirimleri aç</button>' : ''}<button type="button" class="onay-hayir" data-a="yenile">Merkez\'i yenile</button><button type="button" class="onay-hayir" data-a="cikis">Çıkış yap</button><button type="button" data-a="">Kapat</button></div>`;
+  document.body.append(d); d.addEventListener('close', () => d.remove());
+  d.addEventListener('click', async (e) => {
+    const a = e.target === d ? '' : e.target.closest('[data-a]')?.dataset.a;
+    if (a === undefined) return;
+    d.close();
+    if (a === 'yenile') location.reload();
+    else if (a === 'bildirim') bildirimAc().then(() => { toast('Bildirimler açık'); $('#davet').replaceChildren(); }).catch((x) => toast(x.message || 'Bildirim açılamadı'));
+    else if (a === 'cikis' && await onay({ baslik: 'Çıkış yapılsın mı?', metin: 'Yeniden girmek için e-postan ve şifren gerekir.', evet: 'Çıkış yap' })) cikisYap();
+  });
+  d.showModal();
 }
 // Üç sayfa yan yana durur, ana sayfa ortada: parmakla kaydırılır ya da alttan seçilir.
 const SAYFALAR = ['gelen', 'ana', 'projeler'];
@@ -170,7 +189,8 @@ function kur() {
   sohbetKur();
   $('#geri').onclick = geri;
   $('#ayrinti').onclick = () => { const p = bul(acikSohbet()); if (p) ayrintiAc(veri, p, sohbetler[p.id]); };
-  $('#ara').onclick = ara;
+  $('#ara').onclick = ara; $('#ayar').onclick = ayarlar;
+  $('#zil').onclick = () => sekmeGit('gelen', true);
   if ($('#konus')) $('#konus').onclick = () => { ac('gm'); $('#yazi .mik').click(); };
   hazir = true;
   sayfalarKur(); gelenlerKur({ masaAc: sekreterAc, sohbetAc: ac });

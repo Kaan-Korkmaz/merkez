@@ -63,7 +63,7 @@ function mesajCiz(m, sonuncu) {
     o = { el, gorunen: 0, hedef: '' };
     el.className = `m ${m.tur === 'ayrac' ? 'ara' : m.kim === 'ben' ? 'ben' : 'o'}${ilk ? '' : ' gir'}`;
     el.dataset.id = m.id;
-    if (m.kim === 'ceo' && m.tur !== 'ayrac') { el.innerHTML = `<span class="simge yuz">${simge(acik)}</span><div class="yazi-ic"></div><div class="alt"></div>`; o.yazi = el.children[1]; o.alt = el.lastChild; }
+    if (m.kim === 'ceo' && m.tur !== 'ayrac') { el.innerHTML = `<span class="simge yuz">${simge(acik)}</span><div class="balon"><div class="yazi-ic"></div><div class="kunye"></div></div><div class="alt"></div>`; o.yazi = $('.yazi-ic', el); o.kunye = $('.kunye', el); o.alt = el.lastChild; }
     ogeler.set(m.id, o);
   }
   if (!o.yazi) {
@@ -71,8 +71,9 @@ function mesajCiz(m, sonuncu) {
     if (o.html !== html) { o.html = html; o.el.innerHTML = html; }
     return o.el;
   }
-  const altHTML = `${m.durum === 'durduruldu' ? '<span class="kucuk">Durduruldu</span>' : ''}${dugmeler(m, sonuncu)}${m.durum === 'yaziyor' || m.tur === 'izin' || !m.metin ? '' : `<div class="alt-satir"><button type="button" class="kopyala" data-kopya>Kopyala</button>${saatHTML(m)}</div>`}`;
-  const altYaz = () => { if (o.altHTML !== altHTML) { o.altHTML = altHTML; const d = dipte(); o.alt.innerHTML = altHTML; if (d && !ilk) dibe(); } };
+  const altHTML = `${m.durum === 'durduruldu' ? '<span class="kucuk">Durduruldu</span>' : ''}${dugmeler(m, sonuncu)}`;
+  const kunyeHTML = m.durum === 'yaziyor' || !m.metin ? '' : `${saatHTML(m)}${m.tur === 'izin' ? '' : '<button type="button" class="kopyala" data-kopya>Kopyala</button>'}`;
+  const altYaz = () => { if (o.kunyeHTML !== kunyeHTML) { o.kunyeHTML = kunyeHTML; const d = dipte(); o.kunye.innerHTML = kunyeHTML; if (d && !ilk) dibe(); } if (o.altHTML !== altHTML) { o.altHTML = altHTML; const d = dipte(); o.alt.innerHTML = altHTML; if (d && !ilk) dibe(); } };
   o.el.classList.toggle('sorunlu', m.durum === 'hata');
   if (o.hedef !== m.metin) {
     const canli = !ilk && m.tur !== 'izin' && m.metin.startsWith(o.hedef.trimEnd());
@@ -138,9 +139,8 @@ function ciz() {
   if (asagida) dibe(!ilk);
 
   const s = sohbetler[acik], calisiyor = !!s?.calisiyor && pcAcikMi(veri.pc);
-  const bd = $('#b-durum'), dm = acik === NOTLARIM.id ? 'Yalnız sana görünür' : calisiyor ? 'Çalışıyor…' : proje.ceo && proje.ceo !== proje.ad ? proje.ceo : pcAcikMi(veri.pc) ? 'Hazır' : PC_YAZI[pcDurumu(veri.pc)], ek = s?.terminal && acik !== NOTLARIM.id && pcAcikMi(veri.pc) ? ' · terminal açık' : '';
+  const bd = $('#b-durum'), dm = acik === NOTLARIM.id ? 'Yalnız sana görünür' : proje.ceo && proje.ceo !== proje.ad ? proje.ceo : pcAcikMi(veri.pc) ? 'Hazır' : PC_YAZI[pcDurumu(veri.pc)], ek = s?.terminal && acik !== NOTLARIM.id && pcAcikMi(veri.pc) ? ' • terminal açık' : '';
   if (bd.textContent !== dm + ek) bd.textContent = dm + ek;
-  bd.classList.toggle('parilti', calisiyor);
   $('#sohbet').classList.toggle('calisiyor', calisiyor);
   dugme();
   if (okunmadi(s) && gorunur()) okunduYaz(acik);
@@ -172,13 +172,13 @@ export function sohbetAc(p) {
   for (const o of ogeler.values()) clearTimeout(o.sayac);
   ogeler.clear(); akis().replaceChildren();
   acik = p.id; proje = p; mesajlar = []; ilk = true; adet = 60; dahaVar = false;
-  $('#sohbet').style.setProperty('--renk', renk(p));
+  $('#sohbet').style.setProperty('--renk', renk(p)); $('#sohbet').dataset.kisi = p.id;
   $('#b-simge').innerHTML = simge(p.id); $('#b-ad').textContent = p.ad;
   const not = p.id === NOTLARIM.id;
   $('#ayrinti').style.visibility = not ? 'hidden' : ''; $('#yazi .atac').style.visibility = not ? 'hidden' : '';
   const t = taslaklar.get(p.id);
   dosya.temizle(); if (t?.dosyalar.length) dosya.geriKoy(t.dosyalar);
-  ta().value = t?.metin ?? ''; ta().placeholder = not ? 'Not al…' : 'Mesaj yaz…'; boyut();
+  ta().value = t?.metin ?? ''; ta().placeholder = not ? 'Not al…' : 'Mesaj yaz veya sesle söyle…'; boyut();
   if (not) { kapat?.(); kapat = null; ciz(); ilk = false; } else dinle();
 }
 export function sohbetKapat() {
