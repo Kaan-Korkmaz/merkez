@@ -15,6 +15,7 @@ const PROJELER = [
   ['sistem', 'Sistem', '🖥', 'Sistem Yöneticisi', '#94a3b8', [k('Ajan ofisi', D + 'ajan-ofisi'), k('Merkez', D + 'merkez')]],
   ['sekreter', 'Sekreter', '📬', 'Sekreter', '#e879f9', []],
   ['molam', 'SabırSayar', '☕', 'SabırSayar Sorumlusu', '#7fd6a4', [k('Uygulama', D + 'merkez\\app\\sabirsayar')]],
+  ['fikirbulucu', 'FikirBulucu', '💡', 'Fikir Ortağı', '#8b9dff', []],
   ['gm', 'Genel Müdür', '👔', 'Genel Müdür', '#e5c07b', []],
 ];
 

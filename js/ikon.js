@@ -10,6 +10,7 @@ const yol = {
   apptech: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 9.5v5l4.5-2.5z"/><path d="M10.5 18.5h3"/>',
   sistem: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
   molam: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="4.9 1.77"/><path d="M12 7.5V12l3 1.8"/>',
+  fikirbulucu: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5.9 1.2.9 2V16h5.4v-.2c0-.8.3-1.5.9-2A6 6 0 0 0 12 3z"/>',
   sekreter: '<path d="M22 12.5h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.61L2 12.5V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.5l-3.45-6.89A2 2 0 0 0 16.76 4.5H7.24a2 2 0 0 0-1.79 1.11z"/>',
   gm: '<rect x="2.5" y="7" width="19" height="13" rx="2.5"/><path d="M8.5 7V5.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V7M2.5 11.5c2.3 1.5 4.6 2.2 7 2.4M14.5 13.9c2.4-.2 4.7-.9 7-2.4"/><rect x="9.5" y="12.3" width="5" height="3.4" rx="1"/>',
   zil: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.200 2.200 0 0 0 4 0"/>',
