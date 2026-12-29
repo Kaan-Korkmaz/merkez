@@ -17,7 +17,7 @@ import { sesDestegi } from './ses.js';
 import { gelenlerCiz, gelenlerKur, soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.16.0';
+export const SURUM = '2.16.1';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -65,7 +65,7 @@ function ac(id) {
   const p = bul(id);
   if (!p) return;
   kagitKapat();
-  if (acikSohbet() !== id) { terminalBirak(); sohbetAc(p); if (id !== NOTLARIM.id) terminalAc(id, sohbetler[id], { varsa: true }); }
+  if (acikSohbet() !== id) { terminalBirak(); sohbetAc(p); if (terminalli(id)) terminalAc(id, sohbetler[id], { varsa: true }); }
   sayfaKoy(id === 'sekreter' && sayfa); // sayfasından açılan sohbet kapanınca o sayfaya dönülür
   if (sekme !== 'gelen') sekmeGit(SABIT.includes(id) || (sekme === 'ana' && (anaSayfada(id) || !mobil())) ? 'ana' : 'projeler');
   $('#kok').classList.add('sohbet-acik');
@@ -81,9 +81,10 @@ function sekreterAc(bolum = 'masa') {
   katlar('#sek', '#liste'); adres(null); git(0); guncelle();
 }
 // Bilgisayarda kişiye tıklayınca onun terminali sohbetin yerinde açılır; telefonda yalnız sohbet açılır.
+const terminalli = (id) => id !== NOTLARIM.id && id !== 'sekreter'; // Sekreter hep sohbet olarak kalır
 function sec(id) {
   ac(id);
-  if (bilgisayar() && id !== NOTLARIM.id) terminalAc(id, sohbetler[id]);
+  if (bilgisayar() && terminalli(id)) terminalAc(id, sohbetler[id]);
 }
 function geri() {
   if (acikSohbet()) {
