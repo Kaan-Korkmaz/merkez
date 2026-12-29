@@ -5,6 +5,8 @@
   --ios:cubic-bezier(.32,.72,0,1); --cik:cubic-bezier(.2,.8,.2,1); color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* iPhone yan dönünce yazıyı kendiliğinden büyütmesin */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{background:var(--zemin);color:var(--metin);font:400 16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 button,textarea,input{font:inherit;color:inherit;background:none;border:0;padding:0}
@@ -399,3 +401,7 @@ body{font-family:Roboto,-apple-system,'Segoe UI',system-ui,sans-serif}
 #sohbet:not([data-kisi=sekreter]) .kutu textarea{font:16px/24px var(--mono);letter-spacing:0}#sohbet:not([data-kisi=sekreter]) .kutu::before{content:'❯';align-self:flex-start;padding:10px 2px 0 14px;font:16px/24px var(--mono);color:var(--metin)}
 #sohbet:not([data-kisi=sekreter]) .kutu>.atac:not(.ikinci){order:1}#sohbet:not([data-kisi=sekreter]) .kutu>.mik{order:2}#sohbet:not([data-kisi=sekreter]) .kutu>.gonder{order:3}#sohbet:not([data-kisi=sekreter]) .ses-cubuk{background:#0b0d11}
 @media (min-width:820px){#sohbet:not([data-kisi=sekreter]) .akis{max-width:none;padding:22px}#sohbet:not([data-kisi=sekreter]) .secim button{min-height:32px}#sohbet:not([data-kisi=sekreter]) .secim button:hover{background:#22252d!important}#sohbet:not([data-kisi=sekreter]) .yazi{padding-bottom:10px}#sohbet:not([data-kisi=sekreter]) .atac.ikinci{display:none}}
+/* En alta in düğmesi: mesaj kutusunun hemen üstünde, sağda */
+.en-alt{position:relative;height:0;z-index:3}
+#b-enalt{position:absolute;right:14px;bottom:12px;width:44px;height:44px;padding:0;display:grid;place-items:center;border:1px solid #4a4f5b;border-radius:50%;background:#22252d;color:var(--metin);box-shadow:0 4px 14px rgba(0,0,0,.45);opacity:0;transform:translateY(8px);visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s}
+#b-enalt.gor{opacity:1;transform:none;visibility:visible}

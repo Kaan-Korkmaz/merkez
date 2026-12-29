@@ -17,7 +17,7 @@ import { sesDestegi } from './ses.js';
 import { gelenlerCiz, gelenlerKur, soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.16.1';
+export const SURUM = '2.16.2';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -45,6 +45,7 @@ const kabuk = () => `
         <button type="button" class="yuv" id="ayrinti" aria-label="Durum ve işler"><svg class="ikon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></header>
       <div id="t-not" hidden><span></span><button type="button"></button></div><div id="terminal"></div>
       <div class="kay" id="kaydir"><div class="akis" id="akis" role="log" aria-label="Mesajlar"></div></div>
+      <div class="en-alt"><button type="button" id="b-enalt" aria-label="En alta in" tabindex="-1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button></div>
       <form class="yazi" id="yazi" novalidate><div class="dosya-secili" hidden></div><div class="kutu">
         <label class="yuv atac" title="Dosya ya da görsel ekle">${cizgi('M12 5v14M5 12h14', 1.8)}<input type="file" id="dosya-sec" multiple hidden aria-label="Dosya ya da görsel ekle"></label>
         <textarea name="metin" rows="1" aria-label="Mesaj" enterkeyhint="enter"></textarea>

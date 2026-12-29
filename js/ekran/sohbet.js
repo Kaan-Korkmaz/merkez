@@ -232,6 +232,11 @@ export function sohbetKur() {
       else { ileriSil(n.id); toast('Silindi', () => ileriEkle(n.metin, n.kaynak, n.projeId ?? null)); }
     }
   });
+  // En alta in: dipten uzaklaşınca görünür. Mesaj uzadıkça ve ekran dönünce de yeniden bakılır.
+  const enAlt = $('#b-enalt'), enAltBak = () => { const k = kay(), gor = k.scrollHeight - k.scrollTop - k.clientHeight > 160; enAlt.classList.toggle('gor', gor); enAlt.tabIndex = gor ? 0 : -1; };
+  kay().addEventListener('scroll', enAltBak, { passive: true });
+  const ro = new ResizeObserver(enAltBak); ro.observe(akis()); ro.observe(kay());
+  enAlt.onclick = () => dibe();
   $('#b-durdur').onclick = () => durdurSor(acik);
   $('#b-kopya').onclick = () => { const m = mesajlar.filter((x) => x.kim === 'ceo' && x.tur === 'mesaj' && x.metin).at(-1); if (m) mesajKopyala(m.metin); else toast('Kopyalanacak cevap yok'); };
   $('#kok').addEventListener('klavye', () => dibe(false));

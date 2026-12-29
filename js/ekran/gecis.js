@@ -86,12 +86,13 @@ export function gecisKur({ geri, acikMi }) {
   duzen(); kagit.inert = true;
 
   // Klavye açılınca ekran klavyenin üstünde kalan alana sığar; üst çubuk yerinde durur.
+  addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false }); // iPhone iki parmakla büyütünce yazılar büyük kalıyordu
   const vv = window.visualViewport;
   if (vv) {
     const kok = $('#kok');
     const olc = () => {
-      const klavye = innerHeight - vv.height > 80;
-      kok.style.height = klavye ? `${vv.height}px` : '';
+      const boy = vv.height * vv.scale, klavye = innerHeight - boy > 80; // yakınlaştırma klavye sanılmasın
+      kok.style.height = klavye ? `${boy}px` : '';
       kok.style.transform = klavye && vv.offsetTop ? `translateY(${vv.offsetTop}px)` : '';
       if (kok.classList.contains('klavye') !== klavye) { kok.classList.toggle('klavye', klavye); kok.dispatchEvent(new Event('klavye')); }
     };
