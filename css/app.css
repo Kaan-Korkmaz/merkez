@@ -379,3 +379,23 @@ body{font-family:Roboto,-apple-system,'Segoe UI',system-ui,sans-serif}
 /* Bilgisayarda sohbetin yerinde duran terminal */
 #terminal .xterm-viewport{background:none!important}#terminal,.gomulu #kaydir,.gomulu #yazi,.gomulu #b-kopya{display:none!important}.gomulu #terminal{display:block!important;flex:1;min-height:0;overflow:hidden;background:var(--zemin)}#terminal .xterm{height:100%;padding:10px 4px 8px 14px}
 #t-not{display:flex;align-items:center;gap:14px;margin:12px 22px 0;padding:10px 14px;border:1px solid var(--cizgi);border-radius:10px;background:var(--yuzey);color:var(--ikinci);font-size:15px}#t-not[hidden]{display:none}#t-not span{flex:1}#t-not button{flex:none;min-height:34px;padding:0 13px;border-radius:7px;background:var(--yuzey-2);font-weight:550}
+/* Sohbet terminal görünümünde: balon yok, sabit genişlikli yazı, ❯ Kaan, ● cevap, ✻ süren iş */
+#sohbet{--mono:ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace;--turuncu:#d97757;background:#0b0d11}
+#sohbet .akis{gap:16px;padding:18px 14px 20px;font:14px/1.5 var(--mono);letter-spacing:0}
+#sohbet .m.o{position:relative;padding-left:0}#sohbet .yuz{display:none}
+#sohbet .ben{align-self:stretch;max-width:none;position:relative;padding:7px 10px 7px 30px;border:0;border-radius:0;background:#22252d}
+#sohbet .ben::before{content:'❯';position:absolute;left:10px;color:var(--ikinci)}
+#sohbet .balon,#sohbet[data-kisi=gm] .balon{width:auto;min-width:0;max-width:none;position:relative;padding:0 0 0 22px;border:0;border-radius:0;background:none}#sohbet .kopyala{margin-right:0;padding-right:0}#kaydir{overflow-x:hidden}
+#sohbet .balon::before{content:'●';position:absolute;left:2px;font-size:.8em;line-height:1.9;color:var(--metin)}#sohbet .sorunlu .balon::before{color:var(--kirmizi)}
+#sohbet .m.o .alt{padding-left:22px}#sohbet .m time,#sohbet .kopyala{font-size:12px}
+#sohbet .yazi-ic code{font:inherit;padding:0;background:none;color:#a9b8ff}
+#sohbet .adim{margin:0;font-size:14px;color:var(--turuncu)}#sohbet .adim::before{content:'✻ '}#sohbet .parilti{color:inherit}
+#sohbet .bos{text-align:left;margin:auto 0 0}
+#sohbet .secim{flex-direction:column;gap:0;counter-reset:s}
+#sohbet .secim button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 10px;border:0;border-radius:0;background:none!important;color:var(--metin)!important;font:inherit;text-align:left;counter-increment:s}
+#sohbet .secim button::before{content:counter(s) '.';color:var(--soluk)}#sohbet .secim button:first-child{color:var(--nokta)!important}#sohbet .secim button:active{transform:none;background:#22252d!important}
+#sohbet .yazi{padding:0 0 calc(env(safe-area-inset-bottom) + 6px);border:0;background:#0b0d11}
+#sohbet .kutu{max-width:none;padding:3px 6px 3px 0;border:solid #4a4f5b;border-width:1px 0;border-radius:0;background:none}
+#sohbet .kutu textarea{font:16px/24px var(--mono);letter-spacing:0}#sohbet .kutu::before{content:'❯';align-self:flex-start;padding:10px 2px 0 14px;font:16px/24px var(--mono);color:var(--metin)}
+#sohbet .kutu>.atac:not(.ikinci){order:1}#sohbet .kutu>.mik{order:2}#sohbet .kutu>.gonder{order:3}#sohbet .ses-cubuk{background:#0b0d11}
+@media (min-width:820px){#sohbet .akis{max-width:none;padding:22px}#sohbet .secim button{min-height:32px}#sohbet .secim button:hover{background:#22252d!important}#sohbet .yazi{padding-bottom:10px}#sohbet .atac.ikinci{display:none}}

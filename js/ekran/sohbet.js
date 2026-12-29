@@ -178,7 +178,7 @@ export function sohbetAc(p) {
   $('#ayrinti').style.visibility = not ? 'hidden' : ''; $('#yazi .atac').style.visibility = not ? 'hidden' : '';
   const t = taslaklar.get(p.id);
   dosya.temizle(); if (t?.dosyalar.length) dosya.geriKoy(t.dosyalar);
-  ta().value = t?.metin ?? ''; ta().placeholder = not ? 'Not al…' : 'Mesaj yaz veya sesle söyle…'; boyut();
+  ta().value = t?.metin ?? ''; ta().placeholder = not ? 'Not al…' : 'Mesaj yaz…'; boyut();
   if (not) { kapat?.(); kapat = null; ciz(); ilk = false; } else dinle();
 }
 export function sohbetKapat() {
