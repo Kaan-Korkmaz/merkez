@@ -33,8 +33,7 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
 .yan{display:flex;flex-direction:column;align-items:flex-end;gap:7px;font-size:13px;color:var(--soluk);align-self:start;padding-top:4px;min-width:40px}
 .rozet{width:11px;height:11px;border-radius:50%;background:var(--nokta);transform:scale(0);transition:transform .35s var(--cik)}
 .yeni .rozet{transform:scale(1)} .yeni .son{color:var(--metin)}
-.parilti{background:linear-gradient(90deg,var(--soluk) 35%,var(--metin) 50%,var(--soluk) 65%) 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:par 1.9s linear infinite}
-@keyframes par{from{background-position:120% 0}to{background-position:-60% 0}}
+.parilti{color:var(--ikinci)}
 .ayrac{height:1px;background:var(--cizgi);margin:10px 20px}
 
 .logo{width:36px;height:36px;flex:none}
@@ -377,3 +376,6 @@ body{font-family:Roboto,-apple-system,'Segoe UI',system-ui,sans-serif}
   .m.o{position:relative;padding-left:40px}.yuz{display:grid;position:absolute;left:0;top:0;width:30px;height:30px;border-radius:7px}.yuz .ikon{width:18px;height:18px}.balon{max-width:88%}
 }
 @media (display-mode:window-controls-overlay){.ust{padding-top:0}}
+/* Bilgisayarda sohbetin yerinde duran terminal */
+#terminal .xterm-viewport{background:none!important}#terminal,.gomulu #kaydir,.gomulu #yazi,.gomulu #b-kopya{display:none!important}.gomulu #terminal{display:block!important;flex:1;min-height:0;overflow:hidden;background:var(--zemin)}#terminal .xterm{height:100%;padding:10px 4px 8px 14px}
+#t-not{display:flex;align-items:center;gap:14px;margin:12px 22px 0;padding:10px 14px;border:1px solid var(--cizgi);border-radius:10px;background:var(--yuzey);color:var(--ikinci);font-size:15px}#t-not[hidden]{display:none}#t-not span{flex:1}#t-not button{flex:none;min-height:34px;padding:0 13px;border-radius:7px;background:var(--yuzey-2);font-weight:550}

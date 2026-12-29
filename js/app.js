@@ -9,6 +9,7 @@ import { LOGO, ikon } from './ikon.js';
 import { $, h, toast, onay, baglantiMenusu } from './ui.js';
 import { listeCiz, genisDinle, NOTLARIM, anaSayfada } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
+import { terminalAc, terminalBirak, terminalVeri, terminalKur, bilgisayar } from './ekran/terminal.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
 import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc, detayKapat, masaSayisi, oncelikSayisi, sekreterMailleri, sekreterNotlari, mailAc } from './ekran/sekreter.js';
 import { araAc } from './ekran/ara.js';
@@ -16,7 +17,7 @@ import { sesDestegi } from './ses.js';
 import { gelenlerCiz, gelenlerKur, soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.14.0';
+export const SURUM = '2.15.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -42,6 +43,7 @@ const kabuk = () => `
         <span class="simge" id="b-simge"></span><div class="kim"><b id="b-ad"></b><span id="b-durum"></span></div><span class="cal">Çalışıyor</span>
         <button type="button" class="bas-is" id="b-durdur">${ikon('durdur')}Durdur</button><button type="button" class="bas-is" id="b-kopya">${ikon('kopya')}Cevabı Kopyala</button>
         <button type="button" class="yuv" id="ayrinti" aria-label="Durum ve işler"><svg class="ikon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></header>
+      <div id="t-not" hidden><span></span><button type="button"></button></div><div id="terminal"></div>
       <div class="kay" id="kaydir"><div class="akis" id="akis" role="log" aria-label="Mesajlar"></div></div>
       <form class="yazi" id="yazi" novalidate><div class="dosya-secili" hidden></div><div class="kutu">
         <label class="yuv atac" title="Dosya ya da görsel ekle">${cizgi('M12 5v14M5 12h14', 1.8)}<input type="file" id="dosya-sec" multiple hidden aria-label="Dosya ya da görsel ekle"></label>
@@ -63,7 +65,7 @@ function ac(id) {
   const p = bul(id);
   if (!p) return;
   kagitKapat();
-  if (acikSohbet() !== id) sohbetAc(p);
+  if (acikSohbet() !== id) { terminalBirak(); sohbetAc(p); if (id !== NOTLARIM.id) terminalAc(id, sohbetler[id], { varsa: true }); }
   sayfaKoy(id === 'sekreter' && sayfa); // sayfasından açılan sohbet kapanınca o sayfaya dönülür
   if (sekme !== 'gelen') sekmeGit(SABIT.includes(id) || (sekme === 'ana' && (anaSayfada(id) || !mobil())) ? 'ana' : 'projeler');
   $('#kok').classList.add('sohbet-acik');
@@ -74,21 +76,18 @@ function ac(id) {
 function sekreterAc(bolum = 'masa') {
   if (sekme !== 'gelen') sekmeGit('ana');
   kagitKapat();
-  if (acikSohbet()) { sohbetKapat(); $('#kok').classList.remove('sohbet-acik'); }
+  if (acikSohbet()) { terminalBirak(); sohbetKapat(); $('#kok').classList.remove('sohbet-acik'); }
   sayfaKoy(true); bolumAc(bolum);
   katlar('#sek', '#liste'); adres(null); git(0); guncelle();
 }
-// Bilgisayarda kişiye tıklayınca onun terminali açılır (açıksa öne gelir); telefonda yalnız sohbet açılır.
-const bilgisayar = () => /Windows/.test(navigator.userAgent) && matchMedia('(pointer: fine)').matches;
+// Bilgisayarda kişiye tıklayınca onun terminali sohbetin yerinde açılır; telefonda yalnız sohbet açılır.
 function sec(id) {
   ac(id);
-  if (!bilgisayar() || id === NOTLARIM.id) return;
-  const a = document.createElement('a');
-  a.href = `merkez://ceo/${id}`; document.body.append(a); a.click(); a.remove();
+  if (bilgisayar() && id !== NOTLARIM.id) terminalAc(id, sohbetler[id]);
 }
 function geri() {
   if (acikSohbet()) {
-    sohbetKapat(); $('#kok').classList.remove('sohbet-acik');
+    terminalBirak(); sohbetKapat(); $('#kok').classList.remove('sohbet-acik');
     git(1); if (sayfa) katlar('#sek', '#liste'); // sohbet çekildi, sıradaki geri Sekreter'i kapatır
   } else if (detayKapat()) { git(0); return; } else { git(1); sayfaKoy(false); }
   adres(null); guncelle();
@@ -151,7 +150,7 @@ function guncelle() {
   const bolumde = sayfa && !acikSohbet();
   listeCiz(veri, sohbetler, acikSohbet(), sec, { soru: soruSayisi(veri, masaSayisi(), oncelikSayisi()), bolumler: sekreterBolumleri(!!sekVeri), acikBolum: bolumde ? acikBolum() : null, bolumAc: sekreterAc });
   gelenlerCiz(veri, masaSayisi(), oncelikSayisi());
-  sohbetVeri(veri, sohbetler);
+  sohbetVeri(veri, sohbetler); terminalVeri(sohbetler);
   const n = Object.values(sohbetler).filter(okunmadi).length;
   if (n) navigator.setAppBadge?.(n).catch(() => {}); else navigator.clearAppBadge?.().catch(() => {});
 }
@@ -186,7 +185,7 @@ function kur() {
   app().innerHTML = kabuk();
   sekreterKur({ geri, sohbet: () => sec('sekreter'), degisti: guncelle });
   gecisKur({ geri, acikMi: () => !!acikSohbet() || sayfa });
-  sohbetKur();
+  sohbetKur(); terminalKur((id) => sohbetler[id]);
   $('#geri').onclick = geri;
   $('#ayrinti').onclick = () => { const p = bul(acikSohbet()); if (p) ayrintiAc(veri, p, sohbetler[p.id]); };
   $('#ara').onclick = ara; $('#ayar').onclick = ayarlar;

@@ -21,7 +21,7 @@ export function ayrintiAc(d, p, sohbet) {
     ${bolum(`Durum${p.raporZaman ? ` · ${h(zamanMetni(p.raporZaman))}` : ''}`, rapor.length ? `<ul>${rapor.map((s) => `<li class="r r-${s.tur}">${h(s.metin)}</li>`).join('')}</ul>` : '')}
     ${bolum('Bekleyen işler', acikIs.map((n) => `<div class="is" data-id="${h(n.id)}"><p>${h(notOzet(n.metin, 240))}</p><div class="is-alt"><button type="button" data-is="konus">Sohbette başlat</button><button type="button" data-is="bitti">Tamamlandı</button><button type="button" data-is="sil">Sil</button></div></div>`).join(''))}
     ${bolum('Son bitenler', biten.map((n) => `<div class="is"><p>${h(notOzet(n.metin, 100))}</p>${sonucParcala(n.sonuc).slice(0, 1).map((x) => `<small>${h(x.metin)}</small>`).join('')}</div>`).join(''))}
-    <section class="pc-yalniz"><h3>Bilgisayarda</h3><ul>${(p.klasorler ?? []).map((k, i) => `<li><a href="merkez://klasor/${h(p.id)}/${i}">${h(k.ad)} klasörünü aç</a></li>`).join('')}<li><a href="merkez://ceo/${h(p.id)}">Terminalde konuş</a></li></ul></section>`;
+    <section class="pc-yalniz"><h3>Bilgisayarda</h3><ul>${(p.klasorler ?? []).map((k, i) => `<li><a href="merkez://klasor/${h(p.id)}/${i}">${h(k.ad)} klasörünü aç</a></li>`).join('')}${sohbet?.terminal ? '' : `<li><a href="merkez://ceo/${h(p.id)}">Terminali ayrı pencerede aç</a></li>`}</ul></section>`;
   kagitAc();
 
   $('#kagit').onclick = async (e) => {
