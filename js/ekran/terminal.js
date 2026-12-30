@@ -10,9 +10,9 @@ const pcNo = new URLSearchParams(location.search).get('pc');
 try { if (pcNo === '2') localStorage.setItem('ikinci-pc', '1'); else if (pcNo === '1') localStorage.removeItem('ikinci-pc'); } catch {}
 export const ikinciPc = () => { try { return localStorage.getItem('ikinci-pc') === '1'; } catch { return pcNo === '2'; } };
 export const bilgisayar = () => !ikinciPc() && /Windows/.test(navigator.userAgent) && matchMedia('(pointer: fine)').matches;
-// Gülo'nun terminali 2. PC'nin kendisindedir (köprüsü yok); ötekiler Main PC'de.
+// Gülo'nun terminali 2. PC'nin kendisindedir (köprüsü yok); ötekiler Main PC'de. 2. PC Genel Müdür'ünkine ev ağından bağlanır (47478, araclar/pc2).
 export const GULO = { id: 'gulo', ad: 'Gülo', ceo: 'Bu bilgisayarda', renk: '#f08aa8' };
-export const terminalVar = (id) => (id === GULO.id ? ikinciPc() && /Windows/.test(navigator.userAgent) : bilgisayar());
+export const terminalVar = (id) => (ikinciPc() ? (id === GULO.id || id === 'gm') && /Windows/.test(navigator.userAgent) : id !== GULO.id && bilgisayar());
 const NEDEN = {
   kapali: 'Terminal kapalı. Açınca konuşma kaldığı yerden sürer.',
   mesgul: 'Telefondan başlayan bir iş sürüyor. Bitince terminal burada kendiliğinden açılacak. İzin ya da soru beklerse telefondan cevapla.',
@@ -37,7 +37,7 @@ function goster(s, neden) {
   if (s.kisi === GULO.id) $('#sohbet').classList.toggle('t-acik', neden === null);
   const n = $('#t-not'); n.hidden = !NEDEN[neden]; n.dataset.neden = neden ?? '';
   if (!NEDEN[neden]) return;
-  n.firstChild.textContent = NEDEN[neden];
+  n.firstChild.textContent = neden === 'baglanti' && ikinciPc() && s.kisi === 'gm' ? 'Main PC\'ye bağlanılamadı. Main PC açık mı? Chrome izin sorarsa İzin ver de.' : NEDEN[neden];
   const d = n.lastChild; d.hidden = neden === 'eski';
   d.textContent = neden === 'mesgul' ? 'Şimdi aç' : neden === 'bitti' ? 'Yeniden aç' : neden === 'kapali' ? 'Terminali aç' : 'Tekrar dene';
 }
@@ -94,7 +94,7 @@ function baglan(s, P, a, zorla) {
   let saat = 0;
   s.olcer = new ResizeObserver(() => { clearTimeout(saat); saat = setTimeout(() => { if (su === s && kutu.clientWidth > 50 && kutu.clientHeight > 50) fit.fit(); }, 80); });
 
-  const ws = s.ws = new WebSocket(`ws://127.0.0.1:${Number(a.kapi) || 47476}`);
+  const ws = s.ws = new WebSocket(`ws://127.0.0.1:${s.kisi === 'gm' && ikinciPc() ? 47478 : Number(a.kapi) || 47476}`);
   ws.onopen = () => yolla({ t: 'gir', anahtar: a.anahtar, kisi: s.kisi, en: term.cols, boy: term.rows, zorla, varsa: s.varsa });
   ws.onmessage = (e) => {
     if (su !== s) return;
@@ -104,7 +104,7 @@ function baglan(s, P, a, zorla) {
     else if (o.t === 'bitti') goster(s, 'bitti');
     else if (o.t === 'yok') {
       // "bekle": bu kişinin terminali ayrı pencerede zaten açık; o pencere öne getirilir.
-      if (o.neden === 'bekle') { const l = document.createElement('a'); l.href = `merkez://ceo/${s.kisi}`; document.body.append(l); l.click(); l.remove(); }
+      if (o.neden === 'bekle' && !ikinciPc()) { const l = document.createElement('a'); l.href = `merkez://ceo/${s.kisi}`; document.body.append(l); l.click(); l.remove(); }
       goster(s, o.neden);
     }
   };
