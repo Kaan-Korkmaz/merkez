@@ -10,6 +10,9 @@ const pcNo = new URLSearchParams(location.search).get('pc');
 try { if (pcNo === '2') localStorage.setItem('ikinci-pc', '1'); else if (pcNo === '1') localStorage.removeItem('ikinci-pc'); } catch {}
 export const ikinciPc = () => { try { return localStorage.getItem('ikinci-pc') === '1'; } catch { return pcNo === '2'; } };
 export const bilgisayar = () => !ikinciPc() && /Windows/.test(navigator.userAgent) && matchMedia('(pointer: fine)').matches;
+// Gülo'nun terminali 2. PC'nin kendisindedir (köprüsü yok); ötekiler Main PC'de.
+export const GULO = { id: 'gulo', ad: 'Gülo', ceo: 'Bu bilgisayarda', renk: '#f08aa8' };
+export const terminalVar = (id) => (id === GULO.id ? ikinciPc() && /Windows/.test(navigator.userAgent) : bilgisayar());
 const NEDEN = {
   kapali: 'Terminal kapalı. Açınca konuşma kaldığı yerden sürer.',
   mesgul: 'Telefondan başlayan bir iş sürüyor. Bitince terminal burada kendiliğinden açılacak. İzin ya da soru beklerse telefondan cevapla.',
@@ -31,6 +34,7 @@ function goster(s, neden) {
   if (su !== s) return;
   s.neden = neden;
   $('#sohbet').classList.toggle('gomulu', neden === null);
+  if (s.kisi === GULO.id) $('#sohbet').classList.toggle('t-acik', neden === null);
   const n = $('#t-not'); n.hidden = !NEDEN[neden]; n.dataset.neden = neden ?? '';
   if (!NEDEN[neden]) return;
   n.firstChild.textContent = NEDEN[neden];
@@ -40,21 +44,21 @@ function goster(s, neden) {
 export function terminalBirak() {
   const s = su; su = null;
   if (s) { s.ws?.close(); s.term?.dispose(); s.olcer?.disconnect(); }
-  $('#terminal')?.replaceChildren(); $('#sohbet')?.classList.remove('gomulu');
+  $('#terminal')?.replaceChildren(); $('#sohbet')?.classList.remove('gomulu', 't-acik');
   if ($('#t-not')) $('#t-not').hidden = true;
 }
 const mesgulMu = (k) => !k?.terminal && (!!k?.calisiyor || k?.arkada > 0);
 
 // Projede terminal kendiliğinden açılmaz, ortadaki düğme açar (Kaan 2026-12-30); açık olana ise doğrudan bağlanılır. Ekip (SABIT) hep açılır.
 export async function terminalAc(kisi, sohbet, { zorla = false, tikla = false } = {}) {
-  if (!bilgisayar()) return;
+  if (!terminalVar(kisi)) return;
   if (su?.kisi === kisi && !su.neden) { su.term?.focus(); return; } // açık ya da açılıyor
   terminalBirak();
   const s = su = { kisi, ws: null, term: null, neden: undefined, varsa: !tikla && !zorla && !SABIT.includes(kisi) };
-  if (s.varsa && !sohbet?.terminal) { goster(s, 'kapali'); return; }
+  if (s.varsa && kisi !== GULO.id && !sohbet?.terminal) { goster(s, 'kapali'); return; }
   if (!zorla && mesgulMu(sohbet)) { goster(s, 'mesgul'); return; }
   try {
-    const [P, ayar] = await Promise.all([parcalar(), getDoc(belge('ayar', 'terminal'))]);
+    const [P, ayar] = await Promise.all([parcalar(), getDoc(belge('ayar', kisi === GULO.id ? 'terminal2' : 'terminal'))]);
     if (su !== s) return;
     const a = ayar.data();
     if (!a?.anahtar) { goster(s, 'kopru'); return; }
@@ -75,7 +79,7 @@ function baglan(s, P, a, zorla) {
   term.attachCustomKeyEventHandler((e) => {
     if (e.type !== 'keydown') return true;
     // Yazarken süre baştan başlar: yarım yazılmış mesajın üstüne terminal kapanmasın.
-    if (!(Date.now() - s.etkin < 60000)) { s.etkin = Date.now(); sohbetIstegi(s.kisi, 'etkin').catch(() => {}); }
+    if (s.kisi !== GULO.id && !(Date.now() - s.etkin < 60000)) { s.etkin = Date.now(); sohbetIstegi(s.kisi, 'etkin').catch(() => {}); }
     const k = e.key.toLowerCase();
     if (e.ctrlKey && !e.altKey && k === 'v') return false; // tarayıcının yapıştırması çalışır
     if (e.ctrlKey && !e.altKey && k === 'c' && term.hasSelection()) { e.preventDefault(); navigator.clipboard.writeText(term.getSelection()).catch(() => {}); term.clearSelection(); return false; }
@@ -111,6 +115,7 @@ function baglan(s, P, a, zorla) {
 export async function terminalKapatSor(kisi, sohbet) {
   const uyari = sohbet?.calisiyor ? 'Şu an süren işi yarıda kalır. ' : sohbet?.terminalIs > 0 ? 'Bekleyen ya da zamanlanmış bir işi var, kapatırsan o iş durur. ' : '';
   if (!await onay({ baslik: 'Terminal kapansın mı?', metin: `${uyari}Konuşma silinmez, tıklayınca kaldığı yerden açılır.`, evet: 'Kapat', tehlikeli: !!uyari })) return false;
+  if (kisi === GULO.id) { if (su?.kisi === kisi && su.ws?.readyState === 1) su.ws.send(JSON.stringify({ t: 'kapat' })); return true; }
   sohbetIstegi(kisi, 'terminalKapat').catch(() => toast('Gönderilemedi, tekrar dene'));
   return true;
 }

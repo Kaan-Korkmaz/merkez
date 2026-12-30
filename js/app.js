@@ -9,7 +9,7 @@ import { LOGO, ikon } from './ikon.js';
 import { $, h, toast, onay, baglantiMenusu } from './ui.js';
 import { listeCiz, genisDinle, NOTLARIM, anaSayfada } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
-import { terminalAc, terminalBirak, terminalVeri, terminalKur, terminalKapatSor, bilgisayar, ikinciPc } from './ekran/terminal.js';
+import { terminalAc, terminalBirak, terminalVeri, terminalKur, terminalKapatSor, bilgisayar, ikinciPc, terminalVar, GULO } from './ekran/terminal.js';
 import { guloSayfa, guloCiz } from './ekran/gulo.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
 import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc, detayKapat, masaSayisi, oncelikSayisi, sekreterMailleri, hepsi, mailAc } from './ekran/sekreter.js';
@@ -18,7 +18,7 @@ import { sesDestegi } from './ses.js';
 import { soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.27.0';
+export const SURUM = '2.28.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -58,7 +58,7 @@ const kabuk = () => `
     <div id="perde"></div><aside id="kagit" aria-label="Durum ve işler"></aside>
   </div>`;
 
-const bul = (id) => (id === NOTLARIM.id ? NOTLARIM : veri?.projeler.find((p) => p.id === id));
+const bul = (id) => (id === NOTLARIM.id ? NOTLARIM : id === GULO.id ? (terminalVar(GULO.id) ? GULO : null) : veri?.projeler.find((p) => p.id === id));
 // Adres geçmişe eklenmez: iPhone'un kendi kenar kaydırması bizim geçişle çakışmasın.
 const adres = (id) => history.replaceState(null, '', id ? `#/s/${id}` : sayfa ? '#/sekreter' : '#/');
 const sayfaKoy = (acik) => { sayfa = acik; $('#kok').classList.toggle('sek-acik', acik); };
@@ -69,7 +69,8 @@ function ac(id) {
   kagitKapat();
   if (acikSohbet() !== id) { terminalBirak(); sohbetAc(p); }
   sayfaKoy(id === 'sekreter' && sayfa); // sayfasından açılan sohbet kapanınca o sayfaya dönülür
-  sekmeGit(SABIT.includes(id) || (sekme === 'ana' && anaSayfada(id)) ? 'ana' : 'projeler');
+  $('#kok').classList.toggle('pc-terminal', terminalli(id) || bilgisayar());
+  sekmeGit(id === GULO.id ? 'gulo' : SABIT.includes(id) || (sekme === 'ana' && anaSayfada(id)) ? 'ana' : 'projeler');
   $('#kok').classList.add('sohbet-acik');
   katlar('#sohbet', sayfa ? '#sek' : '#liste');
   adres(id); git(0); guncelle();
@@ -84,7 +85,7 @@ function sekreterAc(bolum = 'mail') {
   katlar('#sek', '#liste'); adres(null); git(0); guncelle();
 }
 // Bilgisayarda herkes (Sekreter dahil) gerçek terminaldir, sohbet hiç görünmez; telefonda yalnız sohbet açılır (Kaan 2026-12-30).
-const terminalli = (id) => bilgisayar() && id !== NOTLARIM.id;
+const terminalli = (id) => terminalVar(id) && id !== NOTLARIM.id;
 const sec = (id) => ac(id);
 function geri() {
   if (acikSohbet()) {
@@ -130,8 +131,8 @@ function sekmeGit(yeni, yumusak = false) {
 function sayfalarKur() {
   const k = $('.sayfalar');
   let hedefte = 0;
-  $('#liste-sekme').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.sekme === 'gm') { sec('gm'); return; } hedefte = Date.now(); if (b.dataset.sekme === sekme) $(`[data-sayfa=${sekme}]`).scrollTo({ top: 0, behavior: 'smooth' }); sekmeGit(b.dataset.sekme, true); };
-  $('#sek-sekme').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.sekme === 'gm') { sec('gm'); return; } hedefte = Date.now(); sekmeGit(b.dataset.sekme); git(1); sayfaKoy(false); adres(null); guncelle(); };
+  $('#liste-sekme').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.sekme === 'gm' || (b.dataset.sekme === 'gulo' && bul('gulo'))) { sec(b.dataset.sekme); return; } hedefte = Date.now(); if (b.dataset.sekme === sekme) $(`[data-sayfa=${sekme}]`).scrollTo({ top: 0, behavior: 'smooth' }); sekmeGit(b.dataset.sekme, true); };
+  $('#sek-sekme').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.sekme === 'gm' || (b.dataset.sekme === 'gulo' && bul('gulo'))) { sec(b.dataset.sekme); return; } hedefte = Date.now(); sekmeGit(b.dataset.sekme); git(1); sayfaKoy(false); adres(null); guncelle(); };
   k.addEventListener('scroll', () => {
     if (Date.now() - hedefte < 600 || !k.clientWidth) return;
     const y = SAYFALAR[Math.round(k.scrollLeft / k.clientWidth)];

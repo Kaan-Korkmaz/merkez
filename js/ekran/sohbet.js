@@ -142,7 +142,7 @@ function ciz() {
   const bd = $('#b-durum'), dm = acik === NOTLARIM.id ? 'Yalnız sana görünür' : proje.ceo && proje.ceo !== proje.ad ? proje.ceo : pcAcikMi(veri.pc) ? 'Hazır' : PC_YAZI[pcDurumu(veri.pc)], ek = s?.terminal && acik !== NOTLARIM.id && pcAcikMi(veri.pc) ? ' • terminal açık' : '';
   if (bd.textContent !== dm + ek) bd.textContent = dm + ek;
   $('#sohbet').classList.toggle('calisiyor', calisiyor);
-  $('#sohbet').classList.toggle('t-acik', !!ek);
+  if (acik !== 'gulo') $('#sohbet').classList.toggle('t-acik', !!ek); // Gülo'da terminal.js söyler
   kalanYaz();
   dugme();
   if (okunmadi(s) && gorunur()) okunduYaz(acik);
@@ -183,7 +183,7 @@ export function sohbetAc(p) {
   acik = p.id; proje = p; mesajlar = []; ilk = true; adet = 60; dahaVar = false;
   $('#sohbet').style.setProperty('--renk', renk(p)); $('#sohbet').dataset.kisi = p.id;
   $('#b-simge').innerHTML = simge(p.id); $('#b-ad').textContent = p.ad;
-  const not = p.id === NOTLARIM.id;
+  const not = p.id === NOTLARIM.id || p.id === 'gulo'; // Merkez sohbeti olmayanlar
   $('#ayrinti').style.visibility = not ? 'hidden' : ''; $('#yazi .atac').style.visibility = not ? 'hidden' : '';
   const t = taslaklar.get(p.id);
   dosya.temizle(); if (t?.dosyalar.length) dosya.geriKoy(t.dosyalar);
