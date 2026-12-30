@@ -95,7 +95,7 @@ function kariyerCiz() {
 function notCiz() {
   const l = yerde('not');
   return `<form class="cevap" data-not><textarea name="metin" rows="1" placeholder="Yeni not" aria-label="Yeni not" enterkeyhint="done"></textarea><button type="submit" class="yuv gonder" aria-label="Notu ekle">${cizgi('<path d="M12 5v14M5 12h14"/>')}</button></form>
-    ${l.length ? `<ul class="notlar">${l.map((k) => `<li class="renkli" ${kimin(k).stil}><button type="button" class="tik" data-bitti="${h(k.id)}" aria-label="Bitti">${cizgi('<path d="M6 12.5l4 4 8-9"/>')}</button><div><p class="m-kim">${kimin(k).simge}<span>${h(kimin(k).ad)}</span></p><b>${h(k.metin)}</b>${k.alt ? `<p>${h(k.alt)}</p>` : ''}<div class="secim"><button type="button" data-tasi="masa" data-id="${h(k.id)}">Masaya al</button></div></div></li>`).join('')}</ul>` : bos('Sonraya bıraktığın not yok. Masa’daki bir nota “Low Prio” dersen burada durur.')}`;
+    ${l.length ? `<section class="masa-notlar">${l.map((k) => `<article ${kimin(k).stil}><p class="m-kim">${kimin(k).simge}<span>${h(kimin(k).ad)}</span></p><button type="button" class="m-ozet" data-uzat aria-expanded="false">${h(k.metin)}</button>${k.alt ? `<p class="kucuk">${h(k.alt)}</p>` : ''}<div class="secim"><button type="button" data-tasi="masa" data-id="${h(k.id)}">Masaya al</button><button type="button" data-bitti="${h(k.id)}">Yaptım</button><button type="button" data-notsil="${h(k.id)}">Sil</button></div></article>`).join('')}</section>` : bos('Sonraya bıraktığın not yok. Masa’daki bir nota “Low Prio” dersen burada durur.')}`;
 }
 function uyelikCiz() {
   const l = uyelikler().map((a) => ({ a, y: yenilenme(a) })), canli = l.filter((x) => !x.y.bitmis).sort((x, y) => (x.y.tarih || '9').localeCompare(y.y.tarih || '9')), biten = l.filter((x) => x.y.bitmis), t = aylikToplam(l.map((x) => x.a));
@@ -215,11 +215,11 @@ function notTasi(id, yer) {
   const tasi = (y) => (genel.ileride.some((x) => x.id === id) ? ileriYer : notYeri)(id, y).catch(() => toast('Kaydedilemedi, tekrar dene'));
   tasi(yer); toast({ oncelik: 'Öncelikli’ye geçti', masa: 'Masaya alındı', not: 'Low Prio’ya geçti' }[yer], () => tasi(eski));
 }
-// Silmek her yerde, bitirmek yalnız Öncelikli'de sorulur: yanlış dokunuşla iş kaybolmasın.
+// Silmek her yerde, bitirmek Öncelikli'de ve Low Prio'da sorulur: yanlış dokunuşla iş kaybolmasın.
 const eminMi = (sil, metin, ek = '') => onay({ baslik: sil ? 'Silmek istiyor musun?' : 'Bu iş kesin bitti mi?', metin: `${metin.length > 140 ? metin.slice(0, 139).trimEnd() + '…' : metin}${sil && ek ? `\n\n${ek}` : ''}`, evet: sil ? 'Sil' : 'Evet, bitti', hayir: 'Vazgeç' });
 async function kapatSor(id, sil = false) {
   const n = hepsi().find((x) => x.id === id);
-  if (n && (!(sil || n.yer === 'oncelik') || await eminMi(sil, n.metin))) notKapat(id, sil);
+  if (n && (!(sil || n.yer !== 'masa') || await eminMi(sil, n.metin))) notKapat(id, sil);
 }
 // Yaptım ya da Sil: not nerede duruyorsa oradan kalkar. Mailden gelen notta mailin kendisi silinmez.
 function notKapat(id, sil = false) {

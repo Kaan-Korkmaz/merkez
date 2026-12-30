@@ -396,9 +396,9 @@ body{font-family:Roboto,-apple-system,'Segoe UI',system-ui,sans-serif}
 #b-enalt.gor{opacity:1;transform:none;visibility:visible}
 .bolum:has(.sayi:not(:empty)) .orta{padding-right:36px}
 .m-kim{display:flex;align-items:center;gap:9px;font-size:14.5px!important;font-weight:500;color:color-mix(in srgb,var(--renk) 72%,#fff)!important;margin-bottom:7px}.m-kim .simge{width:28px;height:28px;border-radius:8px;flex:none}.m-kim .simge .ikon{width:17px;height:17px}
-.masa-notlar article,.notlar li.renkli{border:1px solid color-mix(in srgb,var(--renk) 42%,var(--zemin));background:color-mix(in srgb,var(--renk) 11%,var(--yuzey))}
-.notlar li.renkli{border-radius:14px;padding:8px 14px 12px 6px;margin-bottom:10px}
+.masa-notlar article{border:1px solid color-mix(in srgb,var(--renk) 42%,var(--zemin));background:color-mix(in srgb,var(--renk) 11%,var(--yuzey))}
 .ana-cubuk [data-sekme=gm][aria-selected=true]{color:#e8b64c}.ana-cubuk [data-sekme=gm].calisan:not(.yeni) i{transform:scale(1);background:var(--yesil,#5fd38d)}
 .masa-notlar .secim button:not(:first-child){border-color:color-mix(in srgb,var(--renk) 45%,var(--yuzey))}
 .masa-notlar .secim{gap:7px}.masa-notlar .secim button{padding:0 11px;font-size:14.5px}
 #kok{overflow:clip}
+.cevap+.masa-notlar{margin-top:14px}
