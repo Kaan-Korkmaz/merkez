@@ -1,12 +1,14 @@
-// Gülo sekmesi (Kaan 2026-12-30): proje 2. PC'de durur, dosyaları orada kalır. Terminali yalnız o bilgisayarda açılır.
+// Gülo (Kaan 2026-12-30): proje 2. PC'de durur, dosyaları orada kalır. 2. PC'de üstte sekmesi vardır; telefonda ve Main PC'de Projeler'de bir satırdır.
 import { pcListesi } from '../model.js';
 import { ikon } from '../ikon.js';
-import { $ } from '../ui.js';
 
-export const guloSayfa = (burada) => `<div class="kay" data-sayfa="gulo"><section class="gulo"><span class="simge">${ikon('gulo')}</span><h2>Gülo</h2>
-  ${burada ? `<p>Dosyaları bu bilgisayarın masaüstündeki Gülo klasöründe durur.</p>` : '<p>Bu proje 2. PC\'de duruyor, terminali orada açılır.</p><p id="gulo-pc"></p>'}
-  <p>Öbür bilgisayara dosya geçirmek için Ortak klasörüne at.</p></section></div>`;
-export function guloCiz(pc) {
-  const e = $('#gulo-pc'); if (!e) return;
-  const m = `2. PC şu an ${pcListesi(pc)[1].yazi}.`; if (e.textContent !== m) e.textContent = m;
+export const guloSayfa = () => `<div class="kay" data-sayfa="gulo"><section class="gulo"><span class="simge">${ikon('gulo')}</span><h2>Gülo</h2>
+  <p>Dosyaları bu bilgisayarın masaüstündeki Gülo klasöründe durur.</p><p>Öbür bilgisayara dosya geçirmek için Ortak klasörüne at.</p></section></div>`;
+export function guloBilgi(pc) {
+  const d = document.createElement('dialog');
+  d.className = 'onay bag';
+  d.innerHTML = `<h2>Gülo</h2><p>Bu proje 2. PC'de duruyor, terminali orada açılır. 2. PC şu an ${pcListesi(pc)[1].yazi}.</p><div class="bag-dugmeler"><button type="button" class="onay-evet">Tamam</button></div>`;
+  document.body.append(d); d.addEventListener('close', () => d.remove());
+  d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('button')) d.close(); });
+  d.showModal();
 }

@@ -3,7 +3,7 @@ import { sohbetSirasi, okunmadi, pcDurumu, pcListesi, renkGuvenli, SABIT, calisi
 import { $, onay, toast } from '../ui.js';
 import { anaSayfadanKaldir } from '../sohbet-veri.js';
 import { ikon } from '../ikon.js';
-import { bilgisayar } from './terminal.js';
+import { bilgisayar, ikinciPc, GULO } from './terminal.js';
 
 export const NOTLARIM = { id: 'ileride', ad: 'Notlarım', renk: '#96a3b5' };
 const satirlar = new Map();
@@ -128,7 +128,7 @@ export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumA
   $('#zil i').classList.toggle('var', zil > 0);
   yerlestir($('#yan'), genis.matches ? yan : []);
   yerlestir($('#ana-satirlar'), [B_EKIP, ...sabit, ...(genis.matches ? son : [...(oncelikVar ? [oncelikKutu] : []), ...son, B_MASA, bolumKutu])]);
-  yerlestir($('#proje-satirlar'), hepsi.filter(projede).map((p) => ciz(p)));
+  yerlestir($('#proje-satirlar'), [...hepsi.filter(projede), ...(ikinciPc() ? [] : [{ ...GULO, ceo: `2. PC'de, şu an ${pcListesi(d.pc)[1].yazi}` }])].map((p) => ciz(p)));
 }
 function yerlestir(kutu, dizi) {
   const eski = [...kutu.children];

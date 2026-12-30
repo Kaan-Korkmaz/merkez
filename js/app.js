@@ -10,7 +10,7 @@ import { $, h, toast, onay, baglantiMenusu } from './ui.js';
 import { listeCiz, genisDinle, NOTLARIM, anaSayfada } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
 import { terminalAc, terminalBirak, terminalVeri, terminalKur, terminalKapatSor, bilgisayar, ikinciPc, terminalVar, GULO } from './ekran/terminal.js';
-import { guloSayfa, guloCiz } from './ekran/gulo.js';
+import { guloSayfa, guloBilgi } from './ekran/gulo.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
 import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc, detayKapat, masaSayisi, oncelikSayisi, sekreterMailleri, hepsi, mailAc } from './ekran/sekreter.js';
 import { araAc } from './ekran/ara.js';
@@ -18,13 +18,13 @@ import { sesDestegi } from './ses.js';
 import { soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.30.0';
+export const SURUM = '2.31.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
 const cizgi = (d, kalin = 2) => `<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${kalin}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 // Alt çubuk Sekreter'in bölümlerinde de aynıdır: her yerden Genel Müdür, Ana sayfa ve Projeler'e dönülür.
-const altCubuk = (kimlik) => `<nav class="sekmeler ana-cubuk" id="${kimlik}" role="tablist" aria-label="Merkez">${[['gm', 'gm', 'Genel Müdür'], ['ana', 'ev', 'Ana sayfa'], ['projeler', 'klasor', 'Projeler'], ['gulo', 'gulo', 'Gülo']].map(([id, i, ad]) => `<button type="button" role="tab" data-sekme="${id}">${ikon(i)}<i></i><span>${ad}</span></button>`).join('')}</nav>`;
+const altCubuk = (kimlik) => `<nav class="sekmeler ana-cubuk" id="${kimlik}" role="tablist" aria-label="Merkez">${[['gm', 'gm', 'Genel Müdür'], ['ana', 'ev', 'Ana sayfa'], ['projeler', 'klasor', 'Projeler'], ...(ikinciPc() ? [['gulo', 'gulo', 'Gülo']] : [])].map(([id, i, ad]) => `<button type="button" role="tab" data-sekme="${id}">${ikon(i)}<i></i><span>${ad}</span></button>`).join('')}</nav>`;
 const kabuk = () => `
   <div id="kok">
     <section class="kat" id="liste"><header class="ust"><h1>${LOGO}<span>Merkez</span></h1><div class="pcler" id="pc" role="status" aria-label="Bilgisayarlar"><span class="pc"><i></i><b></b> <span></span></span><span class="pc"><i></i><b></b> <span></span></span></div>
@@ -32,7 +32,7 @@ const kabuk = () => `
       <div class="sayfalar">
         <div class="kay" data-sayfa="ana"><div id="kur-davet"></div><div id="davet"></div><nav id="ana-satirlar" aria-label="Sekreter ve FikirBulucu"></nav></div>
         <div class="kay" data-sayfa="projeler"><nav id="proje-satirlar" aria-label="Projeler"></nav></div>
-        ${guloSayfa(ikinciPc())}
+        ${ikinciPc() ? guloSayfa() : ''}
       </div>
       <aside class="kay" id="yan" aria-label="Öncelikli işler ve Sekreter"></aside>
       <button type="button" id="ayar">${ikon('ayar')}Ayarlar</button>
@@ -86,7 +86,7 @@ function sekreterAc(bolum = 'mail') {
 }
 // Bilgisayarda herkes (Sekreter dahil) gerçek terminaldir, sohbet hiç görünmez; telefonda yalnız sohbet açılır (Kaan 2026-12-30).
 const terminalli = (id) => terminalVar(id) && id !== NOTLARIM.id;
-const sec = (id) => ac(id);
+const sec = (id) => (id === GULO.id && !bul(id) ? guloBilgi(veri.pc) : ac(id));
 function geri() {
   if (acikSohbet()) {
     terminalBirak(); sohbetKapat(); $('#kok').classList.remove('sohbet-acik');
@@ -121,7 +121,7 @@ function ayarlar() {
   d.showModal();
 }
 // Ana sayfa ve Projeler yan yana durur: parmakla kaydırılır ya da alttan seçilir. Genel Müdür sekmesi sayfa değil, sohbetidir.
-const SAYFALAR = ['ana', 'projeler', 'gulo'];
+const SAYFALAR = ['ana', 'projeler', ...(ikinciPc() ? ['gulo'] : [])];
 const sekmeIsaretle = () => document.querySelectorAll('.ana-cubuk button:not([data-sekme=gm])').forEach((b) => b.setAttribute('aria-selected', b.dataset.sekme === sekme));
 function sekmeGit(yeni, yumusak = false) {
   sekme = yeni; sekmeIsaretle();
@@ -150,7 +150,7 @@ function guncelle() {
   sekreterVeri(sekVeri, { pc: pcDurumu(veri.pc) !== 'kapali', okunmadi: okunmadi(sk ?? {}), ileride: veri.ileride, projeler: veri.projeler, isler: veri.notlar });
   const bolumde = sayfa && !acikSohbet();
   listeCiz(veri, sohbetler, acikSohbet(), sec, { soru: soruSayisi(veri), zil: soruSayisi(veri) + masaSayisi() + oncelikSayisi(), bolumler: sekreterBolumleri(!!sekVeri), acikBolum: bolumde ? acikBolum() : null, bolumAc: sekreterAc });
-  sohbetVeri(veri, sohbetler); terminalVeri(sohbetler); guloCiz(veri.pc);
+  sohbetVeri(veri, sohbetler); terminalVeri(sohbetler);
   const n = Object.values(sohbetler).filter(okunmadi).length;
   if (n) navigator.setAppBadge?.(n).catch(() => {}); else navigator.clearAppBadge?.().catch(() => {});
 }
