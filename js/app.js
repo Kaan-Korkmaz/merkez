@@ -11,13 +11,13 @@ import { listeCiz, genisDinle, NOTLARIM, anaSayfada } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
 import { terminalAc, terminalBirak, terminalVeri, terminalKur, bilgisayar } from './ekran/terminal.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
-import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc, detayKapat, masaSayisi, oncelikSayisi, sekreterMailleri, notlar, mailAc } from './ekran/sekreter.js';
+import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc, detayKapat, masaSayisi, oncelikSayisi, sekreterMailleri, hepsi, mailAc } from './ekran/sekreter.js';
 import { araAc } from './ekran/ara.js';
 import { sesDestegi } from './ses.js';
 import { soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.20.0';
+export const SURUM = '2.21.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -96,10 +96,10 @@ function geri() {
 
 // Arama: projeler, notlar ve mailler. Seçilen kayıt kendi ekranında açılır.
 function ara() {
-  araAc([...veri.projeler.map((p) => ({ tur: 'proje', id: p.id, ad: p.ad, alt: p.ceo !== p.ad ? p.ceo : '' })), ...notlar().map((n) => ({ tur: 'not', ad: n.metin, alt: n.alt || n.proje })), ...sekreterMailleri().map((m) => ({ tur: 'mail', ...m }))], (x) => {
+  araAc([...veri.projeler.map((p) => ({ tur: 'proje', id: p.id, ad: p.ad, alt: p.ceo !== p.ad ? p.ceo : '' })), ...hepsi().map((n) => ({ tur: 'not', yer: n.yer, ad: n.metin, alt: n.alt || n.proje })), ...sekreterMailleri().map((m) => ({ tur: 'mail', ...m }))], (x) => {
     if (x.tur === 'proje') sec(x.id);
     else if (x.tur === 'mail') { sekreterAc('mail'); mailAc(x.id); }
-    else sekreterAc('not');
+    else sekreterAc(x.yer);
   });
 }
 // Ayarlar: bildirim, yenileme ve çıkış.

@@ -33,12 +33,15 @@ export function neZaman(s, bugun = gunYaz()) {
   return gunOku(s).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', ...(Math.abs(f) > 300 ? { year: 'numeric' } : {}) });
 }
 export const ASAMA = { basvuruldu: 'Başvuruldu', incelendi: 'İncelendi', gorusme: 'Görüşme', teklif: 'Teklif', olumsuz: 'Olumsuz', ilan: 'İlan', mesaj: 'Mesaj' };
-// Notlar tek listedir: Merkez'e yazılanlar (ileride) ve Sekreter'in kartları. Notlar sayfası ve Masa aynı listeyi gösterir, en yeni üstte.
+// Notlar tek listedir: Merkez'e yazılanlar (ileride) ve Sekreter'in kartları. Yeri: oncelikli → Öncelikli, sonra → Low Prio, ikisi de değilse Masa. En yeni üstte.
+const yeri = (x) => (x.oncelikli ? 'oncelik' : x.sonra ? 'not' : 'masa');
+// Kaan'ın Notlar'a kendi yazdığı kartın kimliği "n-" ile başlamaz (o, Sekreter'in defterinden gelendir).
+const kartSahibi = (k) => k.projeId ?? (k.tur === 'mail' || k.id.startsWith('n-') ? 'sekreter' : null);
 export function tumNotlar(ileride, kartlar, projeler = []) {
   const ms = (t) => t?.toMillis?.() ?? 0, ad = (id) => (id ? projeler.find((p) => p.id === id)?.ad ?? '' : '');
   const kartMs = (k) => ms(k.zaman) || (k.tur === 'not' && k.id.startsWith('n-') ? parseInt(k.id.slice(2), 36) : Date.parse(k.tarih)) || 0;
-  return [...ileride.filter((x) => x.durum !== 'bitti').map((x) => ({ id: x.id, kart: false, metin: x.metin, alt: '', oncelikli: !!x.oncelikli, projeId: x.projeId ?? null, proje: ad(x.projeId), ms: ms(x.olusturma) })),
-    ...kartlar.filter((k) => k.durum === 'not').map((k) => ({ id: k.id, kart: true, metin: k.tur === 'not' ? k.metin : k.notMetni || k.baslik, alt: k.tur === 'not' ? '' : k.notMetni ? k.baslik : k.ozet, mail: k.tur === 'mail', oncelikli: !!k.oncelikli, projeId: k.projeId ?? 'sekreter', proje: ad(k.projeId ?? 'sekreter'), ms: kartMs(k) }))].sort((a, b) => b.ms - a.ms);
+  return [...ileride.filter((x) => x.durum !== 'bitti').map((x) => ({ id: x.id, kart: false, metin: x.metin, alt: '', yer: yeri(x), projeId: x.projeId ?? null, proje: ad(x.projeId), ms: ms(x.olusturma) })),
+    ...kartlar.filter((k) => k.durum === 'not').map((k) => ({ id: k.id, kart: true, metin: k.tur === 'not' ? k.metin : k.notMetni || k.baslik, alt: k.tur === 'not' ? '' : k.notMetni ? k.baslik : k.ozet, mail: k.tur === 'mail', yer: yeri(k), projeId: kartSahibi(k), proje: ad(kartSahibi(k)), ms: kartMs(k) }))].sort((a, b) => b.ms - a.ms);
 }
 // Öncelikliler: yapılana ya da silinene kadar durur; en eskiden beri bekleyen en üstte.
 export const oncelikliler = (kartlar) => kartlar.filter((k) => k.durum === 'oncelik').sort((a, b) => String(a.tarih).localeCompare(String(b.tarih)));

@@ -400,3 +400,5 @@ body{font-family:Roboto,-apple-system,'Segoe UI',system-ui,sans-serif}
 .notlar li.renkli{border-radius:14px;padding:8px 14px 12px 6px;margin-bottom:10px}
 .ana-cubuk [data-sekme=gm][aria-selected=true]{color:#e8b64c}.ana-cubuk [data-sekme=gm].calisan:not(.yeni) i{transform:scale(1);background:var(--yesil,#5fd38d)}
 .masa-notlar .secim button:not(:first-child){border-color:color-mix(in srgb,var(--renk) 45%,var(--yuzey))}
+.masa-notlar .secim{gap:7px}.masa-notlar .secim button{padding:0 11px;font-size:14.5px}
+#kok{overflow:clip}

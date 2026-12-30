@@ -11,7 +11,7 @@ import { firebaseConfig } from './firebase-config.js';
 import { varsayilanProjeler, DOSYA_SINIR } from './model.js';
 import { tazeleyici } from './baglanti.js';
 
-const SURUM = '2.20.0';
+const SURUM = '2.21.0';
 
 const fb = initializeApp(firebaseConfig);
 const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
@@ -155,6 +155,10 @@ export function ileriEkle(metin, kaynak = 'ben', projeId = null) {
 
 export function ileriDurum(id, yeni) {
   return updateDoc(doc(db, 'merkez', UID, 'ileride', id), { durum: yeni });
+}
+
+export function ileriYer(id, yer) {
+  return updateDoc(doc(db, 'merkez', UID, 'ileride', id), { oncelikli: yer === 'oncelik', sonra: yer === 'not' });
 }
 
 // Silinen not geri alınınca aynı kimlik ve tarihle döner.
