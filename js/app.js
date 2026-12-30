@@ -17,7 +17,7 @@ import { sesDestegi } from './ses.js';
 import { soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.25.0';
+export const SURUM = '2.26.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -26,7 +26,7 @@ const cizgi = (d, kalin = 2) => `<svg class="ikon" viewBox="0 0 24 24" fill="non
 const altCubuk = (kimlik) => `<nav class="sekmeler ana-cubuk" id="${kimlik}" role="tablist" aria-label="Merkez">${[['gm', 'gm', 'Genel Müdür'], ['ana', 'ev', 'Ana sayfa'], ['projeler', 'klasor', 'Projeler']].map(([id, i, ad]) => `<button type="button" role="tab" data-sekme="${id}">${ikon(i)}<i></i><span>${ad}</span></button>`).join('')}</nav>`;
 const kabuk = () => `
   <div id="kok">
-    <section class="kat" id="liste"><header class="ust"><h1>${LOGO}<span>Merkez</span></h1><span class="pc" id="pc"><i></i><span></span></span>
+    <section class="kat" id="liste"><header class="ust"><h1>${LOGO}<span>Merkez</span></h1><div class="pcler" id="pc" role="status" aria-label="Bilgisayarlar"><span class="pc"><i></i><b></b> <span></span></span><span class="pc"><i></i><b></b> <span></span></span></div>
         <div class="ust-sag"><button type="button" class="yuv ara-ac" id="ara" aria-label="Merkez'de ara">${ikon('ara')}<span>Merkez'de ara…</span></button>${sesDestegi() && !bilgisayar() ? `<button type="button" class="yuv" id="konus" aria-label="Genel Müdür'e konuşarak yaz">${ikon('mik')}</button>` : ''}<button type="button" class="yuv" id="zil" aria-label="Sana sorulanlar">${ikon('zil')}<i></i></button></div></header>
       <div class="sayfalar">
         <div class="kay" data-sayfa="ana"><div id="kur-davet"></div><div id="davet"></div><nav id="ana-satirlar" aria-label="Sekreter ve FikirBulucu"></nav></div>

@@ -71,6 +71,14 @@ export function pcDurumu(pc, simdiMs = Date.now()) {
 }
 export const PC_YAZI = { acik: 'PC açık', kapali: 'PC kapalı', baglaniyor: 'Bağlanıyor' };
 
+// Ana ekrandaki iki bilgisayar. 2. PC'nin haberi Main PC'den gelir: Main PC kapalıysa 2. PC bilinemez.
+export function pcListesi(pc, simdiMs = Date.now()) {
+  const d = pcDurumu(pc, simdiMs), i = pc?.pc2;
+  const iki = !i ? 'yok' : d !== 'acik' ? 'bilinmiyor' : !i.acik ? 'kapali' : i.calisiyor ? 'calisiyor' : 'acik';
+  return [{ ad: 'Main PC', durum: d, yazi: { acik: 'açık', kapali: 'kapalı', baglaniyor: 'bağlanıyor' }[d] },
+    { ad: '2. PC', durum: iki, yazi: { yok: 'kurulmadı', bilinmiyor: 'bilinmiyor', kapali: 'kapalı', acik: 'açık', calisiyor: 'edit yapıyor' }[iki] }];
+}
+
 // "Tüm notları işleme al" için: henüz sıraya alınmamış açık notlar.
 export function islenecekSayisi(notlar) {
   return notlar.filter((n) => n.durum === 'acik' && !n.kuyruk).length;

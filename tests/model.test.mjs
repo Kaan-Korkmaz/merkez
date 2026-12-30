@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  varsayilanProjeler, projeOzeti, bugunBekleyen, notOzet, sonrakiDurum, pcAcikMi, pcDurumu, raporMaddeleri, sonIslem,
+  varsayilanProjeler, projeOzeti, bugunBekleyen, notOzet, sonrakiDurum, pcAcikMi, pcDurumu, pcListesi, raporMaddeleri, sonIslem,
 } from '../js/model.js';
 
 const D = 'C:\\Users\\xxx\\Desktop\\';
@@ -263,4 +263,15 @@ test('ana sayfada aktif proje: çalışan ya da son 1 saatte konuşulan; Bitti d
   assert.equal(calisiyorMu('b', undefined, pc, n), true);
   assert.equal(calisiyorMu('c', {}, pc, n), false);
   assert.equal(calisiyorMu('a', { calisiyor: true }, { sonGorulmeMs: n - 1e6, teyitMs: n }, n), false);
+});
+
+test('pcListesi: Main PC ve 2. PC', () => {
+  const t = 1e9, pc = (pc2, yas = 0) => ({ sonGorulmeMs: t - yas, teyitMs: t, pc2 });
+  const iki = (p) => pcListesi(p, t).map((x) => x.yazi);
+  assert.deepEqual(iki(pc(null)), ['açık', 'kurulmadı']);
+  assert.deepEqual(iki(pc({ acik: true })), ['açık', 'açık']);
+  assert.deepEqual(iki(pc({ acik: true, calisiyor: true })), ['açık', 'edit yapıyor']);
+  assert.deepEqual(iki(pc({ acik: false, calisiyor: true })), ['açık', 'kapalı']);
+  assert.deepEqual(iki(pc({ acik: true }, 10 * 60000)), ['kapalı', 'bilinmiyor']);
+  assert.deepEqual(iki(null), ['bağlanıyor', 'kurulmadı']);
 });

@@ -1,5 +1,5 @@
 // Kişi listesi. Satırlar bir kez kurulur; veri gelince yalnız değişen yazı ve sıra güncellenir.
-import { sohbetSirasi, okunmadi, pcDurumu, PC_YAZI, renkGuvenli, SABIT, calisiyorMu, aktifMi } from '../model.js';
+import { sohbetSirasi, okunmadi, pcDurumu, pcListesi, renkGuvenli, SABIT, calisiyorMu, aktifMi } from '../model.js';
 import { $, onay, toast } from '../ui.js';
 import { anaSayfadanKaldir } from '../sohbet-veri.js';
 import { ikon } from '../ikon.js';
@@ -87,8 +87,12 @@ function bolumCiz(l, acik, sec) {
 export const genisDinle = (fn) => [genis, masaustu].forEach((m) => m.addEventListener('change', fn));
 export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumAc, soru, zil }) {
   sonVeri = { d, sohbetler };
-  const pc = pcDurumu(d.pc), hepsi = sohbetSirasi(d.projeler, sohbetler), projede = (p) => !SABIT.includes(p.id);
-  yaz($('#pc span'), PC_YAZI[pc]); $('#pc').classList.toggle('acik', pc === 'acik');
+  const hepsi = sohbetSirasi(d.projeler, sohbetler), projede = (p) => !SABIT.includes(p.id);
+  pcListesi(d.pc).forEach((x, i) => {
+    const e = $('#pc').children[i], acik = x.durum === 'acik' || x.durum === 'calisiyor';
+    yaz(e.querySelector('b'), x.ad); yaz(e.querySelector('span'), x.yazi);
+    e.classList.toggle('acik', acik); e.classList.toggle('kapali', x.durum === 'kapali');
+  });
   const isaret = (id, yeni) => document.querySelectorAll(`.ana-cubuk [data-sekme=${id}]`).forEach((b) => b.classList.toggle('yeni', yeni));
   const okunmamis = (f) => hepsi.some((p) => f(p) && okunmadi(sohbetler[p.id]) && acikId !== p.id);
   isaret('projeler', okunmamis(projede));

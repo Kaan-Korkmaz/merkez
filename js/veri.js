@@ -11,7 +11,7 @@ import { firebaseConfig } from './firebase-config.js';
 import { varsayilanProjeler, DOSYA_SINIR } from './model.js';
 import { tazeleyici } from './baglanti.js';
 
-const SURUM = '2.25.0';
+const SURUM = '2.26.0';
 
 const fb = initializeApp(firebaseConfig);
 const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
@@ -90,7 +90,7 @@ export function baslat(uid) {
     onSnapshot(doc(db, 'merkez', uid, 'ayar', 'pc'), { includeMetadataChanges: true }, (d) => {
       if (!d.metadata.fromCache) { teyitMs = Date.now(); durum.agYok = false; }
       const v = d.data({ serverTimestamps: 'estimate' });
-      durum.pc = v ? { teyitMs, sonGorulmeMs: zaman(v.sonGorulme) || null, ad: v.ad, gmTerminal: v.gmTerminal ?? 0, terminaller: v.terminaller ?? [] } : null;
+      durum.pc = v ? { teyitMs, sonGorulmeMs: zaman(v.sonGorulme) || null, ad: v.ad, gmTerminal: v.gmTerminal ?? 0, terminaller: v.terminaller ?? [], pc2: v.pc2 ?? null } : null;
       yay();
     }, () => {}),
   ];
