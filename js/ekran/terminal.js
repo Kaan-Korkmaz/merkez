@@ -5,7 +5,11 @@ import { SABIT } from '../model.js';
 import { $, onay, toast } from '../ui.js';
 import { sohbetIstegi } from '../sohbet-veri.js';
 
-export const bilgisayar = () => /Windows/.test(navigator.userAgent) && matchMedia('(pointer: fine)').matches;
+// 2. PC'de terminal yoktur (hepsi Main PC'de çalışır), orada telefondaki gibi sohbet açılır. Kurulum Merkez'i bir kez ?pc=2 ile açar, tarayıcı bunu hatırlar.
+const pcNo = new URLSearchParams(location.search).get('pc');
+try { if (pcNo === '2') localStorage.setItem('ikinci-pc', '1'); else if (pcNo === '1') localStorage.removeItem('ikinci-pc'); } catch {}
+const ikinciPc = () => { try { return localStorage.getItem('ikinci-pc') === '1'; } catch { return pcNo === '2'; } };
+export const bilgisayar = () => !ikinciPc() && /Windows/.test(navigator.userAgent) && matchMedia('(pointer: fine)').matches;
 const NEDEN = {
   kapali: 'Terminal kapalı. Açınca konuşma kaldığı yerden sürer.',
   mesgul: 'Telefondan başlayan bir iş sürüyor. Bitince terminal burada kendiliğinden açılacak. İzin ya da soru beklerse telefondan cevapla.',
