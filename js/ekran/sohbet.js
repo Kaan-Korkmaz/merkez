@@ -229,7 +229,7 @@ export function sohbetKur() {
       const n = veri.ileride.find((x) => 'n-' + x.id === id);
       if (!n) return;
       if (b.dataset.not === 'bitti') { ileriDurum(n.id, 'bitti'); toast('Bakıldı', () => ileriDurum(n.id, 'acik')); }
-      else { ileriSil(n.id); toast('Silindi', () => ileriEkle(n.metin, n.kaynak, n.projeId ?? null)); }
+      else onay({ baslik: 'Silmek istiyor musun?', metin: n.metin.slice(0, 140), evet: 'Sil' }).then((evet) => { if (!evet) return; ileriSil(n.id); toast('Silindi', () => ileriEkle(n.metin, n.kaynak, n.projeId ?? null)); });
     }
   });
   // En alta in: dipten uzaklaşınca görünür. Mesaj uzadıkça ve ekran dönünce de yeniden bakılır.

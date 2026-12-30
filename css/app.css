@@ -403,3 +403,4 @@ body{font-family:Roboto,-apple-system,'Segoe UI',system-ui,sans-serif}
 .masa-notlar .secim{gap:7px}.masa-notlar .secim button{padding:0 11px;font-size:14.5px}
 #kok{overflow:clip}
 .cevap+.masa-notlar{margin-top:14px}
+.onay p{white-space:pre-line}

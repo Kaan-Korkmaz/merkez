@@ -45,6 +45,6 @@ export function ayrintiAc(d, p, sohbet) {
     } else if (!n) return;
     else if (is === 'konus') { kagitKapat(); if (await gonder([n.metin, ...(n.ekler ?? []).map((x) => 'Ek: ' + x.metin)].join('\n\n'), [], [...(n.dosyalar ?? []), ...(n.ekler ?? []).flatMap((x) => x.dosyalar ?? [])])) notDurum(n.id, 'bitti', 'Yapıldı: Sohbete taşındı'); }
     else if (is === 'bitti') { b.closest('.is').remove(); notDurum(n.id, 'bitti'); toast('Tamamlandı', () => notDurum(n.id, n.durum)); }
-    else if (is === 'sil') { b.closest('.is').remove(); notSil(n.id); toast('İş silindi', () => notGeriKoy(n)); }
+    else if (is === 'sil') { if (!await onay({ baslik: 'Bu iş silinsin mi?', metin: notOzet(n.metin, 140), evet: 'Sil' })) return; b.closest('.is').remove(); notSil(n.id); toast('İş silindi', () => notGeriKoy(n)); }
   };
 }

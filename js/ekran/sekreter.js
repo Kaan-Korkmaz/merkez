@@ -141,7 +141,10 @@ const bul = (id) => v.kartlar.find((k) => k.id === id);
 async function karar(id, is) {
   const k = bul(id), once = k?.durum;
   if (!k || ucan) return;
-  if (once === 'oncelik' && (is === 'yaptim' || is === 'cop') && !await eminMi(is === 'cop', k.baslik, 'Mail çöp kutusuna gider.')) return;
+  // Önemsiz mailde Sil hızlı kalır (geri alınır); önemli, öncelikli ve kariyer kayıtlarında sorulur.
+  const ciddi = once === 'oncelik' || k.sinif === 'onemli' || k.bolum === 'kariyer';
+  if (((is === 'cop' && ciddi) || (is === 'yaptim' && once === 'oncelik')) && !await eminMi(is === 'cop', k.baslik, ilanVar(k) ? 'İlan listeden kalkar.' : 'Mail çöp kutusuna gider.')) return;
+  if (is === 'hepsil' && !await onay({ baslik: 'Hep silinsin mi?', metin: `${gonderen(k.kimden)} adresinden gelen toplu mailler bundan sonra sana sorulmadan silinir.`, evet: 'Hep sil' })) return;
   const yarin = new Date(); yarin.setDate(yarin.getDate() + 1);
   const yaz = kararYolla(id, is, gunYaz(yarin));
   yaz.catch(() => toast('Kaydedilemedi, tekrar dene'));
@@ -183,7 +186,7 @@ export function sekreterKur({ geri, sohbet, degisti, projeAc }) {
     else if (d.ac || 'govde' in d) { if (d.ac) { acik = d.ac; listeYer = $('.kay', kok).scrollTop; } const k = bul(acik); if (govdeGerek(k)) govdeIste(k.id).catch(() => {}); ciz(); if (d.ac) $('.kay', kok).scrollTop = 0; }
     else if (d.is) karar(d.id, d.is);
     else if (d.toplu === 'tek') { tekTek = true; ciz(); }
-    else if (d.toplu === 'cop') { const l = masa(v.kartlar).filter((k) => k.reklam && !k.hata); ucur('cop').then(() => { cizilen = ''; ciz(); }); Promise.all(l.map((k) => kararYolla(k.id, 'cop'))).catch(() => toast('Kaydedilemedi, tekrar dene')); toast(`${l.length} mail çöpe gidiyor`, () => l.forEach((k) => kararYolla(k.id, 'ac'))); }
+    else if (d.toplu === 'cop') topluSil();
     else if (d.bitti) kapatSor(d.bitti);
     else if ('diger' in d) { digerAcik = !digerAcik; ciz(); }
     else if (d.tasi) notTasi(d.id, d.tasi);
@@ -191,7 +194,7 @@ export function sekreterKur({ geri, sohbet, degisti, projeAc }) {
     else if ('uzat' in d) b.setAttribute('aria-expanded', String(b.classList.toggle('acik')));
     else if (d.ozet) ozetIstegi(d.ozet).catch(() => toast('Gönderilemedi, tekrar dene'));
     else if (d.hep) { ozetIstegi('hepKaldir', { adres: d.hep }); toast('Bundan sonra yine soracağım'); }
-    else if (d.gizle) { gizliYaz([...v.gizli, d.gizle]); const once = v.gizli; toast('Listeden kaldırıldı', () => gizliYaz(once)); }
+    else if (d.gizle) uyelikKaldir(d.gizle);
   });
   kok.addEventListener('submit', (e) => { e.preventDefault(); gonder(e.target); });
   kok.addEventListener('input', (e) => { if (e.target.matches('textarea')) boyla(e.target); });
@@ -218,6 +221,19 @@ function notTasi(id, yer) {
   if (!eski) return;
   const tasi = (y) => (genel.ileride.some((x) => x.id === id) ? ileriYer : notYeri)(id, y).catch(() => toast('Kaydedilemedi, tekrar dene'));
   tasi(yer); toast({ oncelik: 'Öncelikli’ye geçti', masa: 'Masaya alındı', not: 'Low Prio’ya geçti' }[yer], () => tasi(eski));
+}
+async function uyelikKaldir(id) {
+  const a = uyelikler().find((x) => x.id === id);
+  if (!a || !await onay({ baslik: 'Üyelik listeden kalksın mı?', metin: `${a.ad}\n\nYalnız bu listeden kalkar, üyeliğin iptal olmaz.`, evet: 'Kaldır' })) return;
+  const once = v.gizli;
+  gizliYaz([...once, id]).catch(() => toast('Kaydedilemedi, tekrar dene')); toast('Listeden kaldırıldı', () => gizliYaz(once));
+}
+async function topluSil() {
+  const l = masa(v.kartlar).filter((k) => k.reklam && !k.hata);
+  if (!await onay({ baslik: `${l.length} mail silinsin mi?`, metin: 'Hepsi çöp kutusuna gider.', evet: 'Hepsini sil' })) return;
+  ucur('cop').then(() => { cizilen = ''; ciz(); });
+  Promise.all(l.map((k) => kararYolla(k.id, 'cop'))).catch(() => toast('Kaydedilemedi, tekrar dene'));
+  toast(`${l.length} mail çöpe gidiyor`, () => l.forEach((k) => kararYolla(k.id, 'ac')));
 }
 // Silmek her yerde, bitirmek Öncelikli'de ve Low Prio'da sorulur: yanlış dokunuşla iş kaybolmasın.
 const eminMi = (sil, metin, ek = '') => onay({ baslik: sil ? 'Silmek istiyor musun?' : 'Bu iş kesin bitti mi?', metin: `${metin.length > 140 ? metin.slice(0, 139).trimEnd() + '…' : metin}${sil && ek ? `\n\n${ek}` : ''}`, evet: sil ? 'Sil' : 'Evet, bitti', hayir: 'Vazgeç' });
