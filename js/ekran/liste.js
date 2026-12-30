@@ -109,6 +109,10 @@ export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumA
     yaz(el.querySelector('.son'), calisiyor ? (s?.adim || (s?.calisiyor ? 'Yazıyor…' : 'Arkada çalışıyor…')) : s?.son || (p.ceo && p.ceo !== p.ad ? p.ceo : 'Konuşmaya başla'));
     el.querySelector('.son').classList.toggle('parilti', calisiyor);
     el.classList.toggle('calisan', calisiyor);
+    // Bilgisayarda açık terminalin yanında ne yaptığı yazar: kim çalışıyor, kim boşta (Kaan 2026-12-30).
+    const acikT = bilgisayar() && (calisiyor || terminalAcik(p.id));
+    el.classList.toggle('durumlu', acikT);
+    yaz(el.querySelector('.cal'), !acikT || calisiyor ? 'Çalışıyor' : s?.terminalIs > 0 ? 'Arkada iş var' : 'Boşta');
     yaz(el.querySelector('.saat'), saat(s?.sonZaman));
     el.classList.toggle('yeni', yeni);
     el.classList.toggle('secili', acikId === p.id);
@@ -119,7 +123,7 @@ export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumA
   // Bilgisayarda yalnız terminali açık projeler, telefonda aktifler (yanlarında Bitti).
   yaz(B_SON, bilgisayar() ? 'Açık Terminaller' : 'Son Çalışılan Projeler');
   const projeler = hepsi.filter(projede), aktifMi_ = (p) => anaSayfada(p.id);
-  const aktifler = masaustu.matches ? projeler.filter(aktifMi_).map((p) => { const e = ciz(p, sonSatir); e.classList.add('sonki'); return e; }) : projeler.filter(aktifMi_).map((p) => {
+  const aktifler = masaustu.matches ? projeler.filter(aktifMi_).sort((a, b) => suruyor(b) - suruyor(a)).map((p) => { const e = ciz(p, sonSatir); e.classList.add('sonki'); return e; }) : projeler.filter(aktifMi_).map((p) => {
     const k = aktifEl(p, ac), c = suruyor(p); ciz(p, aktifSatir);
     k.classList.toggle('suruyor', c); k.firstChild.title = c ? 'Çalışıyor' : 'İşi bitti';
     return k;
@@ -128,7 +132,7 @@ export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumA
   const oncelikVar = !oncelikKutu.firstChild.hidden, son = aktifler.length ? [B_SON, ...aktifler] : [], yan = [...(oncelikVar ? [oncelikKutu] : []), B_MASA, bolumKutu];
   $('#zil i').classList.toggle('var', zil > 0);
   yerlestir($('#yan'), genis.matches ? yan : []);
-  yerlestir($('#ana-satirlar'), [B_EKIP, ...sabit, ...(genis.matches ? son : [...(oncelikVar ? [oncelikKutu] : []), ...son, B_MASA, bolumKutu])]);
+  yerlestir($('#ana-satirlar'), [B_EKIP, ...sabit, ...(genis.matches ? son : [...(bilgisayar() ? son : []), ...(oncelikVar ? [oncelikKutu] : []), ...(bilgisayar() ? [] : son), B_MASA, bolumKutu])]);
   yerlestir($('#proje-satirlar'), [...hepsi.filter(projede), ...(ikinciPc() ? [] : [{ ...GULO, ceo: `2. PC'de durur, 2. PC ${guloDurum(d.pc)}` }])].map((p) => ciz(p)));
 }
 function yerlestir(kutu, dizi) {

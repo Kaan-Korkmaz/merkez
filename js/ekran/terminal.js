@@ -4,6 +4,7 @@ import { belge } from '../veri.js';
 import { SABIT } from '../model.js';
 import { $, onay, toast } from '../ui.js';
 import { sohbetIstegi } from '../sohbet-veri.js';
+import { oklarKur, kutuKur } from './terminal-yan.js';
 
 // 2. PC de bilgisayardır: sohbet değil terminal açılır (Kaan 2026-12-30). Kurulum Merkez'i bir kez ?pc=2 ile açar, tarayıcı bunu hatırlar.
 const pcNo = new URLSearchParams(location.search).get('pc');
@@ -12,6 +13,10 @@ export const ikinciPc = () => { try { return localStorage.getItem('ikinci-pc') =
 export const bilgisayar = () => /Windows/.test(navigator.userAgent) && (ikinciPc() || matchMedia('(pointer: fine)').matches);
 // Gülo'nun terminali 2. PC'nin kendisindedir (köprüsü yok); ötekiler Main PC'de çalışır, 2. PC onlara ev ağından bağlanır (47478, araclar/pc2): iki PC aynı terminali görür.
 export const GULO = { id: 'gulo', ad: 'Gülo', ceo: 'Bu bilgisayarda', renk: '#f08aa8' };
+// 2. PC'den Main PC'deki terminale yazarken harfler ağdan gidip gelmesin: kutuda yazılır, Enter'la bütün hâlde gider.
+const kutulu = (id) => ikinciPc() && id !== GULO.id;
+const odak = (s) => (kutulu(s.kisi) ? $('#t-yaz textarea') : s.term)?.focus();
+function etkinYaz(s) { if (s.kisi !== GULO.id && !(Date.now() - s.etkin < 60000)) { s.etkin = Date.now(); sohbetIstegi(s.kisi, 'etkin').catch(() => {}); } }
 export const terminalVar = (id) => bilgisayar() && (id !== GULO.id || ikinciPc());
 const NEDEN = {
   kapali: 'Terminal kapalı. Açınca konuşma kaldığı yerden sürer.',
@@ -52,7 +57,7 @@ const mesgulMu = (k) => !k?.terminal && (!!k?.calisiyor || k?.arkada > 0);
 // Projede terminal kendiliğinden açılmaz, ortadaki düğme açar (Kaan 2026-12-30); açık olana ise doğrudan bağlanılır. Ekip (SABIT) hep açılır.
 export async function terminalAc(kisi, sohbet, { zorla = false, tikla = false } = {}) {
   if (!terminalVar(kisi)) return;
-  if (su?.kisi === kisi && !su.neden) { su.term?.focus(); return; } // açık ya da açılıyor
+  if (su?.kisi === kisi && !su.neden) { if (su.term) odak(su); return; } // açık ya da açılıyor
   terminalBirak();
   const s = su = { kisi, ws: null, term: null, neden: undefined, varsa: !tikla && !zorla && !SABIT.includes(kisi) };
   if (s.varsa && kisi !== GULO.id && !sohbet?.terminal) { goster(s, 'kapali'); return; }
@@ -74,12 +79,12 @@ function baglan(s, P, a, zorla) {
   const fit = new P.FitAddon();
   term.loadAddon(fit); term.loadAddon(new P.WebLinksAddon((e, u) => window.open(u, '_blank', 'noopener')));
   // Kutu gizliyken ölçülemez: yazılar gelene kadar görünmez ama yerinde durur.
-  $('#sohbet').classList.add('gomulu'); term.open(kutu); fit.fit();
-  const yolla = (o) => { if (s.ws?.readyState === 1) s.ws.send(JSON.stringify(o)); };
+  $('#sohbet').classList.toggle('t-kutulu', kutulu(s.kisi)); $('#sohbet').classList.add('gomulu'); term.open(kutu); fit.fit();
+  const yolla = s.yolla = (o) => { if (s.ws?.readyState === 1) s.ws.send(JSON.stringify(o)); };
   term.attachCustomKeyEventHandler((e) => {
     if (e.type !== 'keydown') return true;
     // Yazarken süre baştan başlar: yarım yazılmış mesajın üstüne terminal kapanmasın.
-    if (s.kisi !== GULO.id && !(Date.now() - s.etkin < 60000)) { s.etkin = Date.now(); sohbetIstegi(s.kisi, 'etkin').catch(() => {}); }
+    etkinYaz(s);
     const k = e.key.toLowerCase();
     if (e.ctrlKey && !e.altKey && k === 'v') return false; // tarayıcının yapıştırması çalışır
     if (e.ctrlKey && !e.altKey && k === 'c' && term.hasSelection()) { e.preventDefault(); navigator.clipboard.writeText(term.getSelection()).catch(() => {}); term.clearSelection(); return false; }
@@ -100,7 +105,7 @@ function baglan(s, P, a, zorla) {
     if (su !== s) return;
     const o = JSON.parse(e.data);
     if (o.t === 'veri') term.write(o.v);
-    else if (o.t === 'acik') { goster(s, null); s.olcer.observe(kutu); fit.fit(); term.write(o.v); if (!document.querySelector('dialog[open]')) term.focus(); }
+    else if (o.t === 'acik') { goster(s, null); s.olcer.observe(kutu); fit.fit(); term.write(o.v); if (!document.querySelector('dialog[open]')) odak(s); }
     else if (o.t === 'bitti') goster(s, 'bitti');
     else if (o.t === 'yok') {
       // "bekle": bu kişinin terminali ayrı pencerede zaten açık; o pencere öne getirilir.
@@ -125,6 +130,8 @@ export function terminalVeri(sohbetler) {
   else if (su?.neden === 'kapali' && !su.denendi && sohbetler[su.kisi]?.terminal) { const k = su.kisi; terminalAc(k, sohbetler[k]); if (su) su.denendi = true; } // liste sonradan geldi: zaten açıkmış
 }
 export function terminalKur(sohbetAl) {
+  const al = () => (su?.term && su.neden === null ? { kisi: su.kisi, term: su.term, yolla: su.yolla, acik: () => su?.ws?.readyState === 1 } : null);
+  oklarKur(al); kutuKur(al, () => su && etkinYaz(su));
   $('#t-not').lastChild.onclick = async () => {
     const s = su; if (!s) return;
     const zorla = s.neden === 'mesgul';

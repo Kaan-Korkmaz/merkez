@@ -18,7 +18,7 @@ import { sesDestegi } from './ses.js';
 import { soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.31.1';
+export const SURUM = '2.32.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -44,7 +44,8 @@ const kabuk = () => `
         <span class="simge" id="b-simge"></span><div class="kim"><b id="b-ad"></b><span id="b-durum"></span></div><span class="cal">Çalışıyor</span>
         <button type="button" class="bas-is" id="b-durdur">${ikon('durdur')}Durdur</button><button type="button" class="bas-is" id="b-kopya">${ikon('kopya')}Cevabı Kopyala</button>
         <button type="button" class="yuv" id="ayrinti" aria-label="Durum ve işler"><svg class="ikon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><span id="t-kalan"></span><button type="button" class="bas-is" id="b-tkapat">${cizgi('M6 6l12 12M18 6L6 18')}Terminali kapat</button></header>
-      <div id="t-not" hidden><span></span><button type="button"></button></div><div id="terminal"></div>
+      <div id="t-not" hidden><span></span><button type="button"></button></div><div id="t-satir"><div id="terminal"></div><div id="t-yan"><button type="button" data-yon="ust" aria-label="Yukarı kaydır" title="Yukarı (basılı tut)">${cizgi('M6 15l6-6 6 6')}</button><button type="button" data-yon="alt" aria-label="Aşağı kaydır" title="Aşağı (basılı tut)">${cizgi('M6 9l6 6 6-6')}</button><button type="button" data-yon="son" aria-label="En alta in" title="En alta in">${cizgi('M12 4v11M6 10l6 6 6-6M6 20h12')}</button></div></div>
+      <form id="t-yaz"><textarea rows="1" aria-label="Terminale mesaj" placeholder="Buraya yaz, Enter ile gönder (Shift+Enter alt satır)"></textarea><button type="submit">Gönder</button></form>
       <div class="kay" id="kaydir"><div class="akis" id="akis" role="log" aria-label="Mesajlar"></div></div>
       <div class="en-alt"><button type="button" id="b-enalt" aria-label="En alta in" tabindex="-1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button></div>
       <form class="yazi" id="yazi" novalidate><div class="dosya-secili" hidden></div><div class="kutu">
