@@ -89,7 +89,7 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
   .secim button:hover{opacity:.85}.yuv:not(.gonder):hover{background:var(--yuzey-2)}
   #kagit{bottom:auto;top:0;right:0;left:auto;margin:0;height:100%;max-height:none;width:380px;border-radius:0;transform:translate3d(105%,0,0)}.tut{display:none}#kagit{padding-top:24px}
 }
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
 
 /* Ekler */
 .kucuk,.kagit small{font-size:14px;color:var(--soluk)}.kucuk{display:block;margin-top:6px}
