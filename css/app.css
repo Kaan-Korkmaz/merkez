@@ -221,6 +221,7 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
 .bolum[data-bolum=oncelik]{grid-column:1/-1;min-height:0;background:color-mix(in srgb,var(--o) 17%,var(--zemin))}.bolum[data-bolum=oncelik] .simge{background:color-mix(in srgb,var(--o) 24%,var(--zemin))}.bolum[data-bolum=oncelik] .son{white-space:pre-line;-webkit-line-clamp:4;color:var(--metin)}
 .oncelik{margin-bottom:22px}#sek-ic .oncelik h3{color:var(--o);margin:6px 0 10px}
 .oncelik article{padding:16px 18px;border-radius:18px;background:color-mix(in srgb,var(--o) 13%,var(--zemin));margin-bottom:10px;overflow-wrap:anywhere}.oncelik h2{font-size:19px;line-height:1.3;letter-spacing:-.014em;margin:4px 0}.oncelik .son-tarih{color:var(--o);margin:4px 0}
+.masa-notlar article{padding:14px 16px;border-radius:18px;background:var(--yuzey);margin-bottom:10px;overflow-wrap:anywhere}.m-ozet{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;width:100%;text-align:left;font-weight:550;white-space:pre-line;margin-top:2px}.m-ozet.acik{-webkit-line-clamp:none}.masa-notlar .secim button:not(:first-child){background:transparent}
 .oncelik .secim{margin-top:12px}.oncelik .secim button:not(:first-child){background:transparent}
 .yaklasan.ilk b{color:var(--o)}#gelen .yaklasan{color:inherit}#gelen{--o:#ff7a6b}
 .bag p{overflow-wrap:anywhere}
@@ -405,3 +406,4 @@ body{font-family:Roboto,-apple-system,'Segoe UI',system-ui,sans-serif}
 .en-alt{position:relative;height:0;z-index:3}
 #b-enalt{position:absolute;right:14px;bottom:12px;width:44px;height:44px;padding:0;display:grid;place-items:center;border:1px solid #4a4f5b;border-radius:50%;background:#22252d;color:var(--metin);box-shadow:0 4px 14px rgba(0,0,0,.45);opacity:0;transform:translateY(8px);visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s}
 #b-enalt.gor{opacity:1;transform:none;visibility:visible}
+.bolum:has(.sayi:not(:empty)) .orta{padding-right:36px}

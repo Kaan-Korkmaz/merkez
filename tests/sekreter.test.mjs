@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { masa, yenilenme, aylikToplam, neZaman } from '../js/sekreter-mantik.js';
+import { tumNotlar, masa, yenilenme, aylikToplam, neZaman } from '../js/sekreter-mantik.js';
 const B = '2026-12-26';
 test('masa: önemli önce, reklam sonda; ertelenen yalnız günü gelince', () => {
   const k = (id, ek) => ({ id, tur: 'mail', durum: 'acik', sinif: 'sor', tarih: '1', ...ek });
@@ -12,4 +12,10 @@ test('üyelik: tahmini tarih ay sonunu taşırmaz, makbuzu gelmeyen toplama girm
   assert.equal(yenilenme({ sonraki: '2026-11-04' }, B).bitmis, true); assert.equal(yenilenme({ sonraki: '2026-12-20' }, B).bitmis, false);
   assert.deepEqual(aylikToplam([{ tutar: 120, para: 'TRY', donem: 'yil', sonraki: '2027-03-01' }, { tutar: 5, para: 'TRY', donem: 'ay', sonraki: '2027-01-01' }, { tutar: 9, para: 'TRY', donem: 'ay', sonraki: '2026-10-01' }], B), [{ para: 'TRY', tutar: 15 }]);
   assert.deepEqual([neZaman(B, B), neZaman('2026-12-27', B), neZaman('2026-12-30', B)], ['bugün', 'yarın', '4 gün sonra']);
+});
+test('notlar: Merkez ve Sekreter notları tek listede, en yeni üstte, biten yok', () => {
+  const t = (ms) => ({ toMillis: () => ms });
+  const l = tumNotlar([{ id: 'a', metin: 'A', projeId: 'bpt', durum: 'acik', olusturma: t(5) }, { id: 'b', metin: 'B', durum: 'bitti', olusturma: t(9) }],
+    [{ id: 'n-' + (20).toString(36), tur: 'not', metin: 'S', durum: 'not' }, { id: 'm', tur: 'mail', baslik: 'M', ozet: 'O', durum: 'not', tarih: '1970-01-01T00:00:00.010Z' }, { id: 'x', tur: 'mail', baslik: 'X', durum: 'acik' }], [{ id: 'bpt', ad: 'BPT' }]);
+  assert.deepEqual(l.map((n) => [n.metin, n.proje, n.alt]), [['S', '', ''], ['M', 'Mail', 'O'], ['A', 'BPT', '']]);
 });

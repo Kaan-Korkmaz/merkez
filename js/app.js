@@ -11,13 +11,13 @@ import { listeCiz, genisDinle, NOTLARIM, anaSayfada } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
 import { terminalAc, terminalBirak, terminalVeri, terminalKur, bilgisayar } from './ekran/terminal.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
-import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc, detayKapat, masaSayisi, oncelikSayisi, sekreterMailleri, sekreterNotlari, mailAc } from './ekran/sekreter.js';
+import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc, detayKapat, masaSayisi, oncelikSayisi, sekreterMailleri, notlar, mailAc } from './ekran/sekreter.js';
 import { araAc } from './ekran/ara.js';
 import { sesDestegi } from './ses.js';
 import { gelenlerCiz, gelenlerKur, soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.16.2';
+export const SURUM = '2.17.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -74,7 +74,7 @@ function ac(id) {
   adres(id); git(0); guncelle();
   if (!mobil()) $('#yazi textarea').focus();
 }
-function sekreterAc(bolum = 'masa') {
+function sekreterAc(bolum = 'mail') {
   if (sekme !== 'gelen') sekmeGit('ana');
   kagitKapat();
   if (acikSohbet()) { terminalBirak(); sohbetKapat(); $('#kok').classList.remove('sohbet-acik'); }
@@ -97,8 +97,7 @@ function geri() {
 
 // Arama: projeler, notlar ve mailler. Seçilen kayıt kendi ekranında açılır.
 function ara() {
-  const notlar = [...veri.ileride.filter((x) => x.durum !== 'bitti').map((x) => ({ ad: x.metin })), ...sekreterNotlari().map((n) => ({ ad: n.metin, alt: n.alt }))];
-  araAc([...veri.projeler.map((p) => ({ tur: 'proje', id: p.id, ad: p.ad, alt: p.ceo !== p.ad ? p.ceo : '' })), ...notlar.map((n) => ({ tur: 'not', ...n })), ...sekreterMailleri().map((m) => ({ tur: 'mail', ...m }))], (x) => {
+  araAc([...veri.projeler.map((p) => ({ tur: 'proje', id: p.id, ad: p.ad, alt: p.ceo !== p.ad ? p.ceo : '' })), ...notlar().map((n) => ({ tur: 'not', ad: n.metin, alt: n.alt || n.proje })), ...sekreterMailleri().map((m) => ({ tur: 'mail', ...m }))], (x) => {
     if (x.tur === 'proje') sec(x.id);
     else if (x.tur === 'mail') { sekreterAc('mail'); mailAc(x.id); }
     else sekmeGit('gelen', true);
@@ -148,7 +147,7 @@ function guncelle() {
   const sk = sohbetler.sekreter, kisa = sekreterKisa().replace(/[*]/g, '').replace(/\s+/g, ' ').slice(0, 160);
   // Sabah özeti sayfanın kendisinde görünüyor: sayfa açılınca o mesaj okunmuş sayılır.
   if (sayfa && !acikSohbet() && document.visibilityState === 'visible' && sk && okunmadi(sk) && kisa && sk.son === kisa) okunduYaz('sekreter');
-  sekreterVeri(sekVeri, { pc: pcDurumu(veri.pc) !== 'kapali', okunmadi: okunmadi(sk ?? {}) });
+  sekreterVeri(sekVeri, { pc: pcDurumu(veri.pc) !== 'kapali', okunmadi: okunmadi(sk ?? {}), ileride: veri.ileride, projeler: veri.projeler });
   const bolumde = sayfa && !acikSohbet();
   listeCiz(veri, sohbetler, acikSohbet(), sec, { soru: soruSayisi(veri, masaSayisi(), oncelikSayisi()), bolumler: sekreterBolumleri(!!sekVeri), acikBolum: bolumde ? acikBolum() : null, bolumAc: sekreterAc });
   gelenlerCiz(veri, masaSayisi(), oncelikSayisi());
@@ -194,7 +193,7 @@ function kur() {
   $('#zil').onclick = () => sekmeGit('gelen', true);
   if ($('#konus')) $('#konus').onclick = () => { ac('gm'); $('#yazi .mik').click(); };
   hazir = true;
-  sayfalarKur(); gelenlerKur({ masaAc: sekreterAc, sohbetAc: ac });
+  sayfalarKur(); gelenlerKur({ masaAc: () => sekreterAc('mail'), sohbetAc: ac });
   kurDaveti(); davet(); bildirimTazele();
 }
 
