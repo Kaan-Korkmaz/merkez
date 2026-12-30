@@ -245,6 +245,13 @@ export function boyutMetni(b) {
 }
 
 // Kişi listesi: Genel Müdür ve Sekreter hep üstte; diğerleri en son konuşulan önce, hiç konuşulmayanlar proje sırasıyla.
+// "Terminalin kapanmasına 54 dk kaldı". Bekleyen işi varsa kapanmaz; bilgi yoksa boş.
+export function kalanMetni({ kapanacak, terminalIs }, simdi = Date.now()) {
+  if (terminalIs > 0) return 'Bekleyen işi var, kapanmaz';
+  if (!kapanacak) return '';
+  const dk = Math.ceil((kapanacak - simdi) / 60000);
+  return dk > 0 ? `Terminalin kapanmasına ${dk} dk kaldı` : 'Terminal kapanıyor';
+}
 export const SABIT = ['gm', 'sekreter', 'fikirbulucu'];
 const zamanMs = (t) => t?.toMillis?.() ?? (typeof t === 'number' ? t : 0);
 export function sohbetSirasi(projeler, sohbetler = {}) {

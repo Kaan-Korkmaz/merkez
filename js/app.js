@@ -9,7 +9,7 @@ import { LOGO, ikon } from './ikon.js';
 import { $, h, toast, onay, baglantiMenusu } from './ui.js';
 import { listeCiz, genisDinle, NOTLARIM, anaSayfada } from './ekran/liste.js';
 import { sohbetKur, sohbetAc, sohbetKapat, sohbetVeri, acikSohbet } from './ekran/sohbet.js';
-import { terminalAc, terminalBirak, terminalVeri, terminalKur, bilgisayar } from './ekran/terminal.js';
+import { terminalAc, terminalBirak, terminalVeri, terminalKur, terminalKapatSor, bilgisayar } from './ekran/terminal.js';
 import { ayrintiAc } from './ekran/ayrinti.js';
 import { sekreterSayfasi, sekreterKur, sekreterVeri, sekreterKisa, sekreterBolumleri, acikBolum, bolumAc, detayKapat, masaSayisi, oncelikSayisi, sekreterMailleri, hepsi, mailAc } from './ekran/sekreter.js';
 import { araAc } from './ekran/ara.js';
@@ -17,7 +17,7 @@ import { sesDestegi } from './ses.js';
 import { soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.24.1';
+export const SURUM = '2.25.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -41,7 +41,7 @@ const kabuk = () => `
       <header class="bas"><button type="button" class="yuv geri" id="geri" aria-label="Geri">${cizgi('M15 5l-7 7 7 7')}</button>
         <span class="simge" id="b-simge"></span><div class="kim"><b id="b-ad"></b><span id="b-durum"></span></div><span class="cal">Çalışıyor</span>
         <button type="button" class="bas-is" id="b-durdur">${ikon('durdur')}Durdur</button><button type="button" class="bas-is" id="b-kopya">${ikon('kopya')}Cevabı Kopyala</button>
-        <button type="button" class="yuv" id="ayrinti" aria-label="Durum ve işler"><svg class="ikon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></header>
+        <button type="button" class="yuv" id="ayrinti" aria-label="Durum ve işler"><svg class="ikon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><span id="t-kalan"></span><button type="button" class="bas-is" id="b-tkapat">${cizgi('M6 6l12 12M18 6L6 18')}Terminali kapat</button></header>
       <div id="t-not" hidden><span></span><button type="button"></button></div><div id="terminal"></div>
       <div class="kay" id="kaydir"><div class="akis" id="akis" role="log" aria-label="Mesajlar"></div></div>
       <div class="en-alt"><button type="button" id="b-enalt" aria-label="En alta in" tabindex="-1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button></div>
@@ -67,7 +67,7 @@ function ac(id) {
   kagitKapat();
   if (acikSohbet() !== id) { terminalBirak(); sohbetAc(p); }
   sayfaKoy(id === 'sekreter' && sayfa); // sayfasından açılan sohbet kapanınca o sayfaya dönülür
-  sekmeGit(SABIT.includes(id) || (sekme === 'ana' && (anaSayfada(id) || !mobil())) ? 'ana' : 'projeler');
+  sekmeGit(SABIT.includes(id) || (sekme === 'ana' && anaSayfada(id)) ? 'ana' : 'projeler');
   $('#kok').classList.add('sohbet-acik');
   katlar('#sohbet', sayfa ? '#sek' : '#liste');
   adres(id); git(0); guncelle();
@@ -181,6 +181,7 @@ function davet() {
 function kur() {
   app().innerHTML = kabuk();
   $('#kok').classList.toggle('pc-terminal', bilgisayar());
+  $('#b-tkapat').onclick = () => terminalKapatSor(acikSohbet(), sohbetler[acikSohbet()]);
   sekreterKur({ geri, sohbet: () => sec('sekreter'), degisti: guncelle, projeAc: sec });
   gecisKur({ geri, acikMi: () => !!acikSohbet() || sayfa });
   sohbetKur(); terminalKur((id) => sohbetler[id]);

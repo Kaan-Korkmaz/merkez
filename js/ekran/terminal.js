@@ -1,10 +1,13 @@
 // Bilgisayarda sohbetin yerinde duran gerçek terminal. Ekran bu PC'deki terminal-sunucu.mjs'ten gelir; Merkez kapansa da terminal sürer.
 import { getDoc } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { belge } from '../veri.js';
-import { $, onay } from '../ui.js';
+import { SABIT } from '../model.js';
+import { $, onay, toast } from '../ui.js';
+import { sohbetIstegi } from '../sohbet-veri.js';
 
 export const bilgisayar = () => /Windows/.test(navigator.userAgent) && matchMedia('(pointer: fine)').matches;
 const NEDEN = {
+  kapali: 'Terminal kapalı. Açınca konuşma kaldığı yerden sürer.',
   mesgul: 'Telefondan başlayan bir iş sürüyor. Bitince terminal burada kendiliğinden açılacak. İzin ya da soru beklerse telefondan cevapla.',
   eski: 'Süren işi kesip açmak için bilgisayarın bir kez yeniden başlaması gerekiyor.',
   kopru: 'Bilgisayardaki Merkez programı cevap vermiyor, terminal açılamadı.',
@@ -24,11 +27,11 @@ function goster(s, neden) {
   if (su !== s) return;
   s.neden = neden;
   $('#sohbet').classList.toggle('gomulu', neden === null);
-  const n = $('#t-not'); n.hidden = !NEDEN[neden];
+  const n = $('#t-not'); n.hidden = !NEDEN[neden]; n.dataset.neden = neden ?? '';
   if (!NEDEN[neden]) return;
   n.firstChild.textContent = NEDEN[neden];
   const d = n.lastChild; d.hidden = neden === 'eski';
-  d.textContent = neden === 'mesgul' ? 'Şimdi aç' : neden === 'bitti' ? 'Yeniden aç' : 'Tekrar dene';
+  d.textContent = neden === 'mesgul' ? 'Şimdi aç' : neden === 'bitti' ? 'Yeniden aç' : neden === 'kapali' ? 'Terminali aç' : 'Tekrar dene';
 }
 export function terminalBirak() {
   const s = su; su = null;
@@ -38,11 +41,13 @@ export function terminalBirak() {
 }
 const mesgulMu = (k) => !k?.terminal && (!!k?.calisiyor || k?.arkada > 0);
 
-export async function terminalAc(kisi, sohbet, { zorla = false } = {}) {
+// Projede terminal kendiliğinden açılmaz, ortadaki düğme açar (Kaan 2026-12-30); açık olana ise doğrudan bağlanılır. Ekip (SABIT) hep açılır.
+export async function terminalAc(kisi, sohbet, { zorla = false, tikla = false } = {}) {
   if (!bilgisayar()) return;
   if (su?.kisi === kisi && !su.neden) { su.term?.focus(); return; } // açık ya da açılıyor
   terminalBirak();
-  const s = su = { kisi, ws: null, term: null, neden: undefined };
+  const s = su = { kisi, ws: null, term: null, neden: undefined, varsa: !tikla && !zorla && !SABIT.includes(kisi) };
+  if (s.varsa && !sohbet?.terminal) { goster(s, 'kapali'); return; }
   if (!zorla && mesgulMu(sohbet)) { goster(s, 'mesgul'); return; }
   try {
     const [P, ayar] = await Promise.all([parcalar(), getDoc(belge('ayar', 'terminal'))]);
@@ -65,6 +70,8 @@ function baglan(s, P, a, zorla) {
   const yolla = (o) => { if (s.ws?.readyState === 1) s.ws.send(JSON.stringify(o)); };
   term.attachCustomKeyEventHandler((e) => {
     if (e.type !== 'keydown') return true;
+    // Yazarken süre baştan başlar: yarım yazılmış mesajın üstüne terminal kapanmasın.
+    if (!(Date.now() - s.etkin < 60000)) { s.etkin = Date.now(); sohbetIstegi(s.kisi, 'etkin').catch(() => {}); }
     const k = e.key.toLowerCase();
     if (e.ctrlKey && !e.altKey && k === 'v') return false; // tarayıcının yapıştırması çalışır
     if (e.ctrlKey && !e.altKey && k === 'c' && term.hasSelection()) { e.preventDefault(); navigator.clipboard.writeText(term.getSelection()).catch(() => {}); term.clearSelection(); return false; }
@@ -80,7 +87,7 @@ function baglan(s, P, a, zorla) {
   s.olcer = new ResizeObserver(() => { clearTimeout(saat); saat = setTimeout(() => { if (su === s && kutu.clientWidth > 50 && kutu.clientHeight > 50) fit.fit(); }, 80); });
 
   const ws = s.ws = new WebSocket(`ws://127.0.0.1:${Number(a.kapi) || 47476}`);
-  ws.onopen = () => yolla({ t: 'gir', anahtar: a.anahtar, kisi: s.kisi, en: term.cols, boy: term.rows, zorla });
+  ws.onopen = () => yolla({ t: 'gir', anahtar: a.anahtar, kisi: s.kisi, en: term.cols, boy: term.rows, zorla, varsa: s.varsa });
   ws.onmessage = (e) => {
     if (su !== s) return;
     const o = JSON.parse(e.data);
@@ -96,15 +103,23 @@ function baglan(s, P, a, zorla) {
   ws.onclose = () => { if (su === s && !s.neden) goster(s, 'baglanti'); };
 }
 
+// Kapatmadan önce sorar: arkada ya da zamanlanmış işi varsa söyler. Kapatma isteği gittiyse true.
+export async function terminalKapatSor(kisi, sohbet) {
+  const uyari = sohbet?.calisiyor ? 'Şu an süren işi yarıda kalır. ' : sohbet?.terminalIs > 0 ? 'Bekleyen ya da zamanlanmış bir işi var, kapatırsan o iş durur. ' : '';
+  if (!await onay({ baslik: 'Terminal kapansın mı?', metin: `${uyari}Konuşma silinmez, tıklayınca kaldığı yerden açılır.`, evet: 'Kapat', tehlikeli: !!uyari })) return false;
+  sohbetIstegi(kisi, 'terminalKapat').catch(() => toast('Gönderilemedi, tekrar dene'));
+  return true;
+}
 // Süren iş bitince terminal kendiliğinden açılır.
 export function terminalVeri(sohbetler) {
-  if (su?.neden === 'mesgul' && !mesgulMu(sohbetler[su.kisi])) { const k = su.kisi; terminalAc(k, sohbetler[k]); }
+  if (su?.neden === 'mesgul' && !mesgulMu(sohbetler[su.kisi])) { const k = su.kisi; terminalAc(k, sohbetler[k], { tikla: true }); }
+  else if (su?.neden === 'kapali' && !su.denendi && sohbetler[su.kisi]?.terminal) { const k = su.kisi; terminalAc(k, sohbetler[k]); if (su) su.denendi = true; } // liste sonradan geldi: zaten açıkmış
 }
 export function terminalKur(sohbetAl) {
   $('#t-not').lastChild.onclick = async () => {
     const s = su; if (!s) return;
     const zorla = s.neden === 'mesgul';
     if (zorla && !await onay({ baslik: 'Süren iş kesilsin mi?', metin: 'Terminali şimdi açarsam arkada süren iş yarıda kalır. Konuşma silinmez.', evet: 'Kes ve aç', hayir: 'Beklesin', tehlikeli: true })) return;
-    if (su === s) terminalAc(s.kisi, sohbetAl(s.kisi), { zorla });
+    if (su === s) terminalAc(s.kisi, sohbetAl(s.kisi), { zorla, tikla: true });
   };
 }

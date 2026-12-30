@@ -1,4 +1,5 @@
 // Üç nokta: durum raporu, senden beklenenler, bekleyen ve biten işler, klasörler. Eski Merkez'in bilgileri burada durur.
+import { terminalKapatSor } from './terminal.js';
 import { raporSatirlari, bekleyenSorular, bitenIsler, soruParcala, sonucParcala, notOzet } from '../model.js';
 import { notDurum, notSil, notGeriKoy, soruIsaretle } from '../veri.js';
 import { sohbetIstegi } from '../sohbet-veri.js';
@@ -40,8 +41,7 @@ export function ayrintiAc(d, p, sohbet) {
       if (!await onay({ baslik: 'Yeni sohbet açılsın mı?', metin: `${p.ad} bu konuşmayı bırakıp temiz başlar${sohbet?.terminal ? ', bilgisayardaki terminali de kapanır' : ''}. Eski mesajların ekranda kalır.${sohbet?.calisiyor ? ' Şu an süren işi yarıda kalır.' : ''}`, evet: 'Yeni sohbet' })) return;
       kagitKapat(); sohbetIstegi(p.id, 'sifirla').catch(() => toast('Gönderilemedi, tekrar dene'));
     } else if (is === 'terminal') {
-      if (!await onay({ baslik: 'Terminal kapansın mı?', metin: `${sohbet.calisiyor ? 'Şu an süren işi yarıda kalır. ' : 'Arkada süren işi varsa durur. '}Konuşma silinmez, buradan devam edebilirsin.`, evet: 'Kapat' })) return;
-      kagitKapat(); sohbetIstegi(p.id, 'terminalKapat').catch(() => toast('Gönderilemedi, tekrar dene'));
+      if (await terminalKapatSor(p.id, sohbet)) kagitKapat();
     } else if (!n) return;
     else if (is === 'konus') { kagitKapat(); if (await gonder([n.metin, ...(n.ekler ?? []).map((x) => 'Ek: ' + x.metin)].join('\n\n'), [], [...(n.dosyalar ?? []), ...(n.ekler ?? []).flatMap((x) => x.dosyalar ?? [])])) notDurum(n.id, 'bitti', 'Yapıldı: Sohbete taşındı'); }
     else if (is === 'bitti') { b.closest('.is').remove(); notDurum(n.id, 'bitti'); toast('Tamamlandı', () => notDurum(n.id, n.durum)); }

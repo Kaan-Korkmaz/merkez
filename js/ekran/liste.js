@@ -3,6 +3,7 @@ import { sohbetSirasi, okunmadi, pcDurumu, PC_YAZI, renkGuvenli, SABIT, calisiyo
 import { $, onay, toast } from '../ui.js';
 import { anaSayfadanKaldir } from '../sohbet-veri.js';
 import { ikon } from '../ikon.js';
+import { bilgisayar } from './terminal.js';
 
 export const NOTLARIM = { id: 'ileride', ad: 'Notlarım', renk: '#96a3b5' };
 const satirlar = new Map();
@@ -37,7 +38,9 @@ function satir(p, ac, kayit = satirlar) {
 const sonSatir = new Map(), aktifSatir = new Map(), aktifKutu = new Map();
 let sonVeri = null;
 const suruyor = (p) => calisiyorMu(p.id, sonVeri.sohbetler[p.id], sonVeri.d.pc);
-export const anaSayfada = (id) => !!sonVeri && !SABIT.includes(id) && aktifMi(sonVeri.sohbetler[id], suruyor({ id }));
+// Telefonda aktif projeler, bilgisayarda terminali açık ya da çalışan projeler (Kaan 2026-12-30).
+const terminalAcik = (id) => pcDurumu(sonVeri.d.pc) !== 'kapali' && !!sonVeri.sohbetler[id]?.terminal;
+export const anaSayfada = (id) => !!sonVeri && !SABIT.includes(id) && (bilgisayar() ? terminalAcik(id) || suruyor({ id }) : aktifMi(sonVeri.sohbetler[id], suruyor({ id })));
 async function bitti(p) {
   if (suruyor(p)) {
     const adim = sonVeri.sohbetler[p.id]?.adim;
@@ -108,9 +111,10 @@ export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumA
     return el;
   };
   bolumCiz(bolumler, acikBolum, bolumAc);
-  // Bilgisayarda en az üç proje durur (çalışanlar önce); telefonda yalnız aktifler, yanlarında Bitti.
+  // Bilgisayarda yalnız terminali açık projeler, telefonda aktifler (yanlarında Bitti).
+  yaz(B_SON, bilgisayar() ? 'Açık Terminaller' : 'Son Çalışılan Projeler');
   const projeler = hepsi.filter(projede), aktifMi_ = (p) => anaSayfada(p.id);
-  const aktifler = masaustu.matches ? [...projeler.filter(aktifMi_), ...projeler.filter((p) => !aktifMi_(p))].slice(0, Math.max(3, projeler.filter(aktifMi_).length)).map((p) => { const e = ciz(p, sonSatir); e.classList.add('sonki'); return e; }) : projeler.filter(aktifMi_).map((p) => {
+  const aktifler = masaustu.matches ? projeler.filter(aktifMi_).map((p) => { const e = ciz(p, sonSatir); e.classList.add('sonki'); return e; }) : projeler.filter(aktifMi_).map((p) => {
     const k = aktifEl(p, ac), c = suruyor(p); ciz(p, aktifSatir);
     k.classList.toggle('suruyor', c); k.firstChild.title = c ? 'Çalışıyor' : 'İşi bitti';
     return k;

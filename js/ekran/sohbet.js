@@ -1,5 +1,5 @@
 // Sohbet ekranı. Mesajlar kimliğiyle tutulur; gelen veri yalnız değişen mesajı günceller, yazarken de cevap akar.
-import { pcAcikMi, pcDurumu, PC_YAZI, mesajHTML, okunmadi } from '../model.js';
+import { pcAcikMi, pcDurumu, PC_YAZI, mesajHTML, okunmadi, kalanMetni } from '../model.js';
 import { mesajlariDinle, mesajYolla, izinCevapla, sohbetIstegi, okunduYaz, gorduYaz } from '../sohbet-veri.js';
 import { dosyaYukle, ileriEkle, ileriDurum, ileriSil } from '../veri.js';
 import { dosyaBagla, dokununcaGonder, dosyalarHTML } from '../dosya.js';
@@ -142,10 +142,19 @@ function ciz() {
   const bd = $('#b-durum'), dm = acik === NOTLARIM.id ? 'Yalnız sana görünür' : proje.ceo && proje.ceo !== proje.ad ? proje.ceo : pcAcikMi(veri.pc) ? 'Hazır' : PC_YAZI[pcDurumu(veri.pc)], ek = s?.terminal && acik !== NOTLARIM.id && pcAcikMi(veri.pc) ? ' • terminal açık' : '';
   if (bd.textContent !== dm + ek) bd.textContent = dm + ek;
   $('#sohbet').classList.toggle('calisiyor', calisiyor);
+  $('#sohbet').classList.toggle('t-acik', !!ek);
+  kalanYaz();
   dugme();
   if (okunmadi(s) && gorunur()) okunduYaz(acik);
   if (gorunur() && sonuncu?.kim === 'ceo' && sonuncu.durum !== 'yaziyor' && acik !== NOTLARIM.id) gorduYaz(sonuncu.id);
 }
+// Boş duran terminalin kapanmasına kalan süre; köprü kapanma anını yazar.
+function kalanYaz() {
+  const e = $('#t-kalan'), s = sohbetler[acik]; if (!e) return;
+  const m = s?.terminal && !s.calisiyor ? kalanMetni(s) : '';
+  if (e.textContent !== m) e.textContent = m;
+}
+setInterval(kalanYaz, 10000);
 function dugme() {
   const dolu = !!ta().value.trim() || !!dosya?.al().length, dur = $('#sohbet').classList.contains('calisiyor') && !dolu;
   const g = $('#yazi .gonder');

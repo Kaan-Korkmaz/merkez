@@ -242,6 +242,13 @@ test('pcDurumu: sunucudan taze haber yoksa kapalı denmez', () => {
   assert.deepEqual([d(1, 1), d(10, 0), d(10, null), d(10, 10), d(10, 8), pcDurumu(null, s)], ['acik', 'kapali', 'baglaniyor', 'baglaniyor', 'baglaniyor', 'baglaniyor']);
 });
 
+test('terminalin kapanmasına kalan süre', async () => {
+  const { kalanMetni } = await import('../js/model.js'), n = 1e12;
+  assert.equal(kalanMetni({ kapanacak: n + 53.2 * 60000 }, n), 'Terminalin kapanmasına 54 dk kaldı');
+  assert.equal(kalanMetni({ kapanacak: n - 1 }, n), 'Terminal kapanıyor');
+  assert.equal(kalanMetni({ kapanacak: null }, n), '');
+  assert.match(kalanMetni({ kapanacak: null, terminalIs: 1 }, n), /kapanmaz/);
+});
 test('ana sayfada aktif proje: çalışan ya da son 1 saatte konuşulan; Bitti denince yeniden yazılana kadar gelmez', async () => {
   const { aktifMi, calisiyorMu, AKTIF_MS } = await import('../js/model.js');
   const n = 1e12, pc = { sonGorulmeMs: n, teyitMs: n, terminaller: [{ projeId: 'b', bitti: false }, { projeId: 'c', bitti: true }] };
