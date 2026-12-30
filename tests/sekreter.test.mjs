@@ -17,5 +17,6 @@ test('notlar: Merkez ve Sekreter notları tek listede, en yeni üstte, biten yok
   const t = (ms) => ({ toMillis: () => ms });
   const l = tumNotlar([{ id: 'a', metin: 'A', projeId: 'bpt', durum: 'acik', olusturma: t(5) }, { id: 'b', metin: 'B', durum: 'bitti', olusturma: t(9) }],
     [{ id: 'n-' + (20).toString(36), tur: 'not', metin: 'S', durum: 'not' }, { id: 'm', tur: 'mail', baslik: 'M', ozet: 'O', durum: 'not', tarih: '1970-01-01T00:00:00.010Z' }, { id: 'x', tur: 'mail', baslik: 'X', durum: 'acik' }], [{ id: 'bpt', ad: 'BPT' }, { id: 'sekreter', ad: 'Sekreter' }]);
+  assert.equal(tumNotlar([{ id: 'o', metin: 'O', durum: 'acik', oncelikli: true }], [])[0].oncelikli, true);
   assert.deepEqual(l.map((n) => [n.metin, n.proje, n.alt]), [['S', 'Sekreter', ''], ['M', 'Sekreter', 'O'], ['A', 'BPT', '']]);
 });

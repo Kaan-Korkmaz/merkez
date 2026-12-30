@@ -17,7 +17,7 @@ import { sesDestegi } from './ses.js';
 import { soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.19.0';
+export const SURUM = '2.20.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -188,7 +188,7 @@ function kur() {
   $('#geri').onclick = geri;
   $('#ayrinti').onclick = () => { const p = bul(acikSohbet()); if (p) ayrintiAc(veri, p, sohbetler[p.id]); };
   $('#ara').onclick = ara; $('#ayar').onclick = ayarlar;
-  $('#zil').onclick = () => { if (soruSayisi(veri) + oncelikSayisi()) sekreterAc('masa'); else if (masaSayisi()) sekreterAc('mail'); else toast('Şu an sana soru yok'); };
+  $('#zil').onclick = () => { if (oncelikSayisi()) sekreterAc('oncelik'); else if (soruSayisi(veri)) sekreterAc('masa'); else if (masaSayisi()) sekreterAc('mail'); else toast('Şu an sana soru yok'); };
   if ($('#konus')) $('#konus').onclick = () => { ac('gm'); $('#yazi .mik').click(); };
   hazir = true;
   sayfalarKur();
