@@ -17,7 +17,7 @@ import { sesDestegi } from './ses.js';
 import { soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.23.0';
+export const SURUM = '2.24.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -27,7 +27,7 @@ const altCubuk = (kimlik) => `<nav class="sekmeler ana-cubuk" id="${kimlik}" rol
 const kabuk = () => `
   <div id="kok">
     <section class="kat" id="liste"><header class="ust"><h1>${LOGO}<span>Merkez</span></h1><span class="pc" id="pc"><i></i><span></span></span>
-        <div class="ust-sag"><button type="button" class="yuv ara-ac" id="ara" aria-label="Merkez'de ara">${ikon('ara')}<span>Merkez'de ara…</span></button>${sesDestegi() ? `<button type="button" class="yuv" id="konus" aria-label="Genel Müdür'e konuşarak yaz">${ikon('mik')}</button>` : ''}<button type="button" class="yuv" id="zil" aria-label="Sana sorulanlar">${ikon('zil')}<i></i></button></div></header>
+        <div class="ust-sag"><button type="button" class="yuv ara-ac" id="ara" aria-label="Merkez'de ara">${ikon('ara')}<span>Merkez'de ara…</span></button>${sesDestegi() && !bilgisayar() ? `<button type="button" class="yuv" id="konus" aria-label="Genel Müdür'e konuşarak yaz">${ikon('mik')}</button>` : ''}<button type="button" class="yuv" id="zil" aria-label="Sana sorulanlar">${ikon('zil')}<i></i></button></div></header>
       <div class="sayfalar">
         <div class="kay" data-sayfa="ana"><div id="kur-davet"></div><div id="davet"></div><nav id="ana-satirlar" aria-label="Sekreter ve FikirBulucu"></nav></div>
         <div class="kay" data-sayfa="projeler"><nav id="proje-satirlar" aria-label="Projeler"></nav></div>
@@ -61,17 +61,18 @@ const bul = (id) => (id === NOTLARIM.id ? NOTLARIM : veri?.projeler.find((p) => 
 const adres = (id) => history.replaceState(null, '', id ? `#/s/${id}` : sayfa ? '#/sekreter' : '#/');
 const sayfaKoy = (acik) => { sayfa = acik; $('#kok').classList.toggle('sek-acik', acik); };
 
-function ac(id, varsa = true) { // varsa: bilgisayarda yalnız zaten açık terminale bağlan
+function ac(id) {
   const p = bul(id);
   if (!p) return;
   kagitKapat();
-  if (acikSohbet() !== id) { terminalBirak(); sohbetAc(p); if (terminalli(id)) terminalAc(id, sohbetler[id], { varsa }); }
+  if (acikSohbet() !== id) { terminalBirak(); sohbetAc(p); }
   sayfaKoy(id === 'sekreter' && sayfa); // sayfasından açılan sohbet kapanınca o sayfaya dönülür
   sekmeGit(SABIT.includes(id) || (sekme === 'ana' && (anaSayfada(id) || !mobil())) ? 'ana' : 'projeler');
   $('#kok').classList.add('sohbet-acik');
   katlar('#sohbet', sayfa ? '#sek' : '#liste');
   adres(id); git(0); guncelle();
-  if (!mobil()) $('#yazi textarea').focus();
+  if (terminalli(id)) terminalAc(id, sohbetler[id]);
+  else if (!mobil()) $('#yazi textarea').focus();
 }
 function sekreterAc(bolum = 'mail') {
   sekmeGit('ana');
@@ -80,12 +81,9 @@ function sekreterAc(bolum = 'mail') {
   sayfaKoy(true); bolumAc(bolum);
   katlar('#sek', '#liste'); adres(null); git(0); guncelle();
 }
-// Bilgisayarda kişiye tıklayınca onun terminali sohbetin yerinde açılır; telefonda yalnız sohbet açılır.
-const terminalli = (id) => id !== NOTLARIM.id && id !== 'sekreter'; // Sekreter hep sohbet olarak kalır
-function sec(id) {
-  ac(id);
-  if (bilgisayar() && terminalli(id)) terminalAc(id, sohbetler[id]);
-}
+// Bilgisayarda herkes (Sekreter dahil) gerçek terminaldir, sohbet hiç görünmez; telefonda yalnız sohbet açılır (Kaan 2026-12-30).
+const terminalli = (id) => bilgisayar() && id !== NOTLARIM.id;
+const sec = (id) => ac(id);
 function geri() {
   if (acikSohbet()) {
     terminalBirak(); sohbetKapat(); $('#kok').classList.remove('sohbet-acik');
@@ -182,6 +180,7 @@ function davet() {
 
 function kur() {
   app().innerHTML = kabuk();
+  $('#kok').classList.toggle('pc-terminal', bilgisayar());
   sekreterKur({ geri, sohbet: () => sec('sekreter'), degisti: guncelle, projeAc: sec });
   gecisKur({ geri, acikMi: () => !!acikSohbet() || sayfa });
   sohbetKur(); terminalKur((id) => sohbetler[id]);
@@ -199,7 +198,7 @@ const hedef = (u) => (u === '#/sekreter' ? '/sekreter' : String(u).match(/^#\/s\
 function adrestenAc() {
   const id = istenen ?? (hedef(location.hash));
   istenen = null;
-  if (id === '/sekreter') sekreterAc(); else if (id && bul(id)) ac(id, false); else if (!mobil() && !acikSohbet()) ac('gm', false); // Kaan 2026-12-30: PC'de Merkez doğrudan terminalle açılır
+  if (id === '/sekreter') sekreterAc(); else if (id && bul(id)) ac(id); else if (!mobil() && !acikSohbet()) ac('gm'); // Kaan 2026-12-30: PC'de Merkez doğrudan terminalle açılır
 }
 
 const bilgi = (baslik, metin, dugme) => { app().innerHTML = `<main class="giris"><div class="giris-kutu"><h1>${h(baslik)}</h1><p class="ipucu">${metin}</p><br><button class="btn-ana" type="button">${h(dugme)}</button></div></main>`; return $('.btn-ana'); };

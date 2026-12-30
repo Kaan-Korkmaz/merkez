@@ -3,6 +3,7 @@ import { $, h, toast, onay } from '../ui.js';
 import { govdeIste, kararYolla, notDurumu, notYeri, notEkle, ozetIstegi, gizliYaz } from '../sekreter-veri.js';
 import { mesajYolla } from '../sohbet-veri.js';
 import { renk, simge, NOTLARIM } from './liste.js';
+import { bilgisayar } from './terminal.js';
 import { soruCiz, soruCevapla, soruSayisi } from './gelenler.js';
 import { ileriDurum, ileriYer, ileriSil, ileriGeriKoy } from '../veri.js';
 import { tumNotlar, oncelikliler, masa, yeniden, yenilenme, aylikToplam, paraYaz, neZaman, gunYaz, gunFarki, ASAMA } from '../sekreter-mantik.js';
@@ -168,7 +169,7 @@ async function gonder(f) {
 }
 
 export const sekreterSayfasi = (geri, cubuk) => `<section class="kat" id="sek" aria-label="Sekreter"><header class="bas"><button type="button" class="yuv geri" id="sek-geri" aria-label="Geri">${geri}</button>
-  <h1 id="sek-ad">Sekreter</h1><button type="button" class="hap sohbet-ac" id="sek-sohbet">Sohbet<i></i></button></header>
+  <h1 id="sek-ad">Sekreter</h1><button type="button" class="hap sohbet-ac" id="sek-sohbet">${bilgisayar() ? 'Terminal' : 'Sohbet'}<i></i></button></header>
   <div class="kay"><div id="sek-ic"></div></div>
   ${cubuk}</section>`;
 

@@ -5,10 +5,11 @@ import { $, onay } from '../ui.js';
 
 export const bilgisayar = () => /Windows/.test(navigator.userAgent) && matchMedia('(pointer: fine)').matches;
 const NEDEN = {
-  mesgul: 'Arkada bir işi sürüyor. Bitince terminal burada açılacak, beklerken buradan yazabilirsin.',
+  mesgul: 'Telefondan başlayan bir iş sürüyor. Bitince terminal burada kendiliğinden açılacak. İzin ya da soru beklerse telefondan cevapla.',
   eski: 'Süren işi kesip açmak için bilgisayarın bir kez yeniden başlaması gerekiyor.',
   kopru: 'Bilgisayardaki Merkez programı cevap vermiyor, terminal açılamadı.',
   baglanti: 'Terminale bağlanılamadı. Chrome yerel ağ izni sorarsa İzin ver de.',
+  bekle: 'Bu terminal ayrı bir pencerede açık. O pencereyi kapatırsan burada açılır.',
   hata: 'Terminal açılamadı.', bitti: 'Terminal kapandı. Konuşma duruyor.',
 };
 let su = null, parca = null; // su: { kisi, ws, term, fit, neden }
@@ -37,23 +38,22 @@ export function terminalBirak() {
 }
 const mesgulMu = (k) => !k?.terminal && (!!k?.calisiyor || k?.arkada > 0);
 
-// varsa: yalnız zaten açık terminale bağlan (Merkez açılışında kendiliğinden yeni terminal başlatma).
-export async function terminalAc(kisi, sohbet, { varsa = false, zorla = false } = {}) {
+export async function terminalAc(kisi, sohbet, { zorla = false } = {}) {
   if (!bilgisayar()) return;
-  if (su?.kisi === kisi && su.neden === null) { su.term?.focus(); return; }
+  if (su?.kisi === kisi && !su.neden) { su.term?.focus(); return; } // açık ya da açılıyor
   terminalBirak();
   const s = su = { kisi, ws: null, term: null, neden: undefined };
-  if (!varsa && !zorla && mesgulMu(sohbet)) { goster(s, 'mesgul'); return; }
+  if (!zorla && mesgulMu(sohbet)) { goster(s, 'mesgul'); return; }
   try {
     const [P, ayar] = await Promise.all([parcalar(), getDoc(belge('ayar', 'terminal'))]);
     if (su !== s) return;
     const a = ayar.data();
-    if (!a?.anahtar) { if (!varsa) goster(s, 'kopru'); return; }
-    baglan(s, P, a, { varsa, zorla });
-  } catch (e) { console.error('[merkez] terminal', e); if (!varsa) goster(s, 'baglanti'); }
+    if (!a?.anahtar) { goster(s, 'kopru'); return; }
+    baglan(s, P, a, zorla);
+  } catch (e) { console.error('[merkez] terminal', e); goster(s, 'baglanti'); }
 }
 
-function baglan(s, P, a, { varsa, zorla }) {
+function baglan(s, P, a, zorla) {
   const kutu = $('#terminal'), stil = getComputedStyle(document.documentElement);
   const term = s.term = new P.Terminal({ fontFamily: '"Cascadia Mono", Consolas, monospace', fontSize: 14, lineHeight: 1.15, scrollback: 3000, cursorBlink: true,
     theme: { background: stil.getPropertyValue('--zemin').trim() || '#12161c', foreground: '#e6e9ef', selectionBackground: '#8ab4ff55' },
@@ -62,7 +62,6 @@ function baglan(s, P, a, { varsa, zorla }) {
   term.loadAddon(fit); term.loadAddon(new P.WebLinksAddon((e, u) => window.open(u, '_blank', 'noopener')));
   // Kutu gizliyken ölçülemez: yazılar gelene kadar görünmez ama yerinde durur.
   $('#sohbet').classList.add('gomulu'); term.open(kutu); fit.fit();
-  if (varsa) $('#sohbet').classList.remove('gomulu');
   const yolla = (o) => { if (s.ws?.readyState === 1) s.ws.send(JSON.stringify(o)); };
   term.attachCustomKeyEventHandler((e) => {
     if (e.type !== 'keydown') return true;
@@ -81,12 +80,12 @@ function baglan(s, P, a, { varsa, zorla }) {
   s.olcer = new ResizeObserver(() => { clearTimeout(saat); saat = setTimeout(() => { if (su === s && kutu.clientWidth > 50 && kutu.clientHeight > 50) fit.fit(); }, 80); });
 
   const ws = s.ws = new WebSocket(`ws://127.0.0.1:${Number(a.kapi) || 47476}`);
-  ws.onopen = () => yolla({ t: 'gir', anahtar: a.anahtar, kisi: s.kisi, en: term.cols, boy: term.rows, varsa, zorla });
+  ws.onopen = () => yolla({ t: 'gir', anahtar: a.anahtar, kisi: s.kisi, en: term.cols, boy: term.rows, zorla });
   ws.onmessage = (e) => {
     if (su !== s) return;
     const o = JSON.parse(e.data);
     if (o.t === 'veri') term.write(o.v);
-    else if (o.t === 'acik') { goster(s, null); s.olcer.observe(kutu); fit.fit(); term.write(o.v); if (document.activeElement?.matches('#yazi textarea, body') || !varsa) term.focus(); }
+    else if (o.t === 'acik') { goster(s, null); s.olcer.observe(kutu); fit.fit(); term.write(o.v); if (!document.querySelector('dialog[open]')) term.focus(); }
     else if (o.t === 'bitti') goster(s, 'bitti');
     else if (o.t === 'yok') {
       // "bekle": bu kişinin terminali ayrı pencerede zaten açık; o pencere öne getirilir.
@@ -94,12 +93,12 @@ function baglan(s, P, a, { varsa, zorla }) {
       goster(s, o.neden);
     }
   };
-  ws.onclose = () => { if (su === s && (s.neden === null || (s.neden === undefined && !varsa))) goster(s, 'baglanti'); };
+  ws.onclose = () => { if (su === s && !s.neden) goster(s, 'baglanti'); };
 }
 
-// Süren iş bitince terminal kendiliğinden açılır; Kaan o sırada sohbete yazıyorsa bölünmez.
+// Süren iş bitince terminal kendiliğinden açılır.
 export function terminalVeri(sohbetler) {
-  if (su?.neden === 'mesgul' && !mesgulMu(sohbetler[su.kisi]) && !$('#yazi textarea').value) { const k = su.kisi; terminalAc(k, sohbetler[k]); }
+  if (su?.neden === 'mesgul' && !mesgulMu(sohbetler[su.kisi])) { const k = su.kisi; terminalAc(k, sohbetler[k]); }
 }
 export function terminalKur(sohbetAl) {
   $('#t-not').lastChild.onclick = async () => {
