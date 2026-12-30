@@ -23,7 +23,7 @@ export function yenilenme(a, bugun = gunYaz()) {
 }
 export function aylikToplam(l, bugun) {
   const t = new Map();
-  for (const a of l) if (a.tutar && a.donem && !yenilenme(a, bugun).bitmis) t.set(a.para, (t.get(a.para) ?? 0) + (a.donem === 'yil' ? a.tutar / 12 : a.tutar));
+  for (const a of l) if (a.durum !== 'iptal' && a.tutar && a.donem && !yenilenme(a, bugun).bitmis) t.set(a.para, (t.get(a.para) ?? 0) + (a.donem === 'yil' ? a.tutar / 12 : a.tutar));
   return [...t].map(([para, tutar]) => ({ para, tutar }));
 }
 export const paraYaz = (tutar, para) => { try { return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: para, minimumFractionDigits: tutar % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(tutar); } catch { return `${tutar} ${para}`; } };

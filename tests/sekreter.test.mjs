@@ -21,3 +21,6 @@ test('notlar: Merkez ve Sekreter notları tek listede, en yeni üstte, biten yok
   assert.deepEqual(tumNotlar([{ id: 's', metin: 'S', durum: 'acik', sonra: true }, { id: 'm', metin: 'M', durum: 'acik' }], [{ id: 'k1', tur: 'not', metin: 'K', durum: 'not', sonra: true }]).map((n) => [n.metin, n.yer, n.projeId]), [['S', 'not', null], ['M', 'masa', null], ['K', 'not', null]]);
   assert.deepEqual(l.map((n) => [n.metin, n.proje, n.alt]), [['S', 'Sekreter', ''], ['M', 'Sekreter', 'O'], ['A', 'BPT', '']]);
 });
+test('iptal edilen üyelik aylık toplama katılmaz', () => {
+  assert.deepEqual(aylikToplam([{ tutar: 5, para: 'USD', donem: 'ay', sonraki: '2027-01-01', durum: 'iptal' }, { tutar: 7, para: 'USD', donem: 'ay', sonraki: '2027-01-01', durum: 'aktif' }], B), [{ para: 'USD', tutar: 7 }]);
+});

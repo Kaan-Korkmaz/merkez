@@ -180,6 +180,7 @@ h1,h2,h3,p,ul{margin:0;padding:0} ul{list-style:none}
 .bos-masa h2{font-size:26px;letter-spacing:-.02em}.bos-masa>p{color:var(--ikinci);margin:6px 0 20px}
 .yaklasan{display:flex;justify-content:space-between;gap:14px;width:100%;min-height:52px;align-items:center;border-top:1px solid var(--cizgi);text-align:left}.yaklasan span{color:var(--soluk);flex:none}.yaklasan b{font-weight:600;text-align:right}.bos-masa .hap{margin-top:20px}
 .hap:disabled{opacity:.6}
+.ilan-ac{display:inline-flex;align-items:center;color:inherit;text-decoration:none}.kayit .ilan-ac{margin:0 0 14px}.detay .ilan-ac{margin-top:16px}
 .kayit{border-bottom:1px solid var(--cizgi)}.kayit:last-child{border:0}
 .kayit>button{display:block;width:100%;padding:12px 0;text-align:left}
 .k-ust{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.k-ust b{font-weight:600;min-width:0;overflow-wrap:anywhere}.k-ust time{flex:none;font-size:13.5px;color:var(--soluk)}
