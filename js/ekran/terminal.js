@@ -99,13 +99,16 @@ function baglan(s, P, a, zorla) {
   let saat = 0;
   s.olcer = new ResizeObserver(() => { clearTimeout(saat); saat = setTimeout(() => { if (su === s && kutu.clientWidth > 50 && kutu.clientHeight > 50) fit.fit(); }, 80); });
 
+  // Bağlantı kopunca (Wi-Fi, bağlantı programının yenilenmesi) kendiliğinden yeniden bağlanılır; 15 saniye olmazsa yazı çıkar ama denemek sürer.
+  let deneme = 0;
+  const bagla = () => {
   const ws = s.ws = new WebSocket(`ws://127.0.0.1:${s.kisi !== GULO.id && ikinciPc() ? 47478 : Number(a.kapi) || 47476}`);
-  ws.onopen = () => yolla({ t: 'gir', anahtar: a.anahtar, kisi: s.kisi, en: term.cols, boy: term.rows, zorla, varsa: s.varsa });
+  ws.onopen = () => yolla({ t: 'gir', anahtar: a.anahtar, kisi: s.kisi, en: term.cols, boy: term.rows, zorla: zorla && !s.acildi, varsa: s.varsa || !!s.acildi });
   ws.onmessage = (e) => {
-    if (su !== s) return;
+    if (su !== s || s.ws !== ws) return;
     const o = JSON.parse(e.data);
     if (o.t === 'veri') term.write(o.v);
-    else if (o.t === 'acik') { goster(s, null); s.olcer.observe(kutu); fit.fit(); term.write(o.v); if (!document.querySelector('dialog[open]')) odak(s); }
+    else if (o.t === 'acik') { goster(s, null); s.olcer.observe(kutu); fit.fit(); const ilk = !s.acildi; if (!ilk) term.reset(); s.acildi = true; deneme = 0; term.write(o.v); if (ilk && !document.querySelector('dialog[open]')) odak(s); }
     else if (o.t === 'bitti') goster(s, 'bitti');
     else if (o.t === 'yok') {
       // "bekle": bu kişinin terminali ayrı pencerede zaten açık; o pencere öne getirilir.
@@ -113,7 +116,13 @@ function baglan(s, P, a, zorla) {
       goster(s, o.neden);
     }
   };
-  ws.onclose = () => { if (su === s && !s.neden) goster(s, 'baglanti'); };
+  ws.onclose = () => {
+    if (su !== s || s.ws !== ws || (s.neden && s.neden !== 'baglanti')) return;
+    if (++deneme > 7) goster(s, 'baglanti');
+    setTimeout(() => { if (su === s && s.ws === ws) bagla(); }, deneme < 3 ? 500 : deneme < 8 ? 2500 : 8000);
+  };
+  };
+  bagla();
 }
 
 // Kapatmadan önce sorar: arkada ya da zamanlanmış işi varsa söyler. Kapatma isteği gittiyse true.
