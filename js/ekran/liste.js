@@ -27,7 +27,7 @@ function satir(p, ac, kayit = satirlar) {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'satir'; b.dataset.id = p.id;
   b.style.setProperty('--renk', renk(p));
-  b.innerHTML = `<span class="simge">${simge(p.id)}<i class="canli"></i></span><span class="orta"><span class="ad"></span>${p.id === 'gm' ? '<span class="hal"></span>' : ''}<span class="son"></span></span><span class="yan"><span class="saat"></span><i class="rozet"></i><span class="cal">Çalışıyor</span></span>`;
+  b.innerHTML = `<span class="simge">${simge(p.id)}<i class="canli"></i></span><span class="orta"><span class="ad"></span><span class="son"></span></span><span class="yan"><span class="saat"></span><i class="rozet"></i><span class="cal">Çalışıyor</span></span>`;
   b.onclick = () => ac(p.id);
   kayit.set(p.id, b);
   return b;
@@ -82,15 +82,17 @@ function bolumCiz(l, acik, sec) {
 }
 
 export const genisDinle = (fn) => [genis, masaustu].forEach((m) => m.addEventListener('change', fn));
-export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumAc, soru }) {
+export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumAc, soru, zil }) {
   sonVeri = { d, sohbetler };
   const pc = pcDurumu(d.pc), hepsi = sohbetSirasi(d.projeler, sohbetler), projede = (p) => !SABIT.includes(p.id);
   yaz($('#pc span'), PC_YAZI[pc]); $('#pc').classList.toggle('acik', pc === 'acik');
   const isaret = (id, yeni) => document.querySelectorAll(`.ana-cubuk [data-sekme=${id}]`).forEach((b) => b.classList.toggle('yeni', yeni));
   const okunmamis = (f) => hepsi.some((p) => f(p) && okunmadi(sohbetler[p.id]) && acikId !== p.id);
   isaret('projeler', okunmamis(projede));
-  isaret('ana', okunmamis((p) => !projede(p) || anaSayfada(p.id)));
-  isaret('gelen', soru > 0);
+  isaret('ana', soru > 0 || okunmamis((p) => p.id !== 'gm' && (!projede(p) || anaSayfada(p.id))));
+  // Genel Müdür'ün kutusu yoktur, sekmesi vardır: mavi nokta yeni mesaj, yeşil nokta çalışıyor.
+  isaret('gm', okunmamis((p) => p.id === 'gm'));
+  document.querySelectorAll('.ana-cubuk [data-sekme=gm]').forEach((b) => { b.classList.toggle('calisan', suruyor({ id: 'gm' })); b.setAttribute('aria-selected', String(acikId === 'gm')); });
 
   const ciz = (p, kayit = satirlar) => {
     const el = satir(p, ac, kayit), s = sohbetler[p.id];
@@ -98,7 +100,6 @@ export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumA
     yaz(el.querySelector('.ad'), p.ad);
     yaz(el.querySelector('.son'), calisiyor ? (s?.adim || (s?.calisiyor ? 'Yazıyor…' : 'Arkada çalışıyor…')) : s?.son || (p.ceo && p.ceo !== p.ad ? p.ceo : 'Konuşmaya başla'));
     el.querySelector('.son').classList.toggle('parilti', calisiyor);
-    if (el.querySelector('.hal')) yaz(el.querySelector('.hal'), `${pc === 'acik' ? 'Hazır' : PC_YAZI[pc]}${s?.terminal && pc === 'acik' ? ' • terminal açık' : ''}`);
     el.classList.toggle('calisan', calisiyor);
     yaz(el.querySelector('.saat'), saat(s?.sonZaman));
     el.classList.toggle('yeni', yeni);
@@ -114,9 +115,9 @@ export function listeCiz(d, sohbetler, acikId, ac, { bolumler, acikBolum, bolumA
     k.classList.toggle('suruyor', c); k.firstChild.title = c ? 'Çalışıyor' : 'İşi bitti';
     return k;
   });
-  const sabit = hepsi.filter((p) => !projede(p)).map((p) => ciz(p));
+  const sabit = hepsi.filter((p) => !projede(p) && p.id !== 'gm').map((p) => ciz(p));
   const oncelikVar = !oncelikKutu.firstChild.hidden, son = aktifler.length ? [B_SON, ...aktifler] : [], yan = [...(oncelikVar ? [oncelikKutu] : []), B_MASA, bolumKutu];
-  $('#zil i').classList.toggle('var', soru > 0);
+  $('#zil i').classList.toggle('var', zil > 0);
   yerlestir($('#yan'), genis.matches ? yan : []);
   yerlestir($('#ana-satirlar'), [B_EKIP, ...sabit, ...(genis.matches ? son : [...(oncelikVar ? [oncelikKutu] : []), ...son, B_MASA, bolumKutu])]);
   yerlestir($('#proje-satirlar'), hepsi.filter(projede).map((p) => ciz(p)));

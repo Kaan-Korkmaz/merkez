@@ -245,7 +245,7 @@ export function boyutMetni(b) {
 }
 
 // Kişi listesi: Genel Müdür ve Sekreter hep üstte; diğerleri en son konuşulan önce, hiç konuşulmayanlar proje sırasıyla.
-export const SABIT = ['gm', 'sekreter'];
+export const SABIT = ['gm', 'sekreter', 'fikirbulucu'];
 const zamanMs = (t) => t?.toMillis?.() ?? (typeof t === 'number' ? t : 0);
 export function sohbetSirasi(projeler, sohbetler = {}) {
   const yer = (p) => { const i = SABIT.indexOf(p.id); return i === -1 ? SABIT.length : i; };
