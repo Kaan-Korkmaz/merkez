@@ -17,7 +17,7 @@ import { sesDestegi } from './ses.js';
 import { soruSayisi } from './ekran/gelenler.js';
 import { gecisKur, git, katlar, mobil, kagitKapat } from './ekran/gecis.js';
 
-export const SURUM = '2.22.1';
+export const SURUM = '2.23.0';
 const app = () => $('#app');
 let veri = null, sohbetler = {}, sohbetGeldi = false, hazir = false, birak = [], istenen = null, sayfa = false, sekVeri = null, sekme = 'ana'; // sayfa: Sekreter sayfası açık (sohbeti onun üstüne açılır)
 
@@ -61,11 +61,11 @@ const bul = (id) => (id === NOTLARIM.id ? NOTLARIM : veri?.projeler.find((p) => 
 const adres = (id) => history.replaceState(null, '', id ? `#/s/${id}` : sayfa ? '#/sekreter' : '#/');
 const sayfaKoy = (acik) => { sayfa = acik; $('#kok').classList.toggle('sek-acik', acik); };
 
-function ac(id) {
+function ac(id, varsa = true) { // varsa: bilgisayarda yalnız zaten açık terminale bağlan
   const p = bul(id);
   if (!p) return;
   kagitKapat();
-  if (acikSohbet() !== id) { terminalBirak(); sohbetAc(p); if (terminalli(id)) terminalAc(id, sohbetler[id], { varsa: true }); }
+  if (acikSohbet() !== id) { terminalBirak(); sohbetAc(p); if (terminalli(id)) terminalAc(id, sohbetler[id], { varsa }); }
   sayfaKoy(id === 'sekreter' && sayfa); // sayfasından açılan sohbet kapanınca o sayfaya dönülür
   sekmeGit(SABIT.includes(id) || (sekme === 'ana' && (anaSayfada(id) || !mobil())) ? 'ana' : 'projeler');
   $('#kok').classList.add('sohbet-acik');
@@ -199,7 +199,7 @@ const hedef = (u) => (u === '#/sekreter' ? '/sekreter' : String(u).match(/^#\/s\
 function adrestenAc() {
   const id = istenen ?? (hedef(location.hash));
   istenen = null;
-  if (id === '/sekreter') sekreterAc(); else if (id && bul(id)) ac(id); else if (!mobil() && !acikSohbet()) ac('gm');
+  if (id === '/sekreter') sekreterAc(); else if (id && bul(id)) ac(id, false); else if (!mobil() && !acikSohbet()) ac('gm', false); // Kaan 2026-12-30: PC'de Merkez doğrudan terminalle açılır
 }
 
 const bilgi = (baslik, metin, dugme) => { app().innerHTML = `<main class="giris"><div class="giris-kutu"><h1>${h(baslik)}</h1><p class="ipucu">${metin}</p><br><button class="btn-ana" type="button">${h(dugme)}</button></div></main>`; return $('.btn-ana'); };
