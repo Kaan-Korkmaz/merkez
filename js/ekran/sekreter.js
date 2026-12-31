@@ -46,7 +46,7 @@ function mektup(k, kalan) {
 const ilanVar = (k) => /^https?:\/\//.test(k.ilan ?? '');
 const ilanDugmesi = (k) => `<a class="hap ilan-ac" href="${h(k.ilan)}" target="_blank" rel="noopener noreferrer">İlanı aç</a>`;
 const govdeGerek = (k) => k && !ilanVar(k) && !k.govde && !k.govdeIstek;
-const secenek = (k) => ilanVar(k) ? `<div class="kararlar">${[['cop', 'Sil'], ['not', 'Masaya al']].map(([is, ad]) => `<button type="button" data-is="${is}" data-id="${h(k.id)}">${ad}</button>`).join('')}</div>` : `<div class="kararlar">${[...(k.tarama ? [] : [['cop', 'Sil']]), ['kalsin', 'Kalsın'], ['sonra', 'Sonra'], ['not', 'Masaya al']].map(([is, ad]) => `<button type="button" data-is="${is}" data-id="${h(k.id)}">${ad}</button>`).join('')}</div>`;
+const secenek = (k) => ilanVar(k) ? `<div class="kararlar">${[['cop', 'Sil'], ['not', 'Masaya al']].map(([is, ad]) => `<button type="button" data-is="${is}" data-id="${h(k.id)}">${ad}</button>`).join('')}</div>` : `<div class="kararlar">${[['cop', 'Sil'], ['kalsin', 'Kalsın'], ['sonra', 'Sonra'], ['not', 'Masaya al']].map(([is, ad]) => `<button type="button" data-is="${is}" data-id="${h(k.id)}">${ad}</button>`).join('')}</div>`;
 const oncelikCiz = () => { const l = oncelikliler(v.kartlar), n = oncelikNot(); return l.length + n.length ? `<section class="oncelik"><h3>${l.length + n.length} iş seni bekliyor</h3>${n.map((x) => `<article style="--renk:${kimin(x).renk}"><p class="m-kim">${kimin(x).simge}<span>${h(kimin(x).ad)}</span></p><button type="button" class="m-ozet" data-uzat aria-expanded="false">${h(x.metin)}</button><div class="secim"><button type="button" data-bitti="${h(x.id)}">Yaptım</button><button type="button" data-tasi="masa" data-id="${h(x.id)}">Masaya al</button><button type="button" data-notsil="${h(x.id)}">Sil</button></div></article>`).join('')}${l.map((k) => `<article><p class="kimden"><span>${h(gonderen(k.kimden))}</span><time>${h(tarih(k.tarih))}</time></p><h2>${h(k.baslik)}</h2>${k.son ? `<p class="son-tarih">Son tarih: ${h(k.son)}</p>` : ''}<p>${h(k.oneri || k.ozet)}</p>${k.hata ? `<p class="hata" role="alert">${h(k.hata)}</p>` : ''}<div class="secim"><button type="button" data-is="yaptim" data-id="${h(k.id)}">Yaptım</button><button type="button" data-ac="${h(k.id)}">Oku</button><button type="button" data-is="cop" data-id="${h(k.id)}">Sil</button></div></article>`).join('')}</section>` : '<div class="orta-kutu bos-masa"><h2>Öncelikli iş yok</h2><p>Birine “öncelikli” dediğinde ya da acil bir mail gelince burada durur.</p></div>'; };
 function desteCiz() {
   const l = masa(v.kartlar), reklam = l.filter((k) => k.reklam && !k.hata);
@@ -144,7 +144,7 @@ async function karar(id, is) {
   if (!k || ucan) return;
   // Önemsiz mailde Sil hızlı kalır (geri alınır); önemli, öncelikli ve kariyer kayıtlarında sorulur.
   const ciddi = once === 'oncelik' || k.sinif === 'onemli' || k.bolum === 'kariyer';
-  if (((is === 'cop' && ciddi) || (is === 'yaptim' && once === 'oncelik')) && !await eminMi(is === 'cop', k.baslik, ilanVar(k) ? 'İlan listeden kalkar.' : 'Mail çöp kutusuna gider.')) return;
+  if (((is === 'cop' && ciddi) || (is === 'yaptim' && once === 'oncelik')) && !await eminMi(is === 'cop', k.baslik, ilanVar(k) ? 'İlan listeden kalkar.' : k.tarama ? 'Listeden kalkar, mail Gmail’de durur.' : 'Mail çöp kutusuna gider.')) return;
   if (is === 'hepsil' && !await onay({ baslik: 'Hep silinsin mi?', metin: `${gonderen(k.kimden)} adresinden gelen toplu mailler bundan sonra sana sorulmadan silinir.`, evet: 'Hep sil' })) return;
   const yarin = new Date(); yarin.setDate(yarin.getDate() + 1);
   const yaz = kararYolla(id, is, gunYaz(yarin));
@@ -153,7 +153,7 @@ async function karar(id, is) {
   cizilen = ''; ciz();
   if (is === 'geri') return toast(DEDI.geri);
   // Geri al: silinen mail geri gelir, diğer kararlarda kart masaya döner.
-  toast(is === 'cop' && ilanVar(k) ? 'İlan listeden kalktı' : DEDI[is], is === 'hepsil' ? null : () => kararYolla(id, 'ac', '', once));
+  toast(is === 'cop' && ilanVar(k) ? 'İlan listeden kalktı' : is === 'cop' && k.tarama ? 'Listeden kalktı' : DEDI[is], is === 'hepsil' ? null : () => kararYolla(id, 'ac', '', once));
 }
 async function gonder(f) {
   const t = $('textarea', f), metin = t.value.trim();
