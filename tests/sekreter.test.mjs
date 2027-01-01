@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tumNotlar, masa, yenilenme, aylikToplam, neZaman } from '../js/sekreter-mantik.js';
+import { tumNotlar, masa, yenilenme, aylikToplam, neZaman, hatirlatmalar, igAdresi } from '../js/sekreter-mantik.js';
 const B = '2026-12-26';
 test('masa: önemli önce, reklam sonda; ertelenen yalnız günü gelince', () => {
   const k = (id, ek) => ({ id, tur: 'mail', durum: 'acik', sinif: 'sor', tarih: '1', ...ek });
@@ -23,4 +23,10 @@ test('notlar: Merkez ve Sekreter notları tek listede, en yeni üstte, biten yok
 });
 test('iptal edilen üyelik aylık toplama katılmaz', () => {
   assert.deepEqual(aylikToplam([{ tutar: 5, para: 'USD', donem: 'ay', sonraki: '2027-01-01', durum: 'iptal' }, { tutar: 7, para: 'USD', donem: 'ay', sonraki: '2027-01-01', durum: 'aktif' }], B), [{ para: 'USD', tutar: 7 }]);
+});
+test('hatırlatma kartı: yalnız açık olan, en uzun bekleyen üstte; PC\'de profil, telefonda sohbet açılır', () => {
+  const k = (id, durum, basvuru) => ({ id, no: id.slice(3), tur: 'instagram', durum, basvuru }), l = [k('ig-09', 'acik', '2027-01-05'), k('ig-08', 'acik', '2027-01-02'), k('ig-10', 'gonderdim', '2027-01-01')];
+  assert.deepEqual(hatirlatmalar(l).map((x) => x.id), ['ig-08', 'ig-09']);
+  assert.deepEqual([igAdresi('a.b_c', true), igAdresi('a.b_c', false)], ['https://ig.me/m/a.b_c', 'https://www.instagram.com/a.b_c/']);
+  assert.deepEqual([masa(l, B), tumNotlar([], l)], [[], []]); // mail sorusu ya da not sayılmaz
 });

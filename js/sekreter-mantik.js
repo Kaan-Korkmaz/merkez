@@ -43,5 +43,9 @@ export function tumNotlar(ileride, kartlar, projeler = []) {
   return [...ileride.filter((x) => x.durum !== 'bitti').map((x) => ({ id: x.id, kart: false, metin: x.metin, alt: '', yer: yeri(x), projeId: x.projeId ?? null, proje: ad(x.projeId), ms: ms(x.olusturma) })),
     ...kartlar.filter((k) => k.durum === 'not').map((k) => ({ id: k.id, kart: true, metin: k.tur === 'not' ? k.metin : k.notMetni || k.baslik, alt: k.tur === 'not' ? '' : k.notMetni ? k.baslik : k.ozet, mail: k.tur === 'mail', yer: yeri(k), projeId: kartSahibi(k), proje: ad(kartSahibi(k)), ms: kartMs(k) }))].sort((a, b) => b.ms - a.ms);
 }
+// ACOMEDIAX müşterisi 3 gündür cevap vermediyse (kartı PC üretir); en uzun bekleyen üstte.
+export const hatirlatmalar = (kartlar) => kartlar.filter((k) => k.tur === 'instagram' && k.durum === 'acik').sort((a, b) => a.basvuru.localeCompare(b.basvuru) || String(a.no).localeCompare(String(b.no)));
+// ig.me Instagram'ın web sürümünde çalışmaz (Meta belgesi): bilgisayarda profil açılır.
+export const igAdresi = (ad, telefon) => (telefon ? `https://ig.me/m/${encodeURIComponent(ad)}` : `https://www.instagram.com/${encodeURIComponent(ad)}/`);
 // Öncelikliler: yapılana ya da silinene kadar durur; en eskiden beri bekleyen en üstte.
 export const oncelikliler = (kartlar) => kartlar.filter((k) => k.durum === 'oncelik').sort((a, b) => String(a.tarih).localeCompare(String(b.tarih)));
