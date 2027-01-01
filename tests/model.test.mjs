@@ -6,11 +6,11 @@ import {
 
 const D = 'C:\\Users\\xxx\\Desktop\\';
 
-test('varsayilanProjeler: 14 sabit kimlikli proje, gm en sonda', () => {
+test('varsayilanProjeler: 15 sabit kimlikli proje, gm en sonda', () => {
   const p = varsayilanProjeler();
   assert.deepEqual(p.map((x) => x.id),
-    ['korkmazgider', 'bpt', 'wtiffy', 'awkward', 'eticaret', 'mailer', 'oyun', 'apptech', 'sistem', 'sekreter', 'molam', 'fikirbulucu', 'videoeditor', 'gm']);
-  assert.equal(new Set(p.map((x) => x.id)).size, 14);
+    ['korkmazgider', 'bpt', 'wtiffy', 'awkward', 'eticaret', 'mailer', 'oyun', 'apptech', 'sistem', 'sekreter', 'molam', 'fikirbulucu', 'videoeditor', 'acomediax', 'gm']);
+  assert.equal(new Set(p.map((x) => x.id)).size, 15);
   assert.equal(p.at(-1).id, 'gm');
   assert.ok(p.every((x, i) => x.sira === i));
 });
@@ -20,7 +20,7 @@ test('varsayilanProjeler: CEO adları', () => {
   assert.deepEqual(ceo, {
     korkmazgider: 'Finansçı', bpt: 'Kişisel Trainer', wtiffy: 'Kanal Yöneticisi',
     awkward: 'Kanal Yöneticisi', eticaret: 'E-ticaret Müdürü', mailer: 'Mailer Sorumlusu',
-    oyun: 'Oyun Stüdyosu', apptech: 'Video Editörü', sistem:'Sistem Yöneticisi', sekreter: 'Sekreter', molam: 'SabırSayar Sorumlusu', fikirbulucu: 'Fikir Ortağı', videoeditor: 'Video Editörü', gm: 'Genel Müdür',
+    oyun: 'Oyun Stüdyosu', apptech: 'Video Editörü', sistem:'Sistem Yöneticisi', sekreter: 'Sekreter', molam: 'SabırSayar Sorumlusu', fikirbulucu: 'Fikir Ortağı', videoeditor: 'Video Editörü', acomediax: 'Müşteri Sorumlusu', gm: 'Genel Müdür',
   });
 });
 

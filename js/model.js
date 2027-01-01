@@ -17,6 +17,7 @@ const PROJELER = [
   ['molam', 'SabırSayar', '☕', 'SabırSayar Sorumlusu', '#7fd6a4', [k('Uygulama', D + 'merkez\\app\\sabirsayar')]],
   ['fikirbulucu', 'FikirBulucu', '💡', 'Fikir Ortağı', '#8b9dff', []],
   ['videoeditor', 'Video Editörü', '✂️', 'Video Editörü', '#a3e635', [k('Çalışma', D + 'DENEME OLACAK BURASI'), k('Biten videolar', D + 'DENEME OLACAK BURASI\\Cikti')]],
+  ['acomediax', 'ACOMEDIAX', '🎞️', 'Müşteri Sorumlusu', '#e60f19', [k('Ana klasör', D + 'ACOMEDIX'), k('Gönderilecek videolar', D + 'ACOMEDIX\\1 Gonderilecek Videolar'), k('Kurgular', D + 'DENEME OLACAK BURASI\\Edit\\musteri-ornekleri')]],
   ['gm', 'Genel Müdür', '👔', 'Genel Müdür', '#e5c07b', []],
 ];
 
