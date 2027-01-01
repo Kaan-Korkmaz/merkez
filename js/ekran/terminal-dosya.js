@@ -1,4 +1,5 @@
-// Terminale sürükle-bırak (Kaan 2027-01-01). Terminal programı dosya alabiliyorsa (ayar.dosya) dosya o PC'ye kopyalanır, yolu terminale yazılır.
+// Terminale sürükle-bırak (Kaan 2027-01-01). Main PC'de dosyanın gerçek yolu yazılır, kopya çıkmaz (araclar/dosya-yolu.mjs bulur).
+// Yol bulunamazsa: terminal programı dosya alabiliyorsa (ayar.dosya) dosya o PC'ye kopyalanır, yolu terminale yazılır.
 // Almıyorsa resimler panodan geçer: Claude'un kendi görsel yapıştırması (Alt+V) çağrılır; bu yalnız terminal bu bilgisayardaysa olur.
 import { $, toast } from '../ui.js';
 
@@ -39,23 +40,41 @@ async function yukle(s, d) {
     if (son) return c.yol;
   }
 }
+function yapistir(s, yollar) {
+  const m = yolYazisi(yollar);
+  if (s.kutu) { const a = $('#t-yaz textarea'); a.setRangeText(m, a.selectionStart, a.selectionEnd, 'end'); a.dispatchEvent(new Event('input')); a.focus(); }
+  else { s.yolla({ t: 'yaz', v: `\x1b[200~${m}\x1b[201~` }); s.term?.focus(); }
+}
+// Dosyaların bu PC'deki gerçek yolları; bulunamayan null.
+async function yolSor(s, dosyalar) {
+  const a = s.yolAyar && await s.yolAyar().catch(() => null);
+  if (!a?.anahtar) return [];
+  return new Promise((coz) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${Number(a.kapi)}`), saat = setTimeout(() => { coz([]); ws.close(); }, 14000), bitir = (v) => { clearTimeout(saat); coz(v); };
+    ws.onopen = () => ws.send(JSON.stringify({ anahtar: a.anahtar, dosyalar: dosyalar.map((d) => ({ ad: d.name, boy: d.size, ms: d.lastModified, klasor: !!d.klasor })) }));
+    ws.onmessage = (e) => bitir(JSON.parse(e.data).yollar ?? []); ws.onclose = ws.onerror = () => bitir([]);
+  });
+}
 // s: { yolla, dosya (program dosya alıyor mu), yerel (terminal bu bilgisayarda mı), kutu (yazı kutusu kullanılıyor mu) }
 export async function dosyaVer(s, dosyalar) {
   if (!dosyalar.length) return;
   if (s.yukluyor) { toast('Önceki dosya hâlâ ekleniyor'); return; }
   s.yukluyor = true;
   try {
+    const bulunan = await yolSor(s, dosyalar);
+    if (bulunan.some(Boolean)) yapistir(s, bulunan.filter(Boolean));
+    dosyalar = dosyalar.filter((_, i) => !bulunan[i]);
+    if (!dosyalar.length) return;
+    if (dosyalar.some((d) => d.klasor)) { toast('Klasörün yolu bulunamadı. Klasörü Explorer penceresinden sürükle.'); return; }
     if (s.dosya) {
       if (dosyalar.some((d) => d.size > SINIR)) { toast('Dosya çok büyük (en fazla 500 MB)'); return; }
       if (dosyalar.reduce((t, d) => t + d.size, 0) > 5e6) toast('Ekleniyor…');
       const yollar = []; for (const d of dosyalar) yollar.push(await yukle(s, d));
-      const m = yolYazisi(yollar);
-      if (s.kutu) { const a = $('#t-yaz textarea'); a.setRangeText(m, a.selectionStart, a.selectionEnd, 'end'); a.dispatchEvent(new Event('input')); a.focus(); }
-      else s.yolla({ t: 'yaz', v: `\x1b[200~${m}\x1b[201~` });
+      yapistir(s, yollar);
       return;
     }
     const resimler = s.yerel ? dosyalar.filter((d) => d.type.startsWith('image/')) : [];
-    if (resimler.length < dosyalar.length) toast(s.yerel ? 'Şimdilik yalnız resim eklenebiliyor. Öbür dosyalar PC yeniden açılınca çalışacak.' : 'Dosya ekleme Main PC yeniden açılınca çalışacak.');
+    if (resimler.length < dosyalar.length) toast(s.yerel ? 'Dosyanın yolu bulunamadı. Bulunduğu klasörü Explorer\'da açıp oradan sürükle.' : 'Dosya ekleme Main PC yeniden açılınca çalışacak.');
     await panodan(s, resimler);
   } catch (e) { console.error('[merkez] dosya', e); toast('Dosya eklenemedi, tekrar dene'); } finally { s.yukluyor = false; }
 }
@@ -69,8 +88,7 @@ export function birakKur(al) {
     if (!dosyaMi(e)) return;
     e.preventDefault(); isik(false);
     const s = al(); if (!s || !kutu.contains(e.target)) return;
-    const klasor = [...e.dataTransfer.items].some((x) => x.webkitGetAsEntry?.()?.isDirectory);
-    if (klasor) { toast('Klasör eklenemiyor, içindeki dosyaları sürükle'); return; }
-    dosyaVer(s, [...e.dataTransfer.files]);
+    const klasor = new Set([...e.dataTransfer.items].map((x) => x.webkitGetAsEntry?.()).filter((x) => x?.isDirectory).map((x) => x.name));
+    dosyaVer(s, [...e.dataTransfer.files].map((d) => (klasor.has(d.name) ? { name: d.name, size: 0, lastModified: 0, type: '', klasor: true } : d)));
   });
 }

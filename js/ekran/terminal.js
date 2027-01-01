@@ -94,6 +94,7 @@ function baglan(s, P, a, zorla) {
   });
   // Panoda yalnız görsel varsa Claude'un kendi görsel yapıştırması (Alt+V) çağrılır.
   s.dosya = a.dosya === true; s.yerel = s.kisi === GULO.id || !ikinciPc(); s.kutu = kutulu(s.kisi);
+  if (!ikinciPc()) s.yolAyar = () => getDoc(belge('ayar', 'dosyaYolu')).then((d) => d.data());
   const yapistir = (e) => { const d = e.clipboardData; if (s.dosya && d.files.length && !d.getData('text')) { e.preventDefault(); e.stopPropagation(); etkinYaz(s); dosyaVer(s, [...d.files]); return; } if (!d.getData('text') && [...d.items].some((x) => x.type.startsWith('image/'))) { e.preventDefault(); e.stopPropagation(); yolla({ t: 'yaz', v: '\x1bv' }); } };
   term.element.addEventListener('paste', yapistir, true);
   term.onData((v) => yolla({ t: 'yaz', v }));
