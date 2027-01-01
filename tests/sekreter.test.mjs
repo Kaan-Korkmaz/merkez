@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tumNotlar, masa, yenilenme, aylikToplam, neZaman, hatirlatmalar, igAdresi } from '../js/sekreter-mantik.js';
+import { tumNotlar, masa, yenilenme, aylikToplam, neZaman, hatirlatmalar, gelenler, gelenKimden, gelenNe, igAdresi } from '../js/sekreter-mantik.js';
 const B = '2026-12-26';
 test('masa: önemli önce, reklam sonda; ertelenen yalnız günü gelince', () => {
   const k = (id, ek) => ({ id, tur: 'mail', durum: 'acik', sinif: 'sor', tarih: '1', ...ek });
@@ -29,4 +29,8 @@ test('hatırlatma kartı: yalnız açık olan, en uzun bekleyen üstte; PC\'de p
   assert.deepEqual(hatirlatmalar(l).map((x) => x.id), ['ig-08', 'ig-09']);
   assert.deepEqual([igAdresi('a.b_c', true), igAdresi('a.b_c', false)], ['https://ig.me/m/a.b_c', 'https://www.instagram.com/a.b_c/']);
   assert.deepEqual([masa(l, B), tumNotlar([], l)], [[], []]); // mail sorusu ya da not sayılmaz
+});
+test('Instagram\'dan gelen: yalnız açık kart, en yeni üstte; müşteri adı yoksa kullanıcı adı', () => {
+  const l = [{ id: 'a', tur: 'instagram-gelen', durum: 'acik', ne: 'yorum', kim: 'ali', ad: '', ms: 1 }, { id: 'b', tur: 'instagram-gelen', durum: 'acik', ne: 'mesaj', kim: 'x', ad: 'Deneme', ms: 2 }, { id: 'c', tur: 'instagram-gelen', durum: 'yaptim', ms: 3 }];
+  assert.deepEqual(gelenler(l).map((k) => `${gelenKimden(k)} ${gelenNe(k)}`), ['Deneme cevap verdi', '@ali yorum yazdı']); assert.deepEqual([hatirlatmalar(l), masa(l, B), tumNotlar([], l)], [[], [], []]);
 });

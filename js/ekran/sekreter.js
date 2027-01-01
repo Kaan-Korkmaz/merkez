@@ -6,7 +6,7 @@ import { renk, simge, NOTLARIM } from './liste.js';
 import { bilgisayar } from './terminal.js';
 import { soruCiz, soruCevapla, soruSayisi } from './gelenler.js';
 import { ileriDurum, ileriYer, ileriSil, ileriGeriKoy } from '../veri.js';
-import { tumNotlar, oncelikliler, hatirlatmalar, igAdresi, masa, yeniden, yenilenme, aylikToplam, paraYaz, neZaman, gunYaz, gunFarki, ASAMA } from '../sekreter-mantik.js';
+import { tumNotlar, oncelikliler, hatirlatmalar, gelenler, gelenKimden, gelenNe, igAdresi, masa, yeniden, yenilenme, aylikToplam, paraYaz, neZaman, gunYaz, gunFarki, ASAMA } from '../sekreter-mantik.js';
 
 let genel = { ileride: [], projeler: [], notlar: [] }, sohbetAc = null, v = { kartlar: [], ozet: {}, gizli: [] }, sekme = 'masa', acik = null, tekTek = false, digerAcik = false, pcAcik = false, cizilen = '', ucan = false, listeYer = 0;
 const cizgi = (d) => `<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -29,14 +29,17 @@ const uyelikler = () => (v.ozet.abonelikler ?? []).filter((a) => !v.gizli.includ
 const kimin = (n) => { const p = genel.projeler.find((x) => x.id === n.projeId) ?? { ...NOTLARIM, ad: 'Kendi notun' }; return { ad: p.ad, renk: h(renk(p)), stil: `style="--renk:${h(renk(p))}"`, simge: `<span class="simge">${simge(p.id)}</span>` }; };
 // ---- Masa: cevap vermeyen müşteriye hatırlatma. Mesajı Kaan Instagram'dan kendisi gönderir. ----
 function igCiz() {
-  const l = hatirlatmalar(v.kartlar), uyari = v.ozet.takipUyari ?? [], tel = !bilgisayar(), p = { projeId: 'acomediax' };
+  const l = hatirlatmalar(v.kartlar), gelen = gelenler(v.kartlar), uyari = v.ozet.takipUyari ?? [], tel = !bilgisayar(), p = { projeId: 'acomediax' };
   const dis = (ad, telefon, metin, sinif) => `<a class="${sinif}" href="${h(igAdresi(ad, telefon))}" target="_blank" rel="noopener noreferrer">${metin}</a>`;
-  return l.length + uyari.length ? `<section class="masa-notlar ig">${l.map((k) => `<article ${kimin(p).stil}><p class="m-kim">${kimin(p).simge}<span>${h(kimin(p).ad)}</span></p><h2>${h(k.ad)}</h2><p class="son-tarih">${-gunFarki(k.basvuru)} gündür cevap yok</p>
+  const gelenKart = (k) => `<article ${kimin(p).stil}><p class="m-kim">${kimin(p).simge}<span>${h(kimin(p).ad)}</span></p><h2>${h(gelenKimden(k))}</h2><p class="son-tarih">${gelenNe(k)}, ${h(tarih(k.ms))}${k.ad && k.kim ? ` · @${h(k.kim)}` : ''}</p>
+    <p class="ig-metin">${h(k.metin)}</p>${k.hata ? `<p class="hata" role="alert">${h(k.hata)}</p>` : ''}
+    <div class="ig-is"><button type="button" data-ig="yaptim" data-id="${h(k.id)}">Baktım</button>${/^https:\/\/www\.instagram\.com\//.test(k.adres ?? '') ? `<a class="ig-ac" href="${h(k.adres)}" target="_blank" rel="noopener noreferrer">Gönderiyi aç</a>` : k.kim ? dis(k.kim, tel && k.ne === 'mesaj', 'Instagram’da aç', 'ig-ac') : ''}</div></article>`;
+  return l.length + gelen.length + uyari.length ? `<section class="masa-notlar ig">${gelen.map(gelenKart).join('')}${l.map((k) => `<article ${kimin(p).stil}><p class="m-kim">${kimin(p).simge}<span>${h(kimin(p).ad)}</span></p><h2>${h(k.ad)}</h2><p class="son-tarih">${-gunFarki(k.basvuru)} gündür cevap yok</p>
     ${k.metin ? `<p class="ig-metin">${h(k.metin)}</p>` : '<p class="hata">Hatırlatma mesajı yazılmamış. ACOMEDIAX’a söyle, yazsın.</p>'}${k.instagram ? '' : '<p class="hata">Instagram adı kayıtlı değil. ACOMEDIAX’a söyle, eklesin.</p>'}${k.hata ? `<p class="hata" role="alert">${h(k.hata)}</p>` : ''}
     <div class="ig-is">${k.metin ? `<button type="button" data-kopya="${h(k.id)}">Mesajı kopyala</button>` : ''}${k.instagram ? dis(k.instagram, tel, 'Instagram’da aç', 'ig-ac') : ''}</div>
     <div class="secim">${[['gonderdim', 'Gönderdim'], ['cevap', 'Cevap geldi'], ['birak', 'Takibi bırak']].map(([is, ad]) => `<button type="button" data-ig="${is}" data-id="${h(k.id)}">${ad}</button>`).join('')}</div>${k.instagram && tel ? dis(k.instagram, false, 'Sohbet açılmazsa profilini aç', 'duz') : ''}</article>`).join('')}${uyari.map((x) => `<p class="kucuk">${h(x)}</p>`).join('')}</section>` : '';
 }
-const IG_DEDI = { gonderdim: 'Yazdım, bir daha hatırlatmam', cevap: 'Güzel, hatırlatma çıkmayacak', birak: 'Takibi bıraktım, müşteri programda duruyor' };
+const IG_DEDI = { yaptim: 'Tamam, yeni mesaj gelirse haber veririm', gonderdim: 'Yazdım, bir daha hatırlatmam', cevap: 'Güzel, hatırlatma çıkmayacak', birak: 'Takibi bıraktım, müşteri programda duruyor' };
 function igKarar(id, is) {
   const olmadi = () => toast('Kaydedilemedi, tekrar dene');
   kararYolla(id, is).catch(olmadi); toast(IG_DEDI[is], () => kararYolla(id, 'ac').catch(olmadi));
@@ -221,12 +224,12 @@ export function sekreterVeri(yeni, { pc, okunmadi, ileride, projeler, isler }) {
 export const sekreterKisa = () => v.ozet.kisa ?? '';
 // Ana sayfadaki satırlar: her bölümde şu an ne var, tek cümle.
 export function sekreterBolumleri(hazir) {
-  const sor = soruSayisi(genel), m = masa(v.kartlar), mail = yeniden(mailler().filter((k) => k.bolum === 'mail' && k.sinif === 'onemli' && k.durum !== 'cop')), kar = yeniden(mailler().filter((k) => k.bolum === 'kariyer' && k.durum !== 'cop')), n = yerde('masa'), ig = hatirlatmalar(v.kartlar), sonraki = yerde('not');
+  const sor = soruSayisi(genel), m = masa(v.kartlar), mail = yeniden(mailler().filter((k) => k.bolum === 'mail' && k.sinif === 'onemli' && k.durum !== 'cop')), kar = yeniden(mailler().filter((k) => k.bolum === 'kariyer' && k.durum !== 'cop')), n = yerde('masa'), ig = hatirlatmalar(v.kartlar), gelen = gelenler(v.kartlar), sonraki = yerde('not');
   const u = uyelikler().map((a) => ({ a, y: yenilenme(a) })).filter((x) => !x.y.bitmis && x.a.durum !== 'iptal'), sira = u.filter((x) => x.y.tarih).sort((a, b) => a.y.tarih.localeCompare(b.y.tarih))[0];
   const o = [...oncelikNot().map((x) => ({ baslik: x.metin })), ...oncelikliler(v.kartlar)];
-  const metin = { masa: sor ? `Sana ${sor} soru var` : ig.length ? `${ig[0].ad}, ${-gunFarki(ig[0].basvuru)} gündür cevap yok` : n[0]?.metin ?? 'Masan temiz', mail: m[0]?.baslik ?? mail[0]?.baslik ?? 'Önemli mail yok', kariyer: kar.length ? `${kar[0].kariyer?.sirket || kar[0].baslik}${kar[0].kariyer ? `, ${ASAMA[kar[0].kariyer.asama].toLocaleLowerCase('tr')}` : ''}` : 'Henüz başvuru maili yok',
+  const metin = { masa: sor ? `Sana ${sor} soru var` : gelen.length ? `${gelenKimden(gelen[0])} ${gelenNe(gelen[0])}` : ig.length ? `${ig[0].ad}, ${-gunFarki(ig[0].basvuru)} gündür cevap yok` : n[0]?.metin ?? 'Masan temiz', mail: m[0]?.baslik ?? mail[0]?.baslik ?? 'Önemli mail yok', kariyer: kar.length ? `${kar[0].kariyer?.sirket || kar[0].baslik}${kar[0].kariyer ? `, ${ASAMA[kar[0].kariyer.asama].toLocaleLowerCase('tr')}` : ''}` : 'Henüz başvuru maili yok',
     not: sonraki[0]?.metin ?? 'Sonraya kalan yok', uyelik: sira ? `${sira.a.ad}, ${neZaman(sira.y.tarih)} yenilenir` : u.length ? `${u.length} üyelik` : 'Üyelik bulunmadı' };
-  return [{ id: 'oncelik', ad: o.length > 1 ? `Öncelikli, ${o.length} iş` : 'Öncelikli', ikon: cizgi('<path d="M4.5 21.5V4c2.5-1.5 5-1.5 7.5 0s5 1.5 7.5 0v10.5c-2.5 1.5-5 1.5-7.5 0s-5-1.5-7.5 0"/>'), metin: o.map((k) => k.baslik + (k.son ? `, son tarih ${k.son}` : '')).join('\n'), sayi: 0, gizli: !hazir || !o.length }, ...Object.entries(SEKME).map(([id, [ad, d]]) => ({ id, ad, ikon: cizgi(d), metin: hazir ? metin[id] : '', sayi: hazir ? ({ masa: n.length + sor + ig.length, mail: m.length }[id] ?? 0) : 0 }))];
+  return [{ id: 'oncelik', ad: o.length > 1 ? `Öncelikli, ${o.length} iş` : 'Öncelikli', ikon: cizgi('<path d="M4.5 21.5V4c2.5-1.5 5-1.5 7.5 0s5 1.5 7.5 0v10.5c-2.5 1.5-5 1.5-7.5 0s-5-1.5-7.5 0"/>'), metin: o.map((k) => k.baslik + (k.son ? `, son tarih ${k.son}` : '')).join('\n'), sayi: 0, gizli: !hazir || !o.length }, ...Object.entries(SEKME).map(([id, [ad, d]]) => ({ id, ad, ikon: cizgi(d), metin: hazir ? metin[id] : '', sayi: hazir ? ({ masa: n.length + sor + ig.length + gelen.length, mail: m.length }[id] ?? 0) : 0 }))];
 }
 export const acikBolum = () => sekme;
 export const bolumAc = (id = 'masa') => { sekme = id; acik = null; tekTek = digerAcik = false; cizilen = ''; ciz(); $('#sek .kay').scrollTop = 0; };

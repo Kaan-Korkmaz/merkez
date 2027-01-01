@@ -45,6 +45,10 @@ export function tumNotlar(ileride, kartlar, projeler = []) {
 }
 // ACOMEDIAX müşterisi 3 gündür cevap vermediyse (kartı PC üretir); en uzun bekleyen üstte.
 export const hatirlatmalar = (kartlar) => kartlar.filter((k) => k.tur === 'instagram' && k.durum === 'acik').sort((a, b) => a.basvuru.localeCompare(b.basvuru) || String(a.no).localeCompare(String(b.no)));
+// Instagram'dan gelen mesaj ve yorumlar; en yeni üstte.
+export const gelenler = (kartlar) => kartlar.filter((k) => k.tur === 'instagram-gelen' && k.durum === 'acik').sort((a, b) => b.ms - a.ms);
+export const gelenKimden = (k) => k.ad || (k.kim ? '@' + k.kim : 'Adı görünmeyen biri');
+export const gelenNe = (k) => (k.ne === 'yorum' ? 'yorum yazdı' : k.ad ? 'cevap verdi' : 'mesaj attı');
 // ig.me Instagram'ın web sürümünde çalışmaz (Meta belgesi): bilgisayarda profil açılır.
 export const igAdresi = (ad, telefon) => (telefon ? `https://ig.me/m/${encodeURIComponent(ad)}` : `https://www.instagram.com/${encodeURIComponent(ad)}/`);
 // Öncelikliler: yapılana ya da silinene kadar durur; en eskiden beri bekleyen en üstte.
