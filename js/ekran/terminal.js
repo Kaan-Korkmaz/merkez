@@ -74,7 +74,7 @@ export async function terminalAc(kisi, sohbet, { zorla = false, tikla = false } 
 
 function baglan(s, P, a, zorla) {
   const kutu = $('#terminal'), stil = getComputedStyle(document.documentElement);
-  const term = s.term = new P.Terminal({ fontFamily: '"Cascadia Mono", Consolas, monospace', fontSize: 14, lineHeight: 1.15, scrollback: 3000, cursorBlink: true,
+  const term = s.term = new P.Terminal({ fontFamily: '"Cascadia Mono", Consolas, monospace', fontSize: 14, lineHeight: 1.15, scrollback: 3000, cursorBlink: true, minimumContrastRatio: 4.5, // açık renkli satırda yazı kaybolmasın
     theme: { background: stil.getPropertyValue('--zemin').trim() || '#12161c', foreground: '#e6e9ef', selectionBackground: '#8ab4ff55' },
     linkHandler: { activate: (e, u) => /^https?:/.test(u) && window.open(u, '_blank', 'noopener') } });
   const fit = new P.FitAddon();
