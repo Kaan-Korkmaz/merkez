@@ -11,7 +11,7 @@ import { firebaseConfig } from './firebase-config.js';
 import { varsayilanProjeler, DOSYA_SINIR } from './model.js';
 import { tazeleyici } from './baglanti.js';
 
-const SURUM = '2.32.2';
+const SURUM = '2.33.0';
 
 const fb = initializeApp(firebaseConfig);
 const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });

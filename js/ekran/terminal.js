@@ -5,6 +5,7 @@ import { SABIT } from '../model.js';
 import { $, onay, toast } from '../ui.js';
 import { sohbetIstegi } from '../sohbet-veri.js';
 import { oklarKur, kutuKur } from './terminal-yan.js';
+import { birakKur, dosyaVer } from './terminal-dosya.js';
 
 // 2. PC de bilgisayardır: sohbet değil terminal açılır (Kaan 2026-12-30). Kurulum Merkez'i bir kez ?pc=2 ile açar, tarayıcı bunu hatırlar.
 const pcNo = new URLSearchParams(location.search).get('pc');
@@ -92,7 +93,8 @@ function baglan(s, P, a, zorla) {
     return true;
   });
   // Panoda yalnız görsel varsa Claude'un kendi görsel yapıştırması (Alt+V) çağrılır.
-  const yapistir = (e) => { const d = e.clipboardData; if (!d.getData('text') && [...d.items].some((x) => x.type.startsWith('image/'))) { e.preventDefault(); e.stopPropagation(); yolla({ t: 'yaz', v: '\x1bv' }); } };
+  s.dosya = a.dosya === true; s.yerel = s.kisi === GULO.id || !ikinciPc(); s.kutu = kutulu(s.kisi);
+  const yapistir = (e) => { const d = e.clipboardData; if (s.dosya && d.files.length && !d.getData('text')) { e.preventDefault(); e.stopPropagation(); etkinYaz(s); dosyaVer(s, [...d.files]); return; } if (!d.getData('text') && [...d.items].some((x) => x.type.startsWith('image/'))) { e.preventDefault(); e.stopPropagation(); yolla({ t: 'yaz', v: '\x1bv' }); } };
   term.element.addEventListener('paste', yapistir, true);
   term.onData((v) => yolla({ t: 'yaz', v }));
   term.onResize(({ cols, rows }) => yolla({ t: 'boyut', en: cols, boy: rows }));
@@ -109,6 +111,7 @@ function baglan(s, P, a, zorla) {
     const o = JSON.parse(e.data);
     if (o.t === 'veri') term.write(o.v);
     else if (o.t === 'acik') { goster(s, null); s.olcer.observe(kutu); fit.fit(); const ilk = !s.acildi; if (!ilk) term.reset(); s.acildi = true; deneme = 0; term.write(o.v); if (ilk && !document.querySelector('dialog[open]')) odak(s); }
+    else if (o.t === 'dosya') s.dosyaCevap?.(o);
     else if (o.t === 'bitti') goster(s, 'bitti');
     else if (o.t === 'yok') {
       // "bekle": bu kişinin terminali ayrı pencerede zaten açık; o pencere öne getirilir.
@@ -141,6 +144,7 @@ export function terminalVeri(sohbetler) {
 export function terminalKur(sohbetAl) {
   const al = () => (su?.term && su.neden === null ? { kisi: su.kisi, term: su.term, yolla: su.yolla, acik: () => su?.ws?.readyState === 1 } : null);
   oklarKur(al); kutuKur(al, () => su && etkinYaz(su));
+  birakKur(() => { if (!al() || !al().acik()) return null; etkinYaz(su); return su; });
   $('#t-not').lastChild.onclick = async () => {
     const s = su; if (!s) return;
     const zorla = s.neden === 'mesgul';
