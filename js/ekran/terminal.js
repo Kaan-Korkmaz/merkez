@@ -111,7 +111,7 @@ function baglan(s, P, a, zorla) {
     if (su !== s || s.ws !== ws) return;
     const o = JSON.parse(e.data);
     if (o.t === 'veri') term.write(o.v);
-    else if (o.t === 'acik') { goster(s, null); s.olcer.observe(kutu); fit.fit(); const ilk = !s.acildi; if (!ilk) term.reset(); s.acildi = true; deneme = 0; term.write(o.v); if (ilk && !document.querySelector('dialog[open]')) odak(s); }
+    else if (o.t === 'acik') { goster(s, null); s.olcer.observe(kutu); fit.fit(); yolla({ t: 'boyut', en: term.cols, boy: term.rows }); /* işin açtığı yeni terminal bu pencerenin boyutunu bilmez */ const ilk = !s.acildi; if (!ilk) term.reset(); s.acildi = true; deneme = 0; term.write(o.v); if (ilk && !document.querySelector('dialog[open]')) odak(s); }
     else if (o.t === 'dosya') s.dosyaCevap?.(o);
     else if (o.t === 'bitti') goster(s, 'bitti');
     else if (o.t === 'yok') {
